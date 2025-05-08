@@ -1,13 +1,12 @@
-import React from 'react'
+import React from 'react';
+import './styles/PrintBooking.css'
 
-const PrintBooking = () => {
+const Receipt = () => {
   return (
-    <div className=''>
-        <div className='bg-black-900 w-[210px] h-[148px]'>
-          <div className='bg-gray-500'>sadada</div>
-        </div>
+    <div className='receipt-container'>
+      dasad
     </div>
-  )
-}
+  );
+};
 
-export default PrintBooking
+export default Receipt;
