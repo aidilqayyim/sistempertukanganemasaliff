@@ -1,10 +1,19 @@
 import React from "react";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import PrintBooking from "./components/PrintBooking";
 
 function App() {
   return (
-   <div>
-
-   </div>
+    <BrowserRouter>
+      <Routes>
+        <Route 
+          path="/printBooking"
+          element={
+            <PrintBooking />
+          }
+        />
+      </Routes>
+    </BrowserRouter>
   );
 }
 
