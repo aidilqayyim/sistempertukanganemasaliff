@@ -1,6 +1,6 @@
 import React from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import PrintBooking from "./components/PrintBooking";
+import PrintBooking from "./components/printBooking";
 
 function App() {
   return (
