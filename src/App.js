@@ -1,6 +1,7 @@
 import React from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import PrintBooking from "./components/PrintBooking";
+import PrintBooking from "./components/printBooking";
+import Homepage from "./components/homepage";
 import '../src/index.css'
 
 function App() {
@@ -11,6 +12,12 @@ function App() {
           path="/printBooking"
           element={
             <PrintBooking />
+          }
+        />
+        <Route 
+          path="/homepage"
+          element={
+            <Homepage />
           }
         />
       </Routes>
