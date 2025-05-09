@@ -22,26 +22,77 @@ const App = () => {
         </header>
 
         {/* Search Criteria like the screenshot */}
-        <section className="bg-white p-6 shadow rounded mb-6">
-          <h2 className="text-lg font-semibold text-gray-700 mb-4">Form Invoice</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <input type="text" placeholder="Customer Name" className="border p-2 rounded" />
-            <input type="text" placeholder="Invoice No" className="border p-2 rounded" />
-            <select className="border p-2 rounded">
-              <option>Type (Emas / Perak / Suasa)</option>
-              <option>Emas</option>
-              <option>Perak</option>
-              <option>Suasa</option>
-            </select>
-            <input type="date" className="border p-2 rounded" />
-            <input type="text" placeholder="Salesman" className="border p-2 rounded" />
-            <input type="text" placeholder="Gold Price (RM/gram)" className="border p-2 rounded" />
-          </div>
-          <div className="flex gap-2 mt-4">
-            <button className="bg-yellow-600 text-white px-4 py-2 rounded">Submit</button>
-            <button className="bg-gray-300 px-4 py-2 rounded">Reset</button>
-          </div>
-        </section>
+<section className="bg-white p-6 shadow rounded mb-6">
+  
+  <div className="mb-4">
+    <label className="block font-medium text-gray-720 mb-1">Customer Name:</label>
+    <input type="text" placeholder="Customer Name" className="w-full border p-2 rounded" />
+  </div>
+
+  <div className="mb-4">
+    <label className="block font-medium text-gray-700 mb-1">Type:</label>
+    <select className="w-40 border p-2 rounded">
+      <option>Gold</option>
+      <option>Silver</option>
+      <option>Suasa</option>
+    </select>
+  </div>
+
+  <div className="overflow-auto mb-4">
+    <table className="min-w-full table-auto border border-gray-300 text-sm">
+      <thead className="bg-gray-100">
+        <tr>
+          <th className="border p-2">Item Code</th>
+          <th className="border p-2">Description</th>
+          <th className="border p-2">Weight</th>
+          <th className="border p-2">RM/gram</th>
+          <th className="border p-2">Gold Price</th>
+          <th className="border p-2">Workmanship</th>
+        </tr>
+      </thead>
+      <tbody>
+        {[...Array(3)].map((_, i) => (
+          <tr key={i}>
+            <td className="border p-2"><input type="text" className="w-full" /></td>
+            <td className="border p-2"><input type="text" className="w-full" /></td>
+            <td className="border p-2"><input type="text" className="w-full" /></td>
+            <td className="border p-2"><input type="text" className="w-full" /></td>
+            <td className="border p-2"><input type="text" className="w-full" /></td>
+            <td className="border p-2"><input type="text" className="w-full" /></td>
+          </tr>
+        ))}
+        <tr>
+          <td colSpan="4" className="border p-2 text-right font-bold">Total</td>
+          <td colSpan="2" className="border p-2"></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+    <div>
+      <label className="block mb-1 text-gray-700">Salesman:</label>
+      <input type="text" placeholder="Salesman" className="border p-2 rounded w-full" />
+    </div>
+    <div>
+      <label className="block mb-1 text-gray-700">Payment Type:</label>
+      <select className="border p-2 rounded w-full">
+        <option>Select Payment</option>
+      </select>
+    </div>
+    <div>
+      <label className="block mb-1 text-gray-700">Gold Price Today (RM/g):</label>
+      <input type="text" className="border p-2 rounded w-full" />
+    </div>
+  </div>
+
+  <div className="flex gap-4">
+    <button className="bg-yellow-600 text-white px-4 py-2 rounded">Save</button>
+    <button className="bg-gray-300 px-4 py-2 rounded">Print</button>
+    <button className="bg-red-300 px-4 py-2 rounded">Cancel</button>
+  </div>
+</section>
+
 
         {/* Recent Result Table */}
         <section className="bg-white p-4 shadow rounded">
