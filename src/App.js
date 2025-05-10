@@ -1,41 +1,46 @@
 import React from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import PrintBooking from "./components/PrintBooking-1";
-import PrintBooking2 from "./components/PrintBooking-2";
-import PrintBooking3 from "./components/PrintBooking-3";
-import PrintTransaction from "./components/PrintTransaction";
-import PrintPurchase from "./components/PrintPurchase";
+import PrintBooking from "./components/booking/PrintBooking-1";
+import PrintBooking2 from "./components/booking/PrintBooking-2";
+import PrintBooking3 from "./components/booking/PrintBooking-3";
+import PrintTransaction from "./components/transaction/PrintTransaction";
+import PrintPurchase from "./components/purchase/PrintPurchase";
 import Homepage from "./components/homepage";
 import '../src/index.css'
+import Layout from "./components/Layout";
+import SetPrice from "./components/SetPrice";
+import BookingListing from "./components/booking/BookingListing";
+import AddBooking from "./components/booking/AddBooking";
+import TransactionListing from "./components/transaction/TransactionListing";
+import AddTransaction from "./components/transaction/AddTransaction";
+import PurchaseListing from "./components/purchase/PurchaseListing";
+import AddPurchase from "./components/purchase/AddPurchase";
+import ItemListing from "./components/inventory/ItemListing";
+import AddItem from "./components/inventory/AddItem";
+import LogIn from "./components/LogIn";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route 
-          path="/printBooking-1"
-          element={
-            <PrintBooking />
-          }
-        />
-        <Route 
-          path="/homepage"
-          element={
-            <Homepage />
-          }
-        />
-        <Route 
-          path="/printTransaction"
-          element={
-            <PrintTransaction />
-          }
-        />
-        <Route 
-          path="/printPurchase"
-          element={
-            <PrintPurchase />
-          }
-        />
+        <Route path="/" element={<LogIn />} />
+        <Route path="/booking/printBooking-1" element={<PrintBooking />} />
+        <Route path="/booking/printBooking-2" element={<PrintBooking2 />}/>
+        <Route path="/booking/printBooking-3" element={<PrintBooking3 />}/>
+        <Route path="/transaction/printTransaction" element={<PrintTransaction />}/>
+        <Route path="/purchase/printPurchase" element={<PrintPurchase />}/>
+        <Route element={<Layout />}>
+          <Route path="/dashboard"element={<Homepage />}/>
+          <Route path="/setprice" element={<SetPrice />}/>
+          <Route path="/booking/bookingListing" element={<BookingListing />}/>
+          <Route path="/booking/addBooking" element={<AddBooking />}/>
+          <Route path="/transaction/transactionListing" element={<TransactionListing />}/>
+          <Route path="/transaction/addTransaction" element={<AddTransaction />}/>
+          <Route path="/purchase/purchaseListing" element={<PurchaseListing />}/>
+          <Route path="/purchase/addPurchase" element={<AddPurchase/>}/>
+          <Route path="/inventory/itemListing" element={<ItemListing />}/>
+          <Route path="/inventory/addItem" element={<AddItem />}/>
+        </Route>
       </Routes>
     </BrowserRouter>
   );

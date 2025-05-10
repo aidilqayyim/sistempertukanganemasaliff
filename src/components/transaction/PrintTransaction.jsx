@@ -1,6 +1,6 @@
 
 import React, { useRef, useEffect } from 'react';
-import logoImage from './assets/logo-transparent.png'
+import logoImage from '../assets/logo-transparent.png'
 
 // Component accepts props that will be populated from your database
 const TransactionInvoice = ({ 
