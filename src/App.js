@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import PrintBooking from "./components/PrintBooking-1";
 import PrintBooking2 from "./components/PrintBooking-2";
 import PrintBooking3 from "./components/PrintBooking-3";
+import PrintTransaction from "./components/PrintTransaction";
+import PrintPurchase from "./components/PrintPurchase";
 import '../src/index.css'
 
 function App() {
@@ -25,6 +27,18 @@ function App() {
           path="/printBooking-3"
           element={
             <PrintBooking3 />
+          }
+        />
+        <Route 
+          path="/printTransaction"
+          element={
+            <PrintTransaction />
+          }
+        />
+        <Route 
+          path="/printPurchase"
+          element={
+            <PrintPurchase />
           }
         />
       </Routes>

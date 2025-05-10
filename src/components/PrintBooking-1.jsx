@@ -22,18 +22,21 @@ const BookingInvoice = ({
     const originalContents = document.body.innerHTML;
     
     const printStyles = `
-      @page {
+    @page {
         size: A5 landscape;
         margin: 0;
-      }
-      body {
+    }
+    html, body {
         margin: 0;
-        padding: 0;
-      }
-      .print-container {
+        padding: 5px 10px;
+        height: 100%;
+    }
+    .print-container {
         width: 100%;
         height: 100%;
-      }
+        display: flex;
+        flex-direction: column;
+    }
     `;
     
     document.body.innerHTML = `
@@ -83,25 +86,25 @@ const BookingInvoice = ({
   return (
     <div className="bg-white w-full h-full flex justify-center items-center p-4">
       {/* A5 Landscape Container */}
-      <div ref={invoiceRef} className="w-full max-w-3xl bg-white shadow-md rounded-md overflow-hidden">
+      <div ref={invoiceRef} className="w-[210mm] min-h-[148mm] bg-white shadow-md rounded-md overflow-hidden flex flex-col">
         {/* Invoice Header */}
         <div className="flex justify-between items-center p-4 border-b border-gray-200">
           <div className="flex items-center">
             {/* Logo */}
             <img src={logoImage} alt="Pertukangan Emas Aliff" className="h-12 mr-3" />
             <div>
-              <h1 className="text-xl font-bold text-gray-700">Pertukangan Emas Aliff</h1>
+              <h1 className="text-2xl font-bold text-gray-700">Pertukangan Emas Aliff</h1>
               <p className="text-xs text-gray-500">Jewelry Repair Services</p>
             </div>
           </div>
           <div className="text-right">
-            <h2 className="text-2xl font-bold text-[#2563EB]">BOOKING INVOICE</h2>
+            <h2 className="text-2xl font-bold text-[#2563eb]">BOOKING INVOICE</h2>
             <p className="text-sm text-gray-500">#{invoiceData.invoiceNumber}</p>
           </div>
         </div>
 
         {/* Invoice Body */}
-        <div className="p-5">
+        <div className="p-5 flex-grow flex flex-col">
           {/* Customer and Date Information */}
           <div className="flex justify-between mb-4">
             <div className="w-1/2">
@@ -136,24 +139,24 @@ const BookingInvoice = ({
           <div className="mb-4">
             <h3 className="text-sm font-semibold text-gray-600 mb-2">Item Details</h3>
             <div className="overflow-x-auto">
-              <table className="min-w-full bg-white border border-gray-200">
+              <table className="min-w-full bg-white border border-gray-200 p-2 flex-grow">
                 <thead>
                   <tr className="bg-gray-100">
-                    <th className="py-2 px-3 text-xs font-medium text-gray-600 text-left">Item Code</th>
-                    <th className="py-2 px-3 text-xs font-medium text-gray-600 text-left">Description</th>
-                    <th className="py-2 px-3 text-xs font-medium text-gray-600 text-left">Drop Date</th>
-                    <th className="py-2 px-3 text-xs font-medium text-gray-600 text-left">Pickup Date</th>
-                    <th className="py-2 px-3 text-xs font-medium text-gray-600 text-left">Status</th>
+                    <th className="py-1 px-3 text-xs font-medium text-gray-600 text-left">Item Code</th>
+                    <th className="py-1 px-3 text-xs font-medium text-gray-600 text-left">Description</th>
+                    <th className="py-1 px-3 text-xs font-medium text-gray-600 text-left">Drop Date</th>
+                    <th className="py-1 px-3 text-xs font-medium text-gray-600 text-left">Pickup Date</th>
+                    <th className="py-1 px-3 text-xs font-medium text-gray-600 text-left">Status</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td className="py-3 px-3 text-sm border-t border-gray-200">{invoiceData.item.code}</td>
-                    <td className="py-3 px-3 text-sm border-t border-gray-200">{invoiceData.item.description}</td>
-                    <td className="py-3 px-3 text-sm border-t border-gray-200">{invoiceData.dates.drop}</td>
-                    <td className="py-3 px-3 text-sm border-t border-gray-200">{invoiceData.dates.pickup}</td>
-                    <td className="py-3 px-3 text-sm border-t border-gray-200">
-                      <span className="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs font-medium">
+                    <td className="py-1 px-3 text-sm border-t border-gray-200">{invoiceData.item.code}</td>
+                    <td className="py-1 px-3 text-sm border-t border-gray-200">{invoiceData.item.description}</td>
+                    <td className="py-1 px-3 text-sm border-t border-gray-200">{invoiceData.dates.drop}</td>
+                    <td className="py-1 px-3 text-sm border-t border-gray-200">{invoiceData.dates.pickup}</td>
+                    <td className="py-1 px-3 text-sm border-t border-gray-200">
+                      <span className="text-yellow-800 px-2 py-1 rounded-full text-xs font-medium">
                         {invoiceData.item.status}
                       </span>
                     </td>
@@ -172,11 +175,11 @@ const BookingInvoice = ({
           </div>
 
           {/* Footer with Terms */}
-          <div className="border-t border-gray-200 pt-3">            
-            {/* Added company address, SSM number and terms */}
+          <div className="border-t border-gray-200 pt-3 mt-auto mb-2">
+          {/* Added company address, SSM number and terms */}
             <div className="mb-1">
               <p className="text-xs font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
-              <p className="text-xs font-semibold">SSM NUMBER: 202503094849 (003716960 - M)</p>
+              <p className="text-xs font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>
             </div>
             
             <div>
