@@ -5,6 +5,7 @@ import PrintBooking2 from "./components/PrintBooking-2";
 import PrintBooking3 from "./components/PrintBooking-3";
 import PrintTransaction from "./components/PrintTransaction";
 import PrintPurchase from "./components/PrintPurchase";
+import Homepage from "./components/homepage";
 import '../src/index.css'
 
 function App() {
@@ -18,15 +19,9 @@ function App() {
           }
         />
         <Route 
-          path="/printBooking-2"
+          path="/homepage"
           element={
-            <PrintBooking2 />
-          }
-        />
-        <Route 
-          path="/printBooking-3"
-          element={
-            <PrintBooking3 />
+            <Homepage />
           }
         />
         <Route 
