@@ -18,7 +18,7 @@ const BookingListing = () => {
         
         {/* Recent Result Table */}
         <section className="shadow rounded bg-white p-6">
-          <h2 className="text-lg font-semibold text-gray-700 mb-4">Recent Invoices</h2>
+          <h2 className="text-lg font-semibold text-gray-700 mb-4">Recent Booking Listing</h2>
           <div className="">
             <table className="min-w-full table-auto border">
               <thead>
@@ -34,13 +34,13 @@ const BookingListing = () => {
               </thead>
               <tbody>
                 <tr className="text-sm">
-                  <td className="p-2 border">001</td>
-                  <td className="p-2 border">08/05/2025</td>
-                  <td className="p-2 border">Nur Aisyah</td>
-                  <td className="p-2 border">Emas</td>
-                  <td className="p-2 border">10g</td>
-                  <td className="p-2 border">RM 3,200</td>
-                  <td className="p-2 border">
+                  <td className="p-2 border text-center">001</td>
+                  <td className="p-2 border text-center">08/05/2025</td>
+                  <td className="p-2 border text-center">Nur Aisyah</td>
+                  <td className="p-2 border text-center">Emas</td>
+                  <td className="p-2 border text-center">10g</td>
+                  <td className="p-2 border text-center">RM 3,200</td>
+                  <td className="p-2 border text-center">
                     <button className="text-blue-500 underline">View</button>
                   </td>
                 </tr>
