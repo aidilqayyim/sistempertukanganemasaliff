@@ -36,11 +36,11 @@ const TransactionListing = () => {
                   <td className="p-2 border">
                     <button className="text-blue-500 underline">001</button>
                   </td>
-                  <td className="p-2 border">Irfan</td>
-                  <td className="p-2 border">R001</td>
-                  <td className="p-2 border">Gold Ring</td>
-                  <td className="p-2 border">Cash</td>
-                  <td className="p-2 border">
+                  <td className="p-2 border text-center">Aisyah</td>
+                  <td className="p-2 border text-center">R001</td>
+                  <td className="p-2 border text-center">Gold Ring</td>
+                  <td className="p-2 border text-center">Cash</td>
+                  <td className="p-2 border text-center">
                     <button className="text-blue-500 underline">View</button>
                   </td>
                 </tr>
