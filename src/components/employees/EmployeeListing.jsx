@@ -1,13 +1,68 @@
-import React, {useState} from 'react'
+import React, {useState, useEffect} from 'react'
 import { UserAuth } from '../../context/AuthContext';
 
 const EmployeeListing = () => {
-  const password = '112233';
-  const [email, setEmail] = useState("");
-  const [show, setShow] = useState(false);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordsMatch, setPasswordsMatch] = useState(true);
+  const [role, setRole] = useState("")
 
-  const {session} = UserAuth();
-  console.log(session);
+  const [loading, setLoading] = useState("")
+  const[show, setShow] = useState(false)
+  const { signUpNewUser } = UserAuth();
+
+  useEffect(() => {
+    // Only validate if both fields have values
+    if (password || confirmPassword) {
+      setPasswordsMatch(password === confirmPassword);
+    } else {
+      setPasswordsMatch(true); // Don't show error when fields are empty
+    }
+  }, [password, confirmPassword]);
+
+
+  const handleSignUp = async (e) => {
+    e.preventDefault()
+
+
+    // Check if all fields have values
+    if (!username || !password || !confirmPassword || !role) {
+        window.alert("Please fill in all the fields.");
+        return;
+    }
+
+    if(password.length < 6 || confirmPassword.length < 6) {
+      window.alert("Password must be a minimum of 6 characters.")
+      return;
+    } else if (!passwordsMatch) {
+      window.alert("Passwords don't match.");
+      return;
+    }
+
+    const confirm = window.confirm(`Are you sure you want to add ${username} as ${role}?`);
+    if (!confirm) return; // Cancelled by user
+
+    setLoading(true)
+
+    try{
+        const result = await signUpNewUser(username, password, role)
+
+        if (result.success) {
+            setUsername('');
+            setPassword('');
+            setConfirmPassword('');
+            setRole('');
+            window.alert(result.message);
+        } else {
+            window.alert(result.message);
+        }
+    } catch (error) {
+        window.alert("an error occured");
+    } finally {
+        setLoading(false);
+    }
+  };
 
   return (
     <div>
@@ -56,19 +111,24 @@ const EmployeeListing = () => {
                 <h2 className="text-xl font-bold text-yellow-700">Add an Employee</h2>
             </div>
             <div className="p-6 flex flex-col">
-                <form className='flex-col space-y-4'>
+                <form onSubmit={handleSignUp} className='flex-col space-y-4'>
                     <div className='flex items-center space-x-10'>
-                        <label for="name" className="text-gray-600">Username : </label>
-                        <input type="text" id="name" className="border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500" />
+                        <label htmlFor="name" className="text-gray-600">Username : </label>
+                        <input onChange={(e) => setUsername(e.target.value)} value={username} type="text" id="name" className="border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500" />
                     </div>
                     <div className='flex items-center space-x-10'>
-                        <label for="pass" className="text-gray-600">Password : </label>
-                        <input type="password" id="pass" className="border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500" />
+                        <label htmlFor="pass" className="text-gray-600">Password : </label>
+                        <input onChange={(e) => setPassword(e.target.value)}type="password" id="pass" className="border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500" />
                     </div>
                     <div className='flex items-center space-x-10'>
-                        <label for="role" className="text-gray-600">Role : </label>
-                        <select id="role" className="border border-gray-300 rounded pl-3 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500">
-                            <option value="" disabled selected>Select a role</option>
+                        <label htmlFor="pass2" className="text-gray-600">Confirm Password : </label>
+                        <input onChange={(e) => setConfirmPassword(e.target.value)}type="password" id="pass2" className="border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500" />
+                    </div>
+
+                    <div className='flex items-center space-x-10'>
+                        <label htmlFor="role" className="text-gray-600">Role : </label>
+                        <select id="role" value={role} onChange={(e) => setRole(e.target.value)} className="border border-gray-300 rounded pl-3 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                            <option value="" disabled>Select a role</option>
                             <option value="Admin">Admin</option>
                             <option value="Employee" >Employee</option>
                         </select>

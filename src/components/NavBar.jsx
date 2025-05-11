@@ -1,11 +1,26 @@
 import React, { useState } from 'react';
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Home, Coins, Calendar, FileText, History, Package, ChevronDown, ChevronRight, LogOut, Plus, Search, DollarSign, UsersRound } from 'lucide-react';
 
 // Import your logo - update the path as needed
 import logo from '../components/assets/logo-transparent.png'; // Adjust path as needed
+import { UserAuth } from '../context/AuthContext';
 
 const NavBar = () => {
+  const { userData, signOut } = UserAuth();
+  const navigate = useNavigate();
+  console.log(userData);
+
+  const handleSignOut = async (e) => {
+    e.preventDefault()
+    try {
+      await signOut()
+      navigate('/')
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const location = useLocation();
   const isBookingPage = location.pathname.startsWith("/booking");
   const isTransactionPage = location.pathname.startsWith("/transaction");
@@ -23,7 +38,13 @@ const NavBar = () => {
         {/* Logo Header Section */}
         <div className="bg-gradient-to-r from-blue-950 to-blue-900 px-4 pb-4 flex flex-col items-center">
           <img src={logo} alt="Pertukangan Emas Aliff Logo" className="w-36 my-4" />
-          <h2 className="text-base font-medium text-center text-gray-100">AIDIL</h2>
+          <h2 className="text-base font-medium text-center text-gray-100 uppercase">
+            {userData ? (
+              <p>Welcome, {userData.username}</p>
+            ) : (
+              <p>Loading...</p>
+            )}
+        </h2>
         </div>
         
         <div className="flex-1 overflow-y-auto">
@@ -161,10 +182,10 @@ const NavBar = () => {
           </nav>
         </div>
         
-        <a href="#" className="flex items-center px-6 py-5 text-gray-100 hover:bg-yellow-800 duration-100 ease-in-out group text-sm border-t border-gray-800">
+        <button onClick={handleSignOut} className="flex items-center px-6 py-5 text-gray-100 hover:bg-yellow-800 duration-100 ease-in-out group text-sm border-t border-gray-800">
           <LogOut size={18} className="mr-3 text-gray-400 group-hover:text-white" />
           <span>Log out</span>
-        </a>
+        </button>
       </aside>
     </div>
   );
