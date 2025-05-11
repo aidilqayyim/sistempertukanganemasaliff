@@ -23,7 +23,7 @@ const NavBar = () => {
         {/* Logo Header Section */}
         <div className="bg-gradient-to-r from-blue-950 to-blue-900 px-4 pb-4 flex flex-col items-center">
           <img src={logo} alt="Pertukangan Emas Aliff Logo" className="h-28 w-auto mb-2" />
-          <h2 className="text-base font-medium text-center text-gray-100">AIDIL</h2>
+          <h2 className="text-base font-medium text-center text-gray-100">ALIFF</h2>
         </div>
         
         <div className="flex-1 overflow-y-auto">
