@@ -44,7 +44,7 @@ const NavBar = () => {
             ) : (
               <p>Loading...</p>
             )}
-        </h2>
+          </h2>
         </div>
         
         <div className="flex-1 overflow-y-auto">
