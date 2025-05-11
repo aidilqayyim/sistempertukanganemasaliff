@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { NavLink, useLocation } from "react-router-dom";
-import { Home, Coins, Calendar, FileText, History, Package, ChevronDown, ChevronRight, LogOut, Plus, Search, DollarSign } from 'lucide-react';
+import { Home, Coins, Calendar, FileText, History, Package, ChevronDown, ChevronRight, LogOut, Plus, Search, DollarSign, UsersRound } from 'lucide-react';
+
+// Import your logo - update the path as needed
+import logo from '../components/assets/logo-transparent.png'; // Adjust path as needed
 
 const NavBar = () => {
   const location = useLocation();
@@ -17,9 +20,10 @@ const NavBar = () => {
   return (
     <div className="flex h-auto">
       <aside className="w-64 h-screen bg-gray-900 text-white flex flex-col">
-        <div className="bg-gradient-to-r from-yellow-700 to-yellow-800 py-4 px-4">
-          <h2 className="text-xl font-bold text-center text-white">PERTUKANGAN EMAS ALIFF</h2>
-          <h2 className="text-base font-medium italic text-center text-gray-100 mt-1">AIDIL</h2>
+        {/* Logo Header Section */}
+        <div className="bg-gradient-to-r from-blue-950 to-blue-900 px-4 pb-4 flex flex-col items-center">
+          <img src={logo} alt="Pertukangan Emas Aliff Logo" className="h-28 w-auto mb-2" />
+          <h2 className="text-base font-medium text-center text-gray-100">AIDIL</h2>
         </div>
         
         <div className="flex-1 overflow-y-auto">
@@ -149,6 +153,11 @@ const NavBar = () => {
                 </div>
               )}
             </div>
+
+            <NavLink to="/employee/employeeListing" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
+              <UsersRound size={18} className="mr-3 " />
+              <span>Employees</span>
+            </NavLink>
           </nav>
         </div>
         

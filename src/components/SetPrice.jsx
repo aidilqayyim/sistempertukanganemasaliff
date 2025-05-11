@@ -10,7 +10,7 @@ const SetPrice = () => {
             <div className="p-6">
                 <div className="grid grid-cols-2 gap-y-3 w-[40%]">
                     <div className="text-gray-600">Gold Price /g :</div>
-                    <div className="text-right font-bold">RM445.50</div>
+                    <div className="text-right font-bold text-xl">RM445.50 <span className='text-gray-500 text-sm font-normal'>/g</span></div>
                     <div className="text-gray-600">Last Updated :</div>
                     <div className="text-right">11/5/2025 08:20 AM</div>
                 </div>

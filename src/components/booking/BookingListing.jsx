@@ -5,7 +5,7 @@ const BookingListing = () => {
     <div>
         {/* Search Criteria like the screenshot */}
         <section className="bg-white shadow rounded mb-6">
-          <div className="bg-yellow-50 p-6">
+          <div className="border-b bg-yellow-50 p-4">
             <h2 className="text-xl font-bold text-yellow-700">Filter By</h2>
           </div>
 
