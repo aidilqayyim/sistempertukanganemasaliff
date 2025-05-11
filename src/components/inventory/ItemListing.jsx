@@ -18,7 +18,7 @@ const ItemListing = () => {
         
         {/* Recent Result Table */}
         <section className="shadow rounded bg-white p-6">
-          <h2 className="text-lg font-semibold text-gray-700 mb-4">Recent Invoices</h2>
+          <h2 className="text-lg font-semibold text-gray-700 mb-4">Recent Item Listing</h2>
           <div className="">
             <table className="min-w-full table-auto border">
               <thead>
