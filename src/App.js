@@ -18,6 +18,7 @@ import AddPurchase from "./components/purchase/AddPurchase";
 import ItemListing from "./components/inventory/ItemListing";
 import AddItem from "./components/inventory/AddItem";
 import LogIn from "./components/LogIn";
+import EmployeeListing from "./components/employees/EmployeeListing";
 
 function App() {
   return (
@@ -40,6 +41,7 @@ function App() {
           <Route path="/purchase/addPurchase" element={<AddPurchase/>}/>
           <Route path="/inventory/itemListing" element={<ItemListing />}/>
           <Route path="/inventory/addItem" element={<AddItem />}/>
+          <Route path="/employee/employeeListing" element={<EmployeeListing />} />
         </Route>
       </Routes>
     </BrowserRouter>
