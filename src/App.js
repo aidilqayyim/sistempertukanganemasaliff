@@ -19,32 +19,35 @@ import ItemListing from "./components/inventory/ItemListing";
 import AddItem from "./components/inventory/AddItem";
 import LogIn from "./components/LogIn";
 import EmployeeListing from "./components/employees/EmployeeListing";
+import { AuthContextProvider } from "./context/AuthContext";
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<LogIn />} />
-        <Route path="/booking/printBooking-1" element={<PrintBooking />} />
-        <Route path="/booking/printBooking-2" element={<PrintBooking2 />}/>
-        <Route path="/booking/printBooking-3" element={<PrintBooking3 />}/>
-        <Route path="/transaction/printTransaction" element={<PrintTransaction />}/>
-        <Route path="/purchase/printPurchase" element={<PrintPurchase />}/>
-        <Route element={<Layout />}>
-          <Route path="/dashboard"element={<Homepage />}/>
-          <Route path="/setprice" element={<SetPrice />}/>
-          <Route path="/booking/bookingListing" element={<BookingListing />}/>
-          <Route path="/booking/addBooking" element={<AddBooking />}/>
-          <Route path="/transaction/transactionListing" element={<TransactionListing />}/>
-          <Route path="/transaction/addTransaction" element={<AddTransaction />}/>
-          <Route path="/purchase/purchaseListing" element={<PurchaseListing />}/>
-          <Route path="/purchase/addPurchase" element={<AddPurchase/>}/>
-          <Route path="/inventory/itemListing" element={<ItemListing />}/>
-          <Route path="/inventory/addItem" element={<AddItem />}/>
-          <Route path="/employee/employeeListing" element={<EmployeeListing />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <AuthContextProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<LogIn />} />
+          <Route path="/booking/printBooking-1" element={<PrintBooking />} />
+          <Route path="/booking/printBooking-2" element={<PrintBooking2 />}/>
+          <Route path="/booking/printBooking-3" element={<PrintBooking3 />}/>
+          <Route path="/transaction/printTransaction" element={<PrintTransaction />}/>
+          <Route path="/purchase/printPurchase" element={<PrintPurchase />}/>
+          <Route element={<Layout />}>
+            <Route path="/dashboard"element={<Homepage />}/>
+            <Route path="/setprice" element={<SetPrice />}/>
+            <Route path="/booking/bookingListing" element={<BookingListing />}/>
+            <Route path="/booking/addBooking" element={<AddBooking />}/>
+            <Route path="/transaction/transactionListing" element={<TransactionListing />}/>
+            <Route path="/transaction/addTransaction" element={<AddTransaction />}/>
+            <Route path="/purchase/purchaseListing" element={<PurchaseListing />}/>
+            <Route path="/purchase/addPurchase" element={<AddPurchase/>}/>
+            <Route path="/inventory/itemListing" element={<ItemListing />}/>
+            <Route path="/inventory/addItem" element={<AddItem />}/>
+            <Route path="/employee/employeeListing" element={<EmployeeListing />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthContextProvider>
   );
 }
 

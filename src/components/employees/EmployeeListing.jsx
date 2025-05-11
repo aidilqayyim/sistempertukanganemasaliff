@@ -1,9 +1,13 @@
 import React, {useState} from 'react'
+import { UserAuth } from '../../context/AuthContext';
 
 const EmployeeListing = () => {
   const password = '112233';
-
+  const [email, setEmail] = useState("");
   const [show, setShow] = useState(false);
+
+  const {session} = UserAuth();
+  console.log(session);
 
   return (
     <div>
@@ -60,6 +64,14 @@ const EmployeeListing = () => {
                     <div className='flex items-center space-x-10'>
                         <label for="pass" className="text-gray-600">Password : </label>
                         <input type="password" id="pass" className="border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500" />
+                    </div>
+                    <div className='flex items-center space-x-10'>
+                        <label for="role" className="text-gray-600">Role : </label>
+                        <select id="role" className="border border-gray-300 rounded pl-3 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500">
+                            <option value="" disabled selected>Select a role</option>
+                            <option value="Admin">Admin</option>
+                            <option value="Employee" >Employee</option>
+                        </select>
                     </div>
                     <button type="submit" className="bg-yellow-700 text-white px-4 py-2 rounded hover:bg-yellow-900 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2 duration-200">
                         Add
