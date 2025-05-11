@@ -22,8 +22,8 @@ const NavBar = () => {
       <aside className="w-64 h-screen bg-gray-900 text-white flex flex-col">
         {/* Logo Header Section */}
         <div className="bg-gradient-to-r from-blue-950 to-blue-900 px-4 pb-4 flex flex-col items-center">
-          <img src={logo} alt="Pertukangan Emas Aliff Logo" className="h-28 w-auto mb-2" />
-          <h2 className="text-base font-medium text-center text-gray-100">ALIFF</h2>
+          <img src={logo} alt="Pertukangan Emas Aliff Logo" className="w-36 my-4" />
+          <h2 className="text-base font-medium text-center text-gray-100">AIDIL</h2>
         </div>
         
         <div className="flex-1 overflow-y-auto">
@@ -161,12 +161,10 @@ const NavBar = () => {
           </nav>
         </div>
         
-        <div className="p-3 border-t border-gray-800">
-          <a href="#" className="flex items-center px-3 py-2 text-gray-100 rounded hover:bg-yellow-800 duration-100 ease-in-out group text-sm">
-            <LogOut size={18} className="mr-3 text-gray-400 group-hover:text-white" />
-            <span>Log out</span>
-          </a>
-        </div>
+        <a href="#" className="flex items-center px-6 py-5 text-gray-100 hover:bg-yellow-800 duration-100 ease-in-out group text-sm border-t border-gray-800">
+          <LogOut size={18} className="mr-3 text-gray-400 group-hover:text-white" />
+          <span>Log out</span>
+        </a>
       </aside>
     </div>
   );
