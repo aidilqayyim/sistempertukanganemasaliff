@@ -1,17 +1,98 @@
 import { createContext, useEffect, useState, useContext } from "react";
+import { supabase } from "../supabaseClient";
 
-const AuthContext = createContext()
+const AuthContext = createContext();
 
-export const AuthContextProvider = ({children}) => {
-    const [session, setSession] = useState(undefined)
+export const AuthContextProvider = ({ children }) => {
+  const [userData, setUserData] = useState(null);
 
-    return (
-        <AuthContext.Provider value={{session}}>
-            {children}
-        </AuthContext.Provider>
-    )
-}
+  // Load user from localStorage on mount
+  useEffect(() => {
+    const storedUser = localStorage.getItem("user");
+    if (storedUser) {
+      setUserData(JSON.parse(storedUser));
+    }
+  }, []);
+
+  // Sign up (insert into 'employee' table)
+  const signUpNewUser = async (username, password, role) => {
+    // Check if the username already exists
+    const { data: existingUser, error: checkError } = await supabase
+      .from('employee')
+      .select('*')
+      .eq('username', username)
+      .single();
+
+    if (existingUser) {
+      return { success: false, message: "Username already exists." };
+    }
+
+    if (checkError && checkError.code !== 'PGRST116') {
+      console.error("Error checking existing user:", checkError);
+      return { success: false, message: checkError.message };
+    }
+
+    const { data, error } = await supabase
+      .from('employee')
+      .insert([{ username, password, role }]);
+
+    if (error) {
+      console.error("Error inserting user:", error);
+      return { success: false, message: error.message };
+    }
+
+    return { success: true, message: "Successfully registered.", data };
+  };
+
+  // Sign in (custom auth logic)
+  const signInUser = async (username, password) => {
+    try {
+      const { data: user, error } = await supabase
+        .from('employee')
+        .select('*')
+        .eq('username', username)
+        .single();
+
+      if (error) {
+        console.error("Error fetching user:", error);
+        return { success: false, message: "Error fetching user" };
+      }
+
+      if (!user || user.password !== password) {
+        return { success: false, message: "Invalid username or password." };
+      }
+
+      // Save session to state and localStorage
+      setUserData(user);
+      localStorage.setItem("user", JSON.stringify(user));
+
+      return { success: true, message: "Login successful", user };
+    } catch (err) {
+      console.error("Unexpected error:", err);
+      return { success: false, message: "Unexpected error occurred" };
+    }
+  };
+
+  // Sign out
+  const signOut = () => {
+    localStorage.removeItem("user");
+    setUserData(null);
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        signUpNewUser,
+        signInUser,
+        signOut,
+        userData
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+};
 
 export const UserAuth = () => {
-    return useContext(AuthContext);
+  return useContext(AuthContext);
 };

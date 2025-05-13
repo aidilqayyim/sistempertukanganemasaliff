@@ -1,10 +1,52 @@
 import React, { useState } from 'react'
+import { UserAuth } from '../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 const LogIn = () => {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false)
+
+  const [loading, setLoading] = useState("")
+  const { signInUser } = UserAuth();
+  const navigate = useNavigate();
 
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword);
+  };
+
+  const handleSignIn = async (e) => {
+    e.preventDefault()
+
+
+    // Check if all fields have values
+    if (!username || !password) {
+        window.alert("Please fill in all the fields.");
+        return;
+    }
+
+    if(password.length < 6) {
+      window.alert("Password must be a minimum of 6 characters.")
+      return;
+    }
+
+    setLoading(true)
+
+    try{
+        const result = await signInUser(username, password)
+
+        if (result.success) {
+            setUsername('');
+            setPassword('');
+            navigate('/dashboard')
+        } else {
+            window.alert(result.message);
+        }
+    } catch (error) {
+        window.alert("an error occured");
+    } finally {
+        setLoading(false);
+    }
   };
   
   return (
@@ -20,6 +62,7 @@ const LogIn = () => {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Username</label>
               <input 
+                onChange={(e) => setUsername(e.target.value)}
                 type="email" 
                 placeholder="Enter your username" 
                 className="block w-full rounded-md border border-gray-300 p-3 text-sm shadow-sm focus:border-yellow-600 focus:outline-none focus:ring-1 focus:ring-yellow-600 duration-200"
@@ -29,7 +72,8 @@ const LogIn = () => {
             <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
               <div className="relative">
-                <input 
+                <input
+                  onChange={(e) => setPassword(e.target.value)}
                   type={showPassword ? "text" : "password"} 
                   placeholder="Enter your password" 
                   className="block w-full rounded-md border border-gray-300 p-3 text-sm shadow-sm focus:border-yellow-600 focus:outline-none focus:ring-1 focus:ring-yellow-600 duration-200"
@@ -54,7 +98,7 @@ const LogIn = () => {
             </div>
                   
             <div className="pt-3">
-              <button 
+              <button onClick={handleSignIn}
                 type="submit"
                 className="w-full rounded-md bg-yellow-700 py-3 text-sm font-medium text-white hover:bg-yellow-900 duration-200 flex items-center justify-center"
               >

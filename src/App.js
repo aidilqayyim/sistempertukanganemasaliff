@@ -19,11 +19,9 @@ import ItemListing from "./components/inventory/ItemListing";
 import AddItem from "./components/inventory/AddItem";
 import LogIn from "./components/LogIn";
 import EmployeeListing from "./components/employees/EmployeeListing";
-import { AuthContextProvider } from "./context/AuthContext";
 
 function App() {
   return (
-    <AuthContextProvider>
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<LogIn />} />
@@ -47,7 +45,6 @@ function App() {
           </Route>
         </Routes>
       </BrowserRouter>
-    </AuthContextProvider>
   );
 }
 
