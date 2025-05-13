@@ -9,7 +9,6 @@ import { UserAuth } from '../context/AuthContext';
 const NavBar = () => {
   const { userData, signOut } = UserAuth();
   const navigate = useNavigate();
-  console.log(userData);
 
   const handleSignOut = async (e) => {
     e.preventDefault()
@@ -33,8 +32,9 @@ const NavBar = () => {
   const [purchaseOpen, setPurchaseOpen] = useState(isPurchasePage);
 
   return (
-    <div className="flex h-auto">
-      <aside className="w-64 h-screen bg-gray-900 text-white flex flex-col">
+    <div className="flex h-screen bg-gray-100">
+      {/* Fixed-height sidebar with scrollable content */}
+      <aside className="w-64 h-full bg-gray-900 text-white flex flex-col fixed left-0 top-0 z-10">
         {/* Logo Header Section */}
         <div className="bg-gradient-to-r from-blue-950 to-blue-900 px-4 pb-4 flex flex-col items-center">
           <img src={logo} alt="Pertukangan Emas Aliff Logo" className="w-36 my-4" />
@@ -79,6 +79,10 @@ const NavBar = () => {
                   <NavLink to="/booking/bookingListing" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
                     <FileText size={16} className="mr-3" />
                     <span>Booking Listing</span>
+                  </NavLink>
+                  <NavLink to="/booking/bookingHistory" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
+                    <History size={16} className="mr-3" />
+                    <span>Booking History</span>
                   </NavLink>
                   <NavLink to="/booking/addBooking" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
                     <Plus size={16} className="mr-3" />
@@ -175,18 +179,33 @@ const NavBar = () => {
               )}
             </div>
 
-            <NavLink to="/employee/employeeListing" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
-              <UsersRound size={18} className="mr-3 " />
-              <span>Employees</span>
-            </NavLink>
+            { userData ? (
+                userData.role === 'Admin' ? (
+                  <NavLink to="/employee/employeeListing" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
+                    <UsersRound size={18} className="mr-3 " />
+                    <span>Employees</span>
+                  </NavLink>
+                ) : (
+                  <NavLink to="/employee/employeeListing" className="hidden">
+                    <UsersRound size={18} className="mr-3 " />
+                    <span>Employees</span>
+                  </NavLink>
+                )
+              ) : null 
+            }
           </nav>
         </div>
         
-        <button onClick={handleSignOut} className="flex items-center px-6 py-5 text-gray-100 hover:bg-yellow-800 duration-100 ease-in-out group text-sm border-t border-gray-800">
+        <button onClick={handleSignOut} className="flex items-center px-6 py-4 text-gray-100 hover:bg-yellow-800 duration-100 ease-in-out group text-sm border-t border-gray-800">
           <LogOut size={18} className="mr-3 text-gray-400 group-hover:text-white" />
           <span>Log out</span>
         </button>
       </aside>
+
+      {/* Main content area with left margin to account for fixed sidebar */}
+      <div className="ml-64 w-full min-h-screen bg-gray-100">
+        {/* This is where your page content will go */}
+      </div>
     </div>
   );
 };

@@ -19,6 +19,9 @@ import ItemListing from "./components/inventory/ItemListing";
 import AddItem from "./components/inventory/AddItem";
 import LogIn from "./components/LogIn";
 import EmployeeListing from "./components/employees/EmployeeListing";
+import BookingDetails from "./components/booking/BookingDetails";
+import BookingHistory from "./components/booking/BookingHistory";
+import ItemDetails from "./components/inventory/ItemDetails";
 
 function App() {
   return (
@@ -34,12 +37,15 @@ function App() {
             <Route path="/dashboard"element={<Homepage />}/>
             <Route path="/setprice" element={<SetPrice />}/>
             <Route path="/booking/bookingListing" element={<BookingListing />}/>
+            <Route path="/booking/bookingDetails" element={<BookingDetails />} />
+            <Route path="/booking/bookingHistory" element={<BookingHistory />} />
             <Route path="/booking/addBooking" element={<AddBooking />}/>
             <Route path="/transaction/transactionListing" element={<TransactionListing />}/>
             <Route path="/transaction/addTransaction" element={<AddTransaction />}/>
             <Route path="/purchase/purchaseListing" element={<PurchaseListing />}/>
             <Route path="/purchase/addPurchase" element={<AddPurchase/>}/>
             <Route path="/inventory/itemListing" element={<ItemListing />}/>
+            <Route path="/inventory/itemDetails" element={<ItemDetails />}/>
             <Route path="/inventory/addItem" element={<AddItem />}/>
             <Route path="/employee/employeeListing" element={<EmployeeListing />} />
           </Route>

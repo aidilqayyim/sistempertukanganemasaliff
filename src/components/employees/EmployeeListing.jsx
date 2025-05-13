@@ -1,5 +1,6 @@
 import React, {useState, useEffect} from 'react'
 import { UserAuth } from '../../context/AuthContext';
+import { supabase } from '../../supabaseClient';
 
 const EmployeeListing = () => {
   const [username, setUsername] = useState("");
@@ -9,8 +10,11 @@ const EmployeeListing = () => {
   const [role, setRole] = useState("")
 
   const [loading, setLoading] = useState("")
-  const[show, setShow] = useState(false)
+  const [visiblePasswordIndex, setVisiblePasswordIndex] = useState(null);
   const { signUpNewUser } = UserAuth();
+
+  const [data, setData] = useState([]);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     // Only validate if both fields have values
@@ -21,6 +25,22 @@ const EmployeeListing = () => {
     }
   }, [password, confirmPassword]);
 
+  useEffect(() => {
+      const getData = async () => {
+        const { data, error } = await supabase
+          .from('employee') // replace with your table
+          .select('*')
+        if (error) {
+          setError(error.message);
+        } else {
+          setData(data);
+        }
+      };
+  
+      getData();
+    }, []);
+
+    if (error) window.alert("Error : ");
 
   const handleSignUp = async (e) => {
     e.preventDefault()
@@ -83,24 +103,32 @@ const EmployeeListing = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            <tr className="text-sm">
-                            <td className="p-2 border text-center">1</td>
-                            <td className="pl-4 border">Ipan</td>
-                            <td className="pl-4 border">
-                                <div className="flex items-center">
-                                    <span className="mr-2">
-                                        {show ? password : password.replace(/./g, '•')}
-                                    </span>
-                                    <button onClick={() => setShow(!show)} className="text-blue-500 text-sm hover:underline">
-                                        {show ? 'Hide' : 'Show'}
-                                    </button>
-                                </div>
-                            </td>
-                            <td className="pl-4 border">Employee</td>
-                            <td className="border text-center">
-                                <button className="text-red-700 underline">Delete</button>
-                            </td>
-                            </tr>
+                            { 
+                                data && data.length ? (
+                                    data.map((item, index) => (
+                                        <tr key={item.username} className="text-sm">
+                                            <td className="p-2 border text-center">{index + 1}</td>
+                                            <td className="border text-center">{item.username}</td>
+                                            <td className="border">
+                                                <div className="flex items-center justify-center">
+                                                    <span className="mr-2">
+                                                        {visiblePasswordIndex === index ? item.password : item.password.replace(/./g, '•')}
+                                                    </span>
+                                                    <button onClick={() => {setVisiblePasswordIndex(visiblePasswordIndex === index ? null : index);}} className="text-blue-500 text-sm hover:underline">
+                                                        {visiblePasswordIndex === index ? 'Hide' : 'Show'}
+                                                    </button>
+                                                </div>
+                                            </td>
+                                            <td className="border text-center">{item.role}</td>
+                                            <td className="border text-center">
+                                                <button className="text-red-700 underline">Delete</button>
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <p></p>
+                                )
+                            }
                         </tbody>
                     </table>
                 </div>

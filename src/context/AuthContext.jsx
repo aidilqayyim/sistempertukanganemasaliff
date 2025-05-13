@@ -44,6 +44,7 @@ export const AuthContextProvider = ({ children }) => {
     return { success: true, message: "Successfully registered.", data };
   };
 
+
   // Sign in (custom auth logic)
   const signInUser = async (username, password) => {
     try {
@@ -79,12 +80,27 @@ export const AuthContextProvider = ({ children }) => {
     setUserData(null);
   };
 
+  // Set New Gold Price
+  const setNewPrice = async (price, nowFormatted) => {
+    const { data, error } = await supabase
+      .from('goldprice')
+      .insert([{ price: price, dateupdated: nowFormatted }]);
+
+    if (error) {
+      console.error("Error inserting user:", error);
+      return { success: false, message: error.message };
+    }
+
+    return { success: true, message: "Successfully added.", data };
+  };
+
   return (
     <AuthContext.Provider
       value={{
         signUpNewUser,
         signInUser,
         signOut,
+        setNewPrice,
         userData
       }}
     >
