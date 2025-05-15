@@ -1,10 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../supabaseClient';
 import { Link } from 'react-router-dom';
+import { Search } from 'lucide-react';
 
 const BookingListing = () => {
   const [data, setData] = useState([]);
   const [error, setError] = useState(null);
+
+  const [customerName, setCustomerName] = useState('');
+  const [dropDate, setDropDate] = useState('');
+  const [bookingId, setBookingId] = useState('');
+  const [pickupDate, setPickupDate] = useState('');
+  const [itemSearch, setItemSearch] = useState('');
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 20;
 
   useEffect(() => {
     const fetchData = async () => {
@@ -26,18 +36,84 @@ const BookingListing = () => {
     fetchData();
   }, []);
 
-  const handleSearch = () => {
-    // Implement search functionality
+  // Listen for selected item
+  useEffect(() => {
+    const handleMessage = (event) => {
+      if (event.data?.selectedItem) {
+        setItemSearch(event.data.selectedItem);
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
+
+  const handleSearch = async (e) => {
+   e.preventDefault();
+
+    try {
+      let query = supabase.from('booking').select('*, inventory(*)').ilike('status','In repair');
+
+      // Apply filters only if input is filled
+      if (customerName.trim() !== '') {
+        query = query.ilike('customername', `%${customerName}%`);
+      }
+      if (bookingId.trim() !== '') {
+        query = query.ilike('bookno', `%${bookingId}%`);
+      }
+      if (dropDate !== '') {
+        query = query.eq('dropdate', dropDate);
+      }
+      if (pickupDate !== '') {
+        query = query.eq('pickupdate', pickupDate);
+      }
+      if (itemSearch.trim() !== '') {
+        query = query.ilike('itemid', `%${itemSearch}%`);      
+      }
+
+      const { data: filteredData, error } = await query.order('pickupdate', { ascending: true });
+
+      if (error) throw error;
+      setData(filteredData || []);
+    } catch (err) {
+      setError(err.message);
+      window.alert(`Error: ${err.message}`);
+    }
   };
 
   const handleReset = () => {
-    // Implement reset functionality
+    setCustomerName('');
+    setDropDate('');
+    setPickupDate('');
+    setBookingId('');
+    setItemSearch('');
   };
 
-  const formatDate = (dateString) => {
-    // Format date if needed
-    return dateString;
+  const handleNextPage = () => {
+    if (currentPage < Math.ceil(data.length / itemsPerPage)) {
+      setCurrentPage(prev => prev + 1);
+    }
   };
+
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(prev => prev - 1);
+    }
+  };
+
+
+  const handleSearchClick = () => {
+    window.open(
+      '/inventory/itemPopup', // Replace this with your actual route or URL
+      'SearchPopup',
+      'width=800,height=600,resizable=yes,scrollbars=yes'
+    );
+  };
+
+  const totalPages = Math.ceil(data.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const currentData = data.slice(startIndex, startIndex + itemsPerPage);
+  const startEntry = data.length === 0 ? 0 : startIndex + 1;
+  const endEntry = Math.min(startIndex + itemsPerPage, data.length);
 
   return (
     <div>
@@ -46,19 +122,75 @@ const BookingListing = () => {
         <div className="border-b bg-yellow-50 p-4">
           <h2 className="text-xl font-bold text-yellow-700">Filter By</h2>
         </div>
-
-        <div className="flex gap-4 p-6">
-          <button 
-            onClick={handleSearch}
-            className="bg-yellow-600 text-white px-4 py-2 rounded hover:bg-yellow-700 transition duration-200">
-            Search
-          </button>
-          <button 
-            onClick={handleReset}
-            className="bg-red-800 text-white px-4 py-2 rounded hover:bg-red-900 transition duration-200">
-            Reset
-          </button>
-        </div>
+          <form onSubmit={handleSearch}>
+            <div className="py-5 px-10 grid grid-cols-2 gap-x-10 gap-y-2 text-[13.5px]">
+              {/* Column 1 */}
+              <div className="flex flex-row space-x-10 items-center">
+                <label className="w-32 font-semibold text-gray-600 mb-1">Customer Name</label>
+                <input
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  value={customerName}
+                  className="border w-80 h-auto border-gray-300 rounded px-3 py-1 focus:outline-none uppercase"
+                  type="text"
+                />
+              </div>
+              <div className="flex flex-row space-x-10 items-center">
+                <label className="w-32 font-semibold text-gray-600 mb-1">Drop Date</label>
+                <input
+                  onChange={(e) => setDropDate(e.target.value)}
+                  value={dropDate}
+                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs"
+                  type="date"
+                />
+              </div>
+              <div className="flex flex-row space-x-10 items-center">
+                <label className="w-32 font-semibold text-gray-600 mb-1">Booking ID</label>
+                <input
+                  onChange={(e) => setBookingId(e.target.value)}
+                  value={bookingId}
+                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase"
+                  type="text"
+                />
+              </div>
+              <div className="flex flex-row space-x-10 items-center">
+                <label className="w-32 font-semibold text-gray-600 mb-1">Pickup Date</label>
+                <input
+                  onChange={(e) => setPickupDate(e.target.value)}
+                  value={pickupDate}
+                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs"
+                  type="date"
+                />
+              </div>
+              <div className="flex flex-row space-x-10 items-center">
+                <label className="w-32 font-semibold text-gray-600 mb-1">Item</label>
+                <div className='flex space-x-2'>
+                  <input
+                    className="border w-[250px] h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs"
+                    type="text"
+                    value={itemSearch}
+                    onChange={(e) => setItemSearch(e.target.value)}
+                    readOnly
+                  />
+                  <div onClick={handleSearchClick} className='border w-10 h-8 border-gray-300 rounded flex items-center justify-center py-1 px-2 cursor-pointer hover:bg-gray-100 duration-200'>
+                    <Search size={18} />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="flex space-x-1 pr-6 pb-6 justify-end">
+              <button 
+                type='submit'
+                onClick={handleSearch}
+                className="bg-gray-700 text-white px-3 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm">
+                Search
+              </button>
+              <button 
+                onClick={handleReset}
+                className="bg-gray-700 text-white px-3 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm">
+                Reset
+              </button>
+            </div>
+          </form>
       </section>
 
       {/* Booking Listing Table */}
@@ -79,8 +211,8 @@ const BookingListing = () => {
               </tr>
             </thead>
             <tbody className="text-gray-600">
-              {data.length > 0 ? (
-                data.map((item, index) => (
+              {currentData.length > 0 ? (
+                currentData.map((item, index) => (
                   <tr 
                     key={item.bookno} 
                     className={`text-[14px] uppercase hover:bg-gray-200 duration-200 ${index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'}`}
@@ -94,8 +226,8 @@ const BookingListing = () => {
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.customername}</td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.inventory?.name || 'N/A'}</td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.description}</td>
-                    <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{formatDate(item.dropdate)}</td>
-                    <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{formatDate(item.pickupdate)}</td>
+                    <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.dropdate}</td>
+                    <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.pickupdate}</td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.status}</td>
                   </tr>
                 ))
@@ -109,6 +241,30 @@ const BookingListing = () => {
             </tbody>
           </table>
         </div>
+
+          {/* Pagination Controls */}
+          <div className="mt-2 flex justify-between items-center space-x-1 text-[13px] font-normal text-gray-600">
+            <h1>Showing {startEntry} to {endEntry} of {data.length} entries</h1>
+            <div className='space-x-1'>
+              {currentPage > 1 ? (
+                <button
+                  onClick={handlePreviousPage}
+                  className="bg-gray-700 text-white px-3 py-1 rounded hover:bg-gray-800 transition duration-200 text-sm"
+                >
+                  Back
+                </button>
+              ) : <div />}
+
+              {currentPage < totalPages && (
+                <button
+                  onClick={handleNextPage}
+                  className="bg-gray-700 text-white px-3 py-1 rounded hover:bg-gray-800 transition duration-200 text-sm"
+                >
+                  Next
+                </button>
+              )}
+            </div>
+          </div>
       </section>
     </div>
   );
