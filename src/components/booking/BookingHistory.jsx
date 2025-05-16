@@ -134,7 +134,7 @@ const BookingHistory = () => {
                 <input
                   onChange={(e) => setCustomerName(e.target.value)}
                   value={customerName}
-                  className="border w-80 h-auto border-gray-300 rounded px-3 py-1 focus:outline-none uppercase"
+                  className="border w-80 h-auto border-gray-300 rounded px-3 py-1 focus:outline-none uppercase bg-gray-50"
                   type="text"
                 />
               </div>
@@ -143,7 +143,7 @@ const BookingHistory = () => {
                 <input
                   onChange={(e) => setDropDate(e.target.value)}
                   value={dropDate}
-                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase"
+                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
                   type="date"
                 />
               </div>
@@ -152,7 +152,7 @@ const BookingHistory = () => {
                 <input
                   onChange={(e) => setBookingId(e.target.value)}
                   value={bookingId}
-                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase"
+                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
                   type="text"
                 />
               </div>
@@ -161,7 +161,7 @@ const BookingHistory = () => {
                 <input
                   onChange={(e) => setPickupDate(e.target.value)}
                   value={pickupDate}
-                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase"
+                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
                   type="date"
                 />
               </div>
@@ -169,7 +169,7 @@ const BookingHistory = () => {
                 <label className="w-32 font-semibold text-gray-600 mb-1">Item</label>
                 <div className='flex space-x-2'>
                   <input
-                    className="border w-[250px] h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs"
+                    className="border w-[250px] h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs bg-gray-50 uppercase"
                     type="text"
                     value={itemSearch}
                     onChange={(e) => setItemSearch(e.target.value)}
@@ -186,7 +186,7 @@ const BookingHistory = () => {
                   <select
                     onChange={(e) => setStatus(e.target.value)}
                     value={status}
-                    className="appearance-none border w-[140px] h-auto border-gray-300 rounded px-3 py-2 pr-8 focus:outline-none text-xs"
+                    className="appearance-none border w-[140px] h-auto border-gray-300 rounded px-3 py-2 pr-8 focus:outline-none text-xs bg-gray-50"
                   >
                     <option value="" disabled>
                       [Please select]

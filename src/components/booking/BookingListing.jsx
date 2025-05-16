@@ -130,7 +130,7 @@ const BookingListing = () => {
                 <input
                   onChange={(e) => setCustomerName(e.target.value)}
                   value={customerName}
-                  className="border w-80 h-auto border-gray-300 rounded px-3 py-1 focus:outline-none uppercase"
+                  className="border w-80 h-auto border-gray-300 rounded px-3 py-1 focus:outline-none uppercase bg-gray-50"
                   type="text"
                 />
               </div>
@@ -139,7 +139,7 @@ const BookingListing = () => {
                 <input
                   onChange={(e) => setDropDate(e.target.value)}
                   value={dropDate}
-                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase"
+                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
                   type="date"
                 />
               </div>
@@ -148,7 +148,7 @@ const BookingListing = () => {
                 <input
                   onChange={(e) => setBookingId(e.target.value)}
                   value={bookingId}
-                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase"
+                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
                   type="text"
                 />
               </div>
@@ -157,7 +157,7 @@ const BookingListing = () => {
                 <input
                   onChange={(e) => setPickupDate(e.target.value)}
                   value={pickupDate}
-                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase"
+                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
                   type="date"
                 />
               </div>
@@ -165,7 +165,7 @@ const BookingListing = () => {
                 <label className="w-32 font-semibold text-gray-600 mb-1">Item</label>
                 <div className='flex space-x-2'>
                   <input
-                    className="border w-[250px] h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs"
+                    className="border w-[250px] h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs bg-gray-50 uppercase"
                     type="text"
                     value={itemSearch}
                     onChange={(e) => setItemSearch(e.target.value)}
