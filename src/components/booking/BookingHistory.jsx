@@ -143,7 +143,7 @@ const BookingHistory = () => {
                 <input
                   onChange={(e) => setDropDate(e.target.value)}
                   value={dropDate}
-                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs"
+                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase"
                   type="date"
                 />
               </div>
@@ -161,7 +161,7 @@ const BookingHistory = () => {
                 <input
                   onChange={(e) => setPickupDate(e.target.value)}
                   value={pickupDate}
-                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs"
+                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase"
                   type="date"
                 />
               </div>
