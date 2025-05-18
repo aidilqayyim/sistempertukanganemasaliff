@@ -107,7 +107,7 @@ const BookingHistory = () => {
 
   const handleSearchClick = () => {
     window.open(
-      '/inventory/itemPopup', // Replace this with your actual route or URL
+      '/inventory/itemPopup',
       'SearchPopup',
       'width=800,height=600,resizable=yes,scrollbars=yes'
     );
@@ -134,7 +134,7 @@ const BookingHistory = () => {
                 <input
                   onChange={(e) => setCustomerName(e.target.value)}
                   value={customerName}
-                  className="border w-80 h-auto border-gray-300 rounded px-3 py-1 focus:outline-none uppercase bg-gray-50"
+                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none uppercase bg-gray-50"
                   type="text"
                 />
               </div>

@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
+import { Search } from 'lucide-react';
+import { UserAuth } from '../../context/AuthContext';
 
 const AddBooking = () => {
+  const { userData } = UserAuth();
+
   const [form, setForm] = useState({
     bookno: '',
     customername: '',
@@ -10,10 +14,12 @@ const AddBooking = () => {
     dropdate: '',
     description: '',
     notes: '',
-    employeecreated: '',
-    status: '',
+    employeecreated: userData.username,
+    status: 'In repair',
     itemid: '',  // updated here
   });
+
+
 
   useEffect(() => {
     window.addEventListener('message', receiveMessage, false);
@@ -47,14 +53,13 @@ const AddBooking = () => {
     if (error) return alert('Insert failed: ' + error.message);
     alert('Booking added!');
     setForm({
-      bookno: '',
       customername: '',
       phoneno: '',
       pickupdate: '',
       dropdate: '',
       description: '',
       notes: '',
-      employeecreated: '',
+      employeecreated: userData.username,
       status: '',
       itemid: '',
     });
@@ -72,57 +77,40 @@ const AddBooking = () => {
       >
         {/* Booking fields */}
         {[
-          ['Booking ID', 'bookno'],
-          ['Drop Date', 'dropdate', 'date'],
           ['Customer Name', 'customername'],
-          ['Pickup Date', 'pickupdate', 'date'],
+          ['Drop Date', 'dropdate', 'date'],
           ['Tel. No', 'phoneno'],
-          ['Status', 'status'],
+          ['Pickup Date', 'pickupdate', 'date'],
         ].map(([label, name, type = 'text'], idx) => (
           <div key={idx} className="flex items-center space-x-6">
             <label className="w-32 font-semibold text-gray-600">{label}</label>
-            {name === 'status' ? (
-              <select
-                name="status"
-                value={form.status}
-                onChange={handleChange}
-                className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase bg-white focus:outline-none"
-                required
-              >
-                <option value="">Select Status</option>
-                <option value="OPEN">OPEN</option>
-                <option value="PICKED UP">PICKED UP</option>
-                <option value="CANCELLED">CANCELLED</option>
-                <option value="COMPLETED">COMPLETED</option>
-              </select>
-            ) : (
-              <input
-                type={type}
-                name={name}
-                value={form[name]}
-                onChange={handleChange}
-                className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase bg-white focus:outline-none"
-                required
-              />
-            )}
+            <input
+              type={type}
+              name={name}
+              value={form[name]}
+              onChange={handleChange}
+              className="border border-gray-300 rounded px-3 py-2 w-80 text-[13.5px] uppercase focus:outline-none bg-gray-50"
+              required
+            />
           </div>
         ))}
-
+        <div></div>
         {/* Created By */}
-        <div className="flex items-center space-x-6 col-span-2">
+        <div className="flex items-center space-x-6">
           <label className="w-32 font-semibold text-gray-600">Created By</label>
           <input
             type="text"
             name="employeecreated"
             value={form.employeecreated}
             onChange={handleChange}
-            className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase bg-white focus:outline-none"
+            className="border border-gray-300 rounded px-3 py-2 w-80 text-[13.5px] uppercase bg-gray-50 focus:outline-none"
             required
+            readOnly
           />
         </div>
 
         {/* Item ID with popup */}
-        <div className="flex items-center space-x-6 col-span-2">
+        <div className="flex items-center space-x-6 col-span-2 mt-10">
           <label className="w-32 font-semibold text-gray-600">Item ID</label>
           <div className="flex items-center space-x-2">
             <input
@@ -130,14 +118,14 @@ const AddBooking = () => {
               name="itemid"
               value={form.itemid}
               readOnly
-              className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase bg-gray-100 focus:outline-none"
+              className="border border-gray-300 rounded px-3 py-2 w-80 text-[13.5px] uppercase bg-gray-50 focus:outline-none"
             />
             <button
               type="button"
               onClick={openPopup}
-              className="border p-2 rounded bg-yellow-100 hover:bg-yellow-200"
+              className="border w-10 h-8 border-gray-300 rounded flex items-center justify-center py-1 px-2 cursor-pointer hover:bg-gray-100 duration-200"
             >
-              🔍
+              <Search size={18} />
             </button>
           </div>
         </div>
@@ -149,7 +137,7 @@ const AddBooking = () => {
             name="description"
             value={form.description}
             onChange={handleChange}
-            className="border border-gray-300 rounded px-3 py-2 w-full min-h-[60px] text-xs bg-white focus:outline-none"
+            className="border border-gray-300 rounded px-3 py-2 w-full min-h-[70px] text-[13.5px] bg-gray-50 focus:outline-none"
           />
         </div>
 
@@ -160,7 +148,7 @@ const AddBooking = () => {
             name="notes"
             value={form.notes}
             onChange={handleChange}
-            className="border border-gray-300 rounded px-3 py-2 w-full min-h-[80px] text-xs bg-white focus:outline-none"
+            className="border border-gray-300 rounded px-3 py-2 w-full min-h-[90px] text-xs bg-gray-50 focus:outline-none"
           />
         </div>
 
