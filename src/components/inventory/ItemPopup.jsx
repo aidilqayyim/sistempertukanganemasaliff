@@ -11,9 +11,7 @@ const ItemPopup = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const { data, error } = await supabase
-          .from('inventory')
-          .select('*');
+        const { data, error } = await supabase.from('inventory').select('*');
         if (error) throw error;
         setData(data || []);
       } catch (err) {
@@ -29,9 +27,7 @@ const ItemPopup = () => {
     const delayDebounce = setTimeout(async () => {
       try {
         if (item.trim() === '') {
-          const { data, error } = await supabase
-            .from('inventory')
-            .select('*');
+          const { data, error } = await supabase.from('inventory').select('*');
           if (error) throw error;
           setData(data || []);
         } else {
@@ -54,18 +50,19 @@ const ItemPopup = () => {
 
   const handleNextPage = () => {
     if (currentPage < Math.ceil(data.length / itemsPerPage)) {
-      setCurrentPage(prev => prev + 1);
+      setCurrentPage((prev) => prev + 1);
     }
   };
 
   const handlePreviousPage = () => {
     if (currentPage > 1) {
-      setCurrentPage(prev => prev - 1);
+      setCurrentPage((prev) => prev - 1);
     }
   };
 
   const handleItemClick = (itemid) => {
     if (window.opener) {
+      // Send selectedItemCode key to match main window listener
       window.opener.postMessage({ selectedItem: itemid }, '*');
       window.close();
     }
@@ -80,18 +77,20 @@ const ItemPopup = () => {
   return (
     <div>
       <section className="shadow rounded bg-white p-6 flex flex-col">
-        <div className='border-b bg-yellow-50 p-4'>
+        <div className="border-b bg-yellow-50 p-4">
           <h2 className="text-lg font-semibold text-gray-700">Recent Item Listing</h2>
         </div>
 
-        <div className='space-x-2 my-4'>
-          <label htmlFor='searchbox' className='text-sm text-gray-600 font-medium'>Search (by item code)</label>
+        <div className="space-x-2 my-4">
+          <label htmlFor="searchbox" className="text-sm text-gray-600 font-medium">
+            Search (by item code)
+          </label>
           <input
             onChange={(e) => setItem(e.target.value.toUpperCase())}
             value={item}
-            id='searchbox'
-            className='border w-48 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase'
-            placeholder=''
+            id="searchbox"
+            className="border w-48 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase"
+            placeholder=""
           />
         </div>
 
@@ -116,10 +115,15 @@ const ItemPopup = () => {
                   return (
                     <tr
                       key={item.itemid}
-                      className={`hover:bg-gray-200 duration-200 ${index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'}`}
+                      className={`hover:bg-gray-200 duration-200 ${
+                        index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'
+                      }`}
                     >
                       <td className="p-2 border text-center">
-                        <h1 onClick={() => handleItemClick(item.itemid)} className="text-blue-500 hover:text-blue-700 underline cursor-pointer">
+                        <h1
+                          onClick={() => handleItemClick(item.itemid)}
+                          className="text-blue-500 hover:text-blue-700 underline cursor-pointer"
+                        >
                           {item.itemid}
                         </h1>
                       </td>
@@ -144,7 +148,9 @@ const ItemPopup = () => {
 
           {/* Pagination Controls */}
           <div className="mt-2 flex justify-between items-center space-x-1 text-[13px] font-normal text-gray-600">
-            <h1>Showing {startEntry} to {endEntry} of {data.length} entries</h1>
+            <h1>
+              Showing {startEntry} to {endEntry} of {data.length} entries
+            </h1>
 
             {currentPage > 1 ? (
               <button
@@ -153,7 +159,9 @@ const ItemPopup = () => {
               >
                 Back
               </button>
-            ) : <div />}
+            ) : (
+              <div />
+            )}
 
             {currentPage < totalPages && (
               <button
