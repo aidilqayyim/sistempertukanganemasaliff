@@ -21,11 +21,12 @@ const AddBooking = () => {
   }, []);
 
   const receiveMessage = (event) => {
-    if (event.origin !== window.location.origin) return;
-    if (event.data?.selectedItem) {   // expecting selectedItem from popup
-      setForm((prev) => ({ ...prev, itemid: event.data.selectedItemCode }));
-    }
-  };
+  if (event.origin !== window.location.origin) return;
+  
+  if (event.data?.selectedItem) {
+    setForm((prev) => ({ ...prev, itemid: event.data.selectedItem }));
+  }
+};
 
   const openPopup = () => {
     window.open(
