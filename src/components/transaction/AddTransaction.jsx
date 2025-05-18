@@ -1,11 +1,148 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react';
+import { supabase } from '../../supabaseClient';
+import { Search } from 'lucide-react';
+import { UserAuth } from '../../context/AuthContext';
 
 const AddTransaction = () => {
-  return (
-    <div>
-        
-    </div>
-  )
-}
+  const { userData } = UserAuth();
 
-export default AddTransaction
+  const [form, setForm] = useState({
+    customername: '',
+    phoneno: '',
+    paymenttype: '',
+    employeecreated: userData.username,
+    itemid: '',
+  });
+
+  useEffect(() => {
+    window.addEventListener('message', receiveMessage, false);
+    return () => window.removeEventListener('message', receiveMessage);
+  }, []);
+
+  const receiveMessage = (event) => {
+    if (event.origin !== window.location.origin) return;
+    if (event.data?.selectedItem) {
+      setForm((prev) => ({ ...prev, itemid: event.data.selectedItem }));
+    }
+  };
+
+  const openPopup = () => {
+    window.open(
+      '/inventory/itemPopup',
+      'ItemPopup',
+      'width=800,height=600,scrollbars=yes'
+    );
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const { data, error } = await supabase.from('transaction').insert([form]);
+    if (error) return alert('Insert failed: ' + error.message);
+    alert('Transaction added!');
+    setForm({
+      customername: '',
+      phoneno: '',
+      paymenttype: '',
+      employeecreated: userData.username,
+      itemid: '',
+    });
+  };
+
+  return (
+    <div className="bg-white shadow-md rounded-xl overflow-hidden mb-8">
+      <div className="border-b bg-yellow-50 p-5">
+        <h2 className="text-xl font-bold text-yellow-700">Add Transaction</h2>
+      </div>
+
+      <form
+        onSubmit={handleSubmit}
+        className="px-10 py-6 grid grid-cols-2 gap-3 text-sm text-gray-700"
+      >
+        {/* Basic Fields */}
+        {[ 
+          ['Customer Name', 'customername'],
+          ['Phone No', 'phoneno'],
+        ].map(([label, name], idx) => (
+          <div key={idx} className="flex items-center space-x-6">
+            <label className="w-32 font-semibold text-gray-600">{label}</label>
+            <input
+              type="text"
+              name={name}
+              value={form[name]}
+              onChange={handleChange}
+              className="border border-gray-300 rounded px-3 py-2 w-80 text-[13.5px] uppercase focus:outline-none bg-gray-50"
+              required
+            />
+          </div>
+        ))}
+
+        {/* Payment Type Dropdown */}
+        <div className="flex items-center space-x-6">
+          <label className="w-32 font-semibold text-gray-600">Payment Type</label>
+          <select
+            name="paymenttype"
+            value={form.paymenttype}
+            onChange={handleChange}
+            className="border border-gray-300 rounded px-3 py-2 w-80 text-sm bg-gray-50 focus:outline-none"
+            required
+          >
+            <option value="">[Select]</option>
+            <option value="CASH">CASH</option>
+            <option value="CARD">CARD</option>
+            <option value="QR TRANSFER">QR TRANSFER</option>
+          </select>
+        </div>
+
+        {/* Created By (Read-only) */}
+        <div className="flex items-center space-x-6">
+          <label className="w-32 font-semibold text-gray-600">Created By</label>
+          <input
+            type="text"
+            name="employeecreated"
+            value={form.employeecreated}
+            readOnly
+            className="border border-gray-300 rounded px-3 py-2 w-80 text-[13.5px] uppercase bg-gray-50 focus:outline-none"
+          />
+        </div>
+
+        {/* Item ID Selector */}
+        <div className="flex items-center space-x-6 col-span-2 mt-10">
+          <label className="w-32 font-semibold text-gray-600">Item ID</label>
+          <div className="flex items-center space-x-2">
+            <input
+              type="text"
+              name="itemid"
+              value={form.itemid}
+              readOnly
+              className="border border-gray-300 rounded px-3 py-2 w-80 text-[13.5px] uppercase bg-gray-50 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={openPopup}
+              className="border w-10 h-8 border-gray-300 rounded flex items-center justify-center py-1 px-2 cursor-pointer hover:bg-gray-100 duration-200"
+            >
+              <Search size={18} />
+            </button>
+          </div>
+        </div>
+
+        {/* Submit Button */}
+        <div className="col-span-2 mt-4 flex justify-end">
+          <button
+            type="submit"
+            className="bg-yellow-500 text-white px-6 py-2 rounded hover:bg-yellow-600"
+          >
+            Submit Transaction
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+export default AddTransaction;
