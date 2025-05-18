@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { Search } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 const BookingDetails = () => {
   const [data, setData] = useState(null);
@@ -13,6 +14,8 @@ const BookingDetails = () => {
 
   const search = new URLSearchParams(useLocation().search);
   const bookno = search.get("bookingNo");
+
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!bookno) return;
@@ -93,7 +96,7 @@ const BookingDetails = () => {
 
   const handleSearchClick = () => {
     window.open(
-      '/inventory/itemPopup', // Replace this with your actual route or URL
+      '/inventory/itemPopup',
       'SearchPopup',
       'width=800,height=600,resizable=yes,scrollbars=yes'
     );
@@ -139,6 +142,40 @@ const BookingDetails = () => {
     setLoading(false);
   };
 
+  const handleCompleteBooking = async () => {
+  const confirmed = window.confirm("Are you sure you want to complete this booking?");
+
+  if (!confirmed) return;
+
+  setLoading(true);
+
+  const { error: updateError } = await supabase
+    .from('booking')
+    .update({ status: 'completed' })
+    .eq('bookno', formData.bookno);
+
+  if (updateError) {
+    setError(updateError.message);
+  } else {
+    const { data: updatedData, error: refreshError } = await supabase
+      .from('booking')
+      .select('*, inventory(*)')
+      .eq('bookno', formData.bookno)
+      .single();
+
+    if (refreshError) {
+      setError(refreshError.message);
+    } else {
+      setData(updatedData);
+      setEditData(JSON.parse(JSON.stringify(updatedData)));
+      window.alert('Booking has been completed.')
+      navigate(-1)
+    }
+  }
+
+  setLoading(false);
+};
+
   if (error) window.alert(`Error: ${error}`);
   if (loading) return <div className="text-gray-600 text-sm p-6">Loading...</div>;
   if (!data) return <div className="text-gray-600 text-sm p-6">Loading booking details...</div>;
@@ -147,277 +184,261 @@ const BookingDetails = () => {
   const formData = isEditMode ? editData : data;
 
   return (
-    <div className="bg-white shadow-md rounded-xl overflow-hidden mb-8">
-      {/* Header */}
-      <div className="border-b bg-yellow-50 p-5 flex justify-between items-center">
-        <h2 className="text-xl font-bold text-yellow-700">Booking Details</h2>
-        <div className="text-sm text-yellow-800">
-          {isEditMode ? 'Edit Mode' : 'View Mode'}
-        </div>
+    <div className="bg-gray-100 min-h-screen p-4">
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-2xl font-semibold text-gray-700">
+        Booking And Details
+        </h1>
+        <div className="text-5xl font-bold text-red-500">{formData.bookno}</div>
       </div>
-      
-      {/* Booking Info */}
-      <div className="px-10 py-6 grid grid-cols-2 gap-3 text-sm text-gray-700">
-        {/* Booking ID - always read only */}
-        <div className="flex items-center space-x-6">
-          <label className="w-32 font-semibold text-gray-600">Booking ID</label>
-          <input
-            type="text"
-            value={formData.bookno}
-            readOnly
-            className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase bg-gray-50 focus:outline-none"
-          />
-        </div>
-        
-        {/* Drop Date */}
-        <div className="flex items-center space-x-6">
-          <label className="w-32 font-semibold text-gray-600">Drop Date</label>
-          <input
-            type="date"
-            name="dropdate"
-            value={formData.dropdate}
-            onChange={(e) => handleInputChange(e)}
-            readOnly={!isEditMode}
-            className={`border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase ${isEditMode ? 'bg-white' : 'bg-gray-50'} focus:outline-none`}
-          />
-        </div>
-        
-        {/* Customer Name */}
-        <div className="flex items-center space-x-6">
-          <label className="w-32 font-semibold text-gray-600">Customer Name</label>
-          <input
-            type="text"
-            name="customername"
-            value={formData.customername}
-            onChange={(e) => handleInputChange(e)}
-            readOnly={!isEditMode}
-            className={`border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase ${isEditMode ? 'bg-white' : 'bg-gray-50'} focus:outline-none`}
-          />
-        </div>
-        
-        {/* Pickup Date */}
-        <div className="flex items-center space-x-6">
-          <label className="w-32 font-semibold text-gray-600">Pickup Date</label>
-          <input
-            type="date"
-            name="pickupdate"
-            value={formData.pickupdate}
-            onChange={(e) => handleInputChange(e)}
-            readOnly={!isEditMode}
-            className={`border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase ${isEditMode ? 'bg-white' : 'bg-gray-50'} focus:outline-none`}
-          />
-        </div>
-        
-        {/* Tel. No */}
-        <div className="flex items-center space-x-6">
-          <label className="w-32 font-semibold text-gray-600">Tel. No</label>
-          <input
-            type="text"
-            name="phoneno"
-            value={formData.phoneno}
-            onChange={(e) => handleInputChange(e)}
-            readOnly={!isEditMode}
-            className={`border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase ${isEditMode ? 'bg-white' : 'bg-gray-50'} focus:outline-none`}
-          />
-        </div>
-        
-        {/* Status */}
-        <div className="flex items-center space-x-6">
-          <label className="w-32 font-semibold text-gray-600">Status</label>
-          {isEditMode ? (
-            <select
-              name="status"
-              value={formData.status}
-              onChange={(e) => handleInputChange(e)}
-              className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase bg-white focus:outline-none"
-            >
-              <option value="in repair">IN REPAIR</option>
-              <option value="cancelled">CANCELLED</option>
-            </select>
-          ) : (
-            <input
-              type="text"
-              value={formData.status}
-              readOnly
-              className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase bg-gray-50 focus:outline-none"
-            />
-          )}
-        </div>
-        
-        <div></div>
-        {/* Created By - always read only */}
-        <div className="flex items-center space-x-6">
-          <label className="w-32 font-semibold text-gray-600">Created By</label>
-          <input
-            type="text"
-            value={formData.employeecreated}
-            readOnly
-            className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase bg-gray-50 focus:outline-none"
-          />
-        </div>
 
-        {/* Description */}
-        <div className="col-span-2 flex items-start space-x-6 mt-2">
-          <label className="w-32 font-semibold text-gray-600 mt-2">Description</label>
-          <textarea
-            name="description"
-            value={formData.description}
-            onChange={(e) => handleInputChange(e)}
-            readOnly={!isEditMode}
-            className={`border border-gray-300 rounded px-3 py-2 w-full min-h-[60px] text-xs ${isEditMode ? 'bg-white' : 'bg-gray-50'} focus:outline-none`}
-          />
-        </div>
+      {/* Main Information Panel */}
+      <div className="bg-yellow-600 text-white py-3 px-4 flex justify-between items-center rounded-t-md">
+        <h2 className="font-semibold">Booking Information</h2>
+        <button 
+          onClick={handleEditToggle}
+          className="bg-gray-800 text-white px-4 py-1 rounded text-sm"
+        >
+          {isEditMode ? 'Cancel' : 'Settings'}
+        </button>
+      </div>
 
-        {/* Notes */}
-        <div className="col-span-2 flex items-start space-x-6 mt-2">
-          <label className="w-32 font-semibold text-gray-600 mt-2">Notes</label>
+      {/* Booking Details Form */}
+      <div className="bg-white p-6 rounded-b-md shadow-sm mb-6 text-sm">
+        <div className="grid grid-cols-2 gap-4">
+          {/* Left Column */}
+          <div>
+            <div className="mb-4">
+              <label className="block text-gray-600 mb-1">Name</label>
+              <input
+                type="text"
+                name="customername"
+                value={formData.customername}
+                onChange={(e) => handleInputChange(e)}
+                readOnly={!isEditMode}
+                className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase" }
+              />
+            </div>
+            
+            <div className="mb-4">
+              <label className="block text-gray-600 mb-1">Tel. No</label>
+              <input
+                type="text"
+                name="phoneno"
+                value={formData.phoneno}
+                onChange={(e) => handleInputChange(e)}
+                readOnly={!isEditMode}
+                className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase" }
+              />
+            </div>
+            
+            <div className="mb-4">
+              <label className="block text-gray-600 mb-1">Description</label>
+              <textarea
+                name="description"
+                value={formData.description}
+                onChange={(e) => handleInputChange(e)}
+                readOnly={!isEditMode}
+                className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase" }
+              />
+            </div>
+          </div>
+          
+          {/* Right Column */}
+          <div>
+            <div className="mb-4">
+              <label className="block text-gray-600 mb-1">Booking No</label>
+              <input
+                type="text"
+                value={formData.bookno}
+                readOnly
+                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+              />
+            </div>
+            
+            <div className="mb-4 grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-gray-600 mb-1">Pickup Date</label>
+                <input
+                  type="date"
+                  name="pickupdate"
+                  value={formData.pickupdate}
+                  onChange={(e) => handleInputChange(e)}
+                  readOnly={!isEditMode}
+                className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase" }
+                />
+              </div>
+              <div>
+                <label className="block text-gray-600 mb-1">Drop Date</label>
+                <input
+                  type="date"
+                  name="dropdate"
+                  value={formData.dropdate}
+                  onChange={(e) => handleInputChange(e)}
+                  readOnly={!isEditMode}
+                className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase" }
+                />
+              </div>
+            </div>
+            
+            <div className="mb-4">
+              <label className="block text-gray-600 mb-1">Status</label>
+              {isEditMode ? (
+                formData.status.toLowerCase() === 'in repair' ? (
+                  <select
+                    name="status"
+                    value={formData.status}
+                    onChange={(e) => handleInputChange(e)}
+                    className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+                  >
+                    <option value="in repair">IN REPAIR</option>
+                    <option value="cancelled">CANCELLED</option>
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={formData.status}
+                    readOnly
+                    className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                  />
+                )
+              ) : (
+                <input
+                  type="text"
+                  value={formData.status}
+                  readOnly
+                  className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+        
+        <div className="mt-4">
+          <label className="block text-gray-600 mb-1">Notes</label>
           <textarea
             name="notes"
             value={formData.notes}
             onChange={(e) => handleInputChange(e)}
             readOnly={!isEditMode}
-            className={`border border-gray-300 rounded px-3 py-2 w-full min-h-[80px] text-xs ${isEditMode ? 'bg-white' : 'bg-gray-50'} focus:outline-none`}
+                className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none h-20 uppercase" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 h-20 uppercase" }
           />
         </div>
       </div>
 
-      {/* Inventory Info */}
-      <div className="px-10 pb-4 pt-6 bg-gray-50 border-t">
-        <h3 className="text-lg font-semibold text-gray-700 mb-4">Item Details</h3>
-        <div className="grid grid-cols-2 gap-4 text-sm text-gray-700">
-          {/* Item ID - searchable when in edit mode */}
-          <div className="flex items-center space-x-6">
-            <label className="w-32 font-semibold text-gray-600">Item ID</label>
-            {isEditMode ? (
-              <div className="flex space-x-2">
-                <input
-                  type="text"
-                  value={itemSearch}
-                  readOnly
-                  className="border border-gray-300 rounded px-3 py-2 w-[250px] text-xs uppercase bg-gray-50 focus:outline-none"
-                />
-                <div onClick={handleSearchClick} className="border w-10 h-8 border-gray-300 rounded flex items-center justify-center py-1 px-2 cursor-pointer hover:bg-gray-100 duration-200">
-                  <Search size={18} />
-                </div>
-              </div>
-            ) : (
+      {/* Item Details Panel */}
+      <div className="bg-yellow-600 text-white pl-4 py-3 rounded-t-md">
+        <h2 className="font-semibold">Item Information</h2>
+      </div>
+
+      <div className="bg-white p-6 rounded-b-md shadow-sm mb-6 text-sm">
+        <div className="grid grid-cols-2 gap-4">
+          {/* Item ID with search */}
+          <div className="mb-4">
+            <label className="block text-gray-600 mb-1">Item ID</label>
+            <div className="flex">
               <input
                 type="text"
                 value={formData.inventory.itemid}
                 readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase bg-white focus:outline-none"
+                className={isEditMode ? "border border-gray-300 rounded-l px-3 py-2 w-full bg-white focus:outline-none uppercase" : "border border-gray-300 rounded-l px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase" }
               />
-            )}
-          </div>
-          
-          {/* Making Charges */}
-          <div className="flex items-center space-x-6">
-            <label className="w-32 font-semibold text-gray-600">Making Charges (RM)</label>
-            <input
-              type="number"
-              name="makingcharges"
-              step="0.01"
-              value={parseFloat(formData.inventory.makingcharges).toFixed(2)}
-              readOnly
-              className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase focus:outline-none bg-gray-50"
-            />
+              {isEditMode && (
+                <button 
+                  onClick={handleSearchClick}
+                  className="bg-gray-200 px-3 py-2 border border-gray-300 rounded-r focus:outline-none uppercase"
+                >
+                  <Search size={18} />
+                </button>
+              )}
+            </div>
           </div>
           
           {/* Item Name */}
-          <div className="flex items-center space-x-6">
-            <label className="w-32 font-semibold text-gray-600">Item Name</label>
+          <div className="mb-4">
+            <label className="block text-gray-600 mb-1">Item Name</label>
             <input
               type="text"
-              name="name"
               value={formData.inventory.name}
               readOnly
-              className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase bg-gray-100 focus:outline-none"
+              className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
             />
           </div>
           
-          {/* Date Created - always read only */}
-          <div className="flex items-center space-x-6">
-            <label className="w-32 font-semibold text-gray-600">Date Created</label>
-            <input
-              type="date"
-              value={formData.inventory.datecreated}
-              readOnly
-              className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase bg-gray-100 focus:outline-none"
-            />
-          </div>
-          
-          {/* Type */}
-          <div className="flex items-center space-x-6">
-            <label className="w-32 font-semibold text-gray-600">Type</label>
+          {/* Item Type */}
+          <div className="mb-4">
+            <label className="block text-gray-600 mb-1">Type</label>
             <input
               type="text"
               value={formData.inventory.type}
               readOnly
-              className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase bg-gray-100 focus:outline-none"
-            />
-          </div>
-          
-          {/* Created By - always read only */}
-          <div className="flex items-center space-x-6">
-            <label className="w-32 font-semibold text-gray-600">Created By</label>
-            <input
-              type="text"
-              value={formData.inventory.employeecreated}
-              readOnly
-              className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase bg-gray-100 focus:outline-none"
+              className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
             />
           </div>
           
           {/* Purity */}
-          <div className="flex items-center space-x-6">
-            <label className="w-32 font-semibold text-gray-600">Purity</label>
+          <div className="mb-4">
+            <label className="block text-gray-600 mb-1">Purity</label>
             <input
               type="text"
               value={formData.inventory.purity}
               readOnly
-              className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase bg-gray-100 focus:outline-none"
+              className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
             />
           </div>
-
-          {/* Weight - full width */}
-          <div className="col-span-2 flex items-center space-x-6">
-            <label className="w-32 font-semibold text-gray-600">Weight (g)</label>
+          
+          {/* Weight */}
+          <div className="mb-4">
+            <label className="block text-gray-600 mb-1">Weight (g)</label>
             <input
-              type="number"
-              name="weight"
-              step="0.01"
+              type="text"
               value={parseFloat(formData.inventory.weight).toFixed(2)}
               readOnly
-              className="border border-gray-300 rounded px-3 py-2 w-80 text-xs uppercase bg-gray-100 focus:outline-none"
+              className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+            />
+          </div>
+          
+          {/* Making Charges */}
+          <div className="mb-4">
+            <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
+            <input
+              type="text"
+              value={parseFloat(formData.inventory.makingcharges).toFixed(2)}
+              readOnly
+              className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
             />
           </div>
         </div>
-        <div className="col-span-2 mt-4 flex justify-end space-x-2">
-          {isEditMode ? (
-            <>
-              <button
-                onClick={handleEditToggle}
-                className="bg-gray-500 text-white px-3 py-2 rounded hover:bg-gray-600 transition duration-200 text-sm"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSave}
-                disabled={loading}
-                className="bg-green-600 text-white px-3 py-2 rounded hover:bg-green-700 transition duration-200 text-sm"
-              >
-                {loading ? 'Saving...' : 'Save Changes'}
-              </button>
-            </>
-          ) : (
+      </div>
+
+      {/* Action buttons */}
+      <div className="flex justify-end space-x-4">
+        {isEditMode ? (
+          <>
             <button
               onClick={handleEditToggle}
+              className="bg-gray-500 text-white px-6 py-2 rounded"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={loading}
+              className="bg-green-600 text-white px-6 py-2 rounded"
+            >
+              {loading ? 'Saving...' : 'Save Changes'}
+            </button>
+          </>
+        ) : (
+          formData.status.toLowerCase() === 'in repair' && (
+            <button
+              onClick={handleCompleteBooking}
               className="bg-gray-700 text-white px-3 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm"
             >
-              Edit
+              Complete Booking
             </button>
-          )}
-        </div>
+          )
+        )}
       </div>
     </div>
   );

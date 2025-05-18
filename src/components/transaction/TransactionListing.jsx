@@ -124,12 +124,12 @@ const TransactionHistory = () => {
           <table className="min-w-full border table-fixed">
             <thead>
               <tr className="bg-yellow-600 text-white text-sm">
-                <th className="p-2 border w-[60px]">Ref No</th>
-                <th className="p-2 border w-[150px]">Customer Name</th>
-                <th className="p-2 border w-[100px]">Item No</th>
-                <th className="p-2 border w-[150px]">Item Name</th>
-                <th className="p-2 border w-[120px]">Payment Type</th>
-                <th className="p-2 border w-[100px]">Status</th>
+                <th className="p-2 border w-[60px] font-semibold">Ref No</th>
+                <th className="p-2 border w-[150px] font-semibold">Customer Name</th>
+                <th className="p-2 border w-[100px] font-semibold">Item No</th>
+                <th className="p-2 border w-[150px] font-semibold">Item Name</th>
+                <th className="p-2 border w-[120px] font-semibold">Payment Type</th>
+                <th className="p-2 border w-[100px] font-semibold">Status</th>
               </tr>
             </thead>
             <tbody className="text-gray-600 text-sm">
@@ -141,7 +141,7 @@ const TransactionHistory = () => {
                   >
                     <td className="p-2 border text-center">
                       <Link
-                        to={`/booking/bookingDetails?bookingNo=${item.refno}`}
+                        to={`/transaction/transactionDetails?RefNo=${item.refno}`}
                         className="text-blue-500 underline hover:text-blue-700"
                       >
                         {item.refno || '-'}

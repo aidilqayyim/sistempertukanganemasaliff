@@ -14,25 +14,60 @@ const AddBooking = () => {
     dropdate: '',
     description: '',
     notes: '',
-    employeecreated: userData.username,
+    employeecreated: userData?.username || '',
     status: 'In repair',
-    itemid: '',  // updated here
+    itemid: '',
   });
 
-
+  useEffect(() => {
+    if (userData?.username) {
+      setForm(prev => ({ ...prev, employeecreated: userData.username }));
+    }
+  }, [userData])
+  
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [itemDetails, setItemDetails] = useState({
+    name: '',
+    type: '',
+    purity: '',
+    weight: '0.00',
+    makingcharges: '0.00'
+  });
 
   useEffect(() => {
     window.addEventListener('message', receiveMessage, false);
     return () => window.removeEventListener('message', receiveMessage);
   }, []);
 
-  const receiveMessage = (event) => {
-  if (event.origin !== window.location.origin) return;
-  
-  if (event.data?.selectedItem) {
-    setForm((prev) => ({ ...prev, itemid: event.data.selectedItem }));
-  }
-};
+  const receiveMessage = async (event) => {
+    if (event.origin !== window.location.origin) return;
+    if (event.data?.selectedItem) {
+      const itemId = event.data.selectedItem;
+      setForm((prev) => ({ ...prev, itemid: itemId }));
+      
+      // Fetch the inventory data for the selected item
+      if (itemId) {
+        const { data: inventoryData, error } = await supabase
+          .from('inventory')
+          .select('*')
+          .eq('itemid', itemId)
+          .single();
+        
+        if (error) {
+          setError(error.message);
+        } else if (inventoryData) {
+          setItemDetails({
+            name: inventoryData.name || '',
+            type: inventoryData.type || '',
+            purity: inventoryData.purity || '',
+            weight: inventoryData.weight || '0.00',
+            makingcharges: inventoryData.makingcharges || '0.00'
+          });
+        }
+      }
+    }
+  };
 
   const openPopup = () => {
     window.open(
@@ -49,116 +84,247 @@ const AddBooking = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
     const { data, error } = await supabase.from('booking').insert([form]);
-    if (error) return alert('Insert failed: ' + error.message);
-    alert('Booking added!');
-    setForm({
-      customername: '',
-      phoneno: '',
-      pickupdate: '',
-      dropdate: '',
-      description: '',
-      notes: '',
-      employeecreated: userData.username,
-      status: '',
-      itemid: '',
-    });
+    setLoading(false);
+    
+    if (error) {
+      setError(error.message);
+      window.alert('Insert failed: ' + error.message);
+    } else {
+      window.alert('Booking added!');
+      setForm({
+        customername: '',
+        phoneno: '',
+        pickupdate: '',
+        dropdate: '',
+        description: '',
+        notes: '',
+        employeecreated: userData.username,
+        status: 'In repair',
+        itemid: '',
+      });
+      setItemDetails({
+        name: '',
+        type: '',
+        purity: '',
+        weight: '0.00',
+        makingcharges: '0.00'
+      });
+    }
   };
 
+  if (error) window.alert(`Error: ${error}`);
+  if (loading) return <div className="text-gray-600 text-sm p-6">Loading...</div>;
+
   return (
-    <div className="bg-white shadow-md rounded-xl overflow-hidden mb-8">
-      <div className="border-b bg-yellow-50 p-5">
-        <h2 className="text-xl font-bold text-yellow-700">Add Booking</h2>
+    <div className="bg-gray-100 min-h-screen p-4">
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-2xl font-semibold text-gray-700">
+          Add New Booking
+        </h1>
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="px-10 py-6 grid grid-cols-2 gap-3 text-sm text-gray-700"
-      >
-        {/* Booking fields */}
-        {[
-          ['Customer Name', 'customername'],
-          ['Drop Date', 'dropdate', 'date'],
-          ['Tel. No', 'phoneno'],
-          ['Pickup Date', 'pickupdate', 'date'],
-        ].map(([label, name, type = 'text'], idx) => (
-          <div key={idx} className="flex items-center space-x-6">
-            <label className="w-32 font-semibold text-gray-600">{label}</label>
-            <input
-              type={type}
-              name={name}
-              value={form[name]}
+      <form onSubmit={handleSubmit}>
+        {/* Main Information Panel */}
+        <div className="bg-yellow-600 text-white py-3 pl-4 flex justify-between items-center rounded-t-md">
+          <h2 className="font-semibold">Booking Information</h2>
+        </div>
+
+        {/* Booking Details Form */}
+        <div className="bg-white p-6 rounded-b-md shadow-sm mb-6 text-sm">
+          <div className="grid grid-cols-2 gap-4">
+            {/* Left Column */}
+            <div>
+              <div className="mb-4">
+                <label className="block text-gray-600 mb-1">Name</label>
+                <input
+                  type="text"
+                  name="customername"
+                  value={form.customername}
+                  onChange={handleChange}
+                  required
+                  className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+                />
+              </div>
+              
+              <div className="mb-4">
+                <label className="block text-gray-600 mb-1">Tel. No</label>
+                <input
+                  type="text"
+                  name="phoneno"
+                  value={form.phoneno}
+                  onChange={handleChange}
+                  required
+                  className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+                />
+              </div>
+              
+              <div className="mb-4">
+                <label className="block text-gray-600 mb-1">Description</label>
+                <textarea
+                  name="description"
+                  value={form.description}
+                  onChange={handleChange}
+                  className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+                />
+              </div>
+            </div>
+            
+            {/* Right Column */}
+            <div>
+              <div className="mb-4">
+                <label className="block text-gray-600 mb-1">Created By</label>
+                <input
+                  type="text"
+                  name="employeecreated"
+                  value={form.employeecreated}
+                  readOnly
+                  className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                />
+              </div>
+              
+              <div className="mb-4 grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-gray-600 mb-1">Pickup Date</label>
+                  <input
+                    type="date"
+                    name="pickupdate"
+                    value={form.pickupdate}
+                    onChange={handleChange}
+                    required
+                    className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="block text-gray-600 mb-1">Drop Date</label>
+                  <input
+                    type="date"
+                    name="dropdate"
+                    value={form.dropdate}
+                    onChange={handleChange}
+                    required
+                    className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+                  />
+                </div>
+              </div>
+              
+              <div className="mb-4">
+                <label className="block text-gray-600 mb-1">Status</label>
+                <input
+                  type="text"
+                  value={form.status}
+                  readOnly
+                  className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                />
+              </div>
+            </div>
+          </div>
+          
+          <div className="mt-4">
+            <label className="block text-gray-600 mb-1">Notes</label>
+            <textarea
+              name="notes"
+              value={form.notes}
               onChange={handleChange}
-              className="border border-gray-300 rounded px-3 py-2 w-80 text-[13.5px] uppercase focus:outline-none bg-gray-50"
-              required
+              className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none h-20 uppercase"
             />
           </div>
-        ))}
-        <div></div>
-        {/* Created By */}
-        <div className="flex items-center space-x-6">
-          <label className="w-32 font-semibold text-gray-600">Created By</label>
-          <input
-            type="text"
-            name="employeecreated"
-            value={form.employeecreated}
-            onChange={handleChange}
-            className="border border-gray-300 rounded px-3 py-2 w-80 text-[13.5px] uppercase bg-gray-50 focus:outline-none"
-            required
-            readOnly
-          />
         </div>
 
-        {/* Item ID with popup */}
-        <div className="flex items-center space-x-6 col-span-2 mt-10">
-          <label className="w-32 font-semibold text-gray-600">Item ID</label>
-          <div className="flex items-center space-x-2">
-            <input
-              type="text"
-              name="itemid"
-              value={form.itemid}
-              readOnly
-              className="border border-gray-300 rounded px-3 py-2 w-80 text-[13.5px] uppercase bg-gray-50 focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={openPopup}
-              className="border w-10 h-8 border-gray-300 rounded flex items-center justify-center py-1 px-2 cursor-pointer hover:bg-gray-100 duration-200"
-            >
-              <Search size={18} />
-            </button>
+        {/* Item Details Panel */}
+        <div className="bg-yellow-600 text-white pl-4 py-3 rounded-t-md">
+          <h2 className="font-semibold">Item Information</h2>
+        </div>
+
+        <div className="bg-white p-6 rounded-b-md shadow-sm mb-6 text-sm">
+          <div className="grid grid-cols-2 gap-4">
+            {/* Item ID with search */}
+            <div className="mb-4">
+              <label className="block text-gray-600 mb-1">Item ID</label>
+              <div className="flex">
+                <input
+                  type="text"
+                  name="itemid"
+                  value={form.itemid}
+                  readOnly
+                  className="border border-gray-300 rounded-l px-3 py-2 w-full bg-white focus:outline-none uppercase"
+                />
+                <button 
+                  type="button"
+                  onClick={openPopup}
+                  className="bg-gray-200 px-3 py-2 border border-gray-300 rounded-r focus:outline-none uppercase"
+                >
+                  <Search size={18} />
+                </button>
+              </div>
+            </div>
+            
+            {/* Item Name */}
+            <div className="mb-4">
+              <label className="block text-gray-600 mb-1">Item Name</label>
+              <input
+                type="text"
+                value={itemDetails.name}
+                readOnly
+                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+              />
+            </div>
+            
+            {/* Item Type */}
+            <div className="mb-4">
+              <label className="block text-gray-600 mb-1">Type</label>
+              <input
+                type="text"
+                value={itemDetails.type}
+                readOnly
+                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+              />
+            </div>
+            
+            {/* Purity */}
+            <div className="mb-4">
+              <label className="block text-gray-600 mb-1">Purity</label>
+              <input
+                type="text"
+                value={itemDetails.purity}
+                readOnly
+                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+              />
+            </div>
+            
+            {/* Weight */}
+            <div className="mb-4">
+              <label className="block text-gray-600 mb-1">Weight (g)</label>
+              <input
+                type="text"
+                value={parseFloat(itemDetails.weight).toFixed(2)}
+                readOnly
+                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+              />
+            </div>
+            
+            {/* Making Charges */}
+            <div className="mb-4">
+              <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
+              <input
+                type="text"
+                value={parseFloat(itemDetails.makingcharges).toFixed(2)}
+                readOnly
+                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+              />
+            </div>
           </div>
         </div>
 
-        {/* Description */}
-        <div className="col-span-2 flex items-start space-x-6 mt-2">
-          <label className="w-32 font-semibold text-gray-600 mt-2">Description</label>
-          <textarea
-            name="description"
-            value={form.description}
-            onChange={handleChange}
-            className="border border-gray-300 rounded px-3 py-2 w-full min-h-[70px] text-[13.5px] bg-gray-50 focus:outline-none"
-          />
-        </div>
-
-        {/* Notes */}
-        <div className="col-span-2 flex items-start space-x-6 mt-2">
-          <label className="w-32 font-semibold text-gray-600 mt-2">Notes</label>
-          <textarea
-            name="notes"
-            value={form.notes}
-            onChange={handleChange}
-            className="border border-gray-300 rounded px-3 py-2 w-full min-h-[90px] text-xs bg-gray-50 focus:outline-none"
-          />
-        </div>
-
-        {/* Submit Button */}
-        <div className="col-span-2 mt-4 flex justify-end">
+        {/* Action buttons */}
+        <div className="flex justify-end space-x-4">
           <button
             type="submit"
-            className="bg-gray-700 text-white px-3 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm"
+            disabled={loading}
+            className="bg-gray-700 text-white px-6 py-2 rounded hover:bg-gray-800 transition duration-200"
           >
-            Submit
+            {loading ? 'Submitting...' : 'Submit Booking'}
           </button>
         </div>
       </form>
