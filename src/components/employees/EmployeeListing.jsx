@@ -50,6 +50,7 @@ const EmployeeListing = () => {
         setConfirmPassword('');
         setRole('');
         alert(result.message);
+        window.location.reload();
       } else {
         alert(result.message);
       }

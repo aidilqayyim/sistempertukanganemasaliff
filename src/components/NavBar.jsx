@@ -53,12 +53,7 @@ const NavBar = () => {
               <Home size={18} className="mr-3 " />
               <span>Dashboard</span>
             </NavLink>
-            
-            <NavLink to="/setprice" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
-              <Coins size={18} className="mr-3" />
-              <span>Set Gold Price</span>
-            </NavLink>
-            
+                        
             <div className="mt-1">
               <button 
                 onClick={() => setBookingOpen(!bookingOpen)}

@@ -32,7 +32,8 @@ const AddBooking = () => {
     type: '',
     purity: '',
     weight: '0.00',
-    makingcharges: '0.00'
+    makingcharges: '0.00',
+    employeecreated: ''
   });
 
   useEffect(() => {
@@ -62,7 +63,8 @@ const AddBooking = () => {
             type: inventoryData.type || '',
             purity: inventoryData.purity || '',
             weight: inventoryData.weight || '0.00',
-            makingcharges: inventoryData.makingcharges || '0.00'
+            makingcharges: inventoryData.makingcharges || '0.00',
+            employeecreated: inventoryData.employeecreated || ''
           });
         }
       }
@@ -109,7 +111,8 @@ const AddBooking = () => {
         type: '',
         purity: '',
         weight: '0.00',
-        makingcharges: '0.00'
+        makingcharges: '0.00',
+        employeecreated: ''
       });
     }
   };
@@ -118,7 +121,7 @@ const AddBooking = () => {
   if (loading) return <div className="text-gray-600 text-sm p-6">Loading...</div>;
 
   return (
-    <div className="bg-gray-100 min-h-screen p-4">
+    <div className="bg-gray-100 min-h-screen px-4 py-2">
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-2xl font-semibold text-gray-700">
           Add New Booking
@@ -132,11 +135,11 @@ const AddBooking = () => {
         </div>
 
         {/* Booking Details Form */}
-        <div className="bg-white p-6 rounded-b-md shadow-sm mb-6 text-sm">
+        <div className="bg-white px-6 py-4 rounded-b-md shadow-sm mb-6 text-[13.5px]">
           <div className="grid grid-cols-2 gap-4">
             {/* Left Column */}
             <div>
-              <div className="mb-4">
+              <div className="mb-3">
                 <label className="block text-gray-600 mb-1">Name</label>
                 <input
                   type="text"
@@ -148,7 +151,7 @@ const AddBooking = () => {
                 />
               </div>
               
-              <div className="mb-4">
+              <div className="mb-3">
                 <label className="block text-gray-600 mb-1">Tel. No</label>
                 <input
                   type="text"
@@ -160,7 +163,7 @@ const AddBooking = () => {
                 />
               </div>
               
-              <div className="mb-4">
+              <div className="mb-3">
                 <label className="block text-gray-600 mb-1">Description</label>
                 <textarea
                   name="description"
@@ -173,7 +176,7 @@ const AddBooking = () => {
             
             {/* Right Column */}
             <div>
-              <div className="mb-4">
+              <div className="mb-3">
                 <label className="block text-gray-600 mb-1">Created By</label>
                 <input
                   type="text"
@@ -184,7 +187,7 @@ const AddBooking = () => {
                 />
               </div>
               
-              <div className="mb-4 grid grid-cols-2 gap-4">
+              <div className="mb-3 grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-gray-600 mb-1">Pickup Date</label>
                   <input
@@ -209,7 +212,7 @@ const AddBooking = () => {
                 </div>
               </div>
               
-              <div className="mb-4">
+              <div className="mb-3">
                 <label className="block text-gray-600 mb-1">Status</label>
                 <input
                   type="text"
@@ -221,7 +224,7 @@ const AddBooking = () => {
             </div>
           </div>
           
-          <div className="mt-4">
+          <div className="mt-0">
             <label className="block text-gray-600 mb-1">Notes</label>
             <textarea
               name="notes"
@@ -237,10 +240,10 @@ const AddBooking = () => {
           <h2 className="font-semibold">Item Information</h2>
         </div>
 
-        <div className="bg-white p-6 rounded-b-md shadow-sm mb-6 text-sm">
+        <div className="bg-white px-6 py-4 rounded-b-md shadow-sm mb-6 text-sm">
           <div className="grid grid-cols-2 gap-4">
             {/* Item ID with search */}
-            <div className="mb-4">
+            <div className="">
               <label className="block text-gray-600 mb-1">Item ID</label>
               <div className="flex">
                 <input
@@ -261,7 +264,7 @@ const AddBooking = () => {
             </div>
             
             {/* Item Name */}
-            <div className="mb-4">
+            <div className="">
               <label className="block text-gray-600 mb-1">Item Name</label>
               <input
                 type="text"
@@ -272,7 +275,7 @@ const AddBooking = () => {
             </div>
             
             {/* Item Type */}
-            <div className="mb-4">
+            <div className="">
               <label className="block text-gray-600 mb-1">Type</label>
               <input
                 type="text"
@@ -283,7 +286,7 @@ const AddBooking = () => {
             </div>
             
             {/* Purity */}
-            <div className="mb-4">
+            <div className="">
               <label className="block text-gray-600 mb-1">Purity</label>
               <input
                 type="text"
@@ -294,7 +297,7 @@ const AddBooking = () => {
             </div>
             
             {/* Weight */}
-            <div className="mb-4">
+            <div className="">
               <label className="block text-gray-600 mb-1">Weight (g)</label>
               <input
                 type="text"
@@ -305,7 +308,7 @@ const AddBooking = () => {
             </div>
             
             {/* Making Charges */}
-            <div className="mb-4">
+            <div className="">
               <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
               <input
                 type="text"
@@ -314,6 +317,17 @@ const AddBooking = () => {
                 className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
               />
             </div>
+
+            <div className="mb-4">
+              <label className="block text-gray-600 mb-1">Created By</label>
+              <input
+                type="text"
+                value={itemDetails.employeecreated}
+                readOnly
+                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+              />
+            </div>
+
           </div>
         </div>
 

@@ -23,6 +23,7 @@ import BookingDetails from "./components/booking/BookingDetails";
 import BookingHistory from "./components/booking/BookingHistory";
 import ItemDetails from "./components/inventory/ItemDetails";
 import ItemPopup from "./components/inventory/ItemPopup";
+import TransactionDetails from "./components/transaction/TransactionDetails";
 
 function App() {
   return (
@@ -37,12 +38,12 @@ function App() {
           <Route path="/inventory/itemPopup" element={<ItemPopup />}/>
           <Route element={<Layout />}>
             <Route path="/dashboard"element={<Homepage />}/>
-            <Route path="/setprice" element={<SetPrice />}/>
             <Route path="/booking/bookingListing" element={<BookingListing />}/>
             <Route path="/booking/bookingDetails" element={<BookingDetails />} />
             <Route path="/booking/bookingHistory" element={<BookingHistory />} />
             <Route path="/booking/addBooking" element={<AddBooking />}/>
             <Route path="/transaction/transactionListing" element={<TransactionListing />}/>
+            <Route path="/transaction/transactionDetails" element={<TransactionDetails />}/>
             <Route path="/transaction/addTransaction" element={<AddTransaction />}/>
             <Route path="/purchase/purchaseListing" element={<PurchaseListing />}/>
             <Route path="/purchase/addPurchase" element={<AddPurchase/>}/>

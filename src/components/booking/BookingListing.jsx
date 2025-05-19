@@ -215,7 +215,7 @@ const BookingListing = () => {
                 currentData.map((item, index) => (
                   <tr 
                     key={item.bookno} 
-                    className='text-[14px] uppercase bg-yellow-100 text-yellow-800'
+                    className='text-[14px] uppercase bg-yellow-100 text-yellow-800 hover:bg-yellow-200 duration-200'
                   >
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{index + 1}</td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">
