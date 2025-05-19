@@ -75,7 +75,7 @@ const App = () => {
       {/* Main content */}
       <main className="flex-1">
         {/* Top Header */}
-        <header className="bg-white shadow p-4 mb-2 rounded-sm">
+        <header className="bg-white shadow p-4 mb-5 rounded-sm">
           <h1 className="text-2xl font-bold text-yellow-700">Dashboard</h1>
           <p className="text-sm text-gray-500">Welcome to the Jewellery Shop Management System</p>
         </header>
@@ -83,7 +83,7 @@ const App = () => {
 
       <div className="bg-white shadow-md rounded-md overflow-hidden mb-8">
         {/* Header */}
-        <div className="border-b bg-yellow-50 p-5">
+        <div className="border-b bg-yellow-50 px-5 py-3">
           <h2 className="text-xl font-bold text-yellow-700">Gold Price</h2>
         </div>
 
