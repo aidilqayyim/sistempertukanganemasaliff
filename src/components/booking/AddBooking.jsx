@@ -156,9 +156,9 @@ const AddBooking = () => {
         <div className="col-span-2 mt-4 flex justify-end">
           <button
             type="submit"
-            className="bg-yellow-500 text-white px-6 py-2 rounded hover:bg-yellow-600"
+            className="bg-gray-700 text-white px-3 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm"
           >
-            Submit Booking
+            Submit
           </button>
         </div>
       </form>
