@@ -6,13 +6,19 @@ import { UserAuth } from '../../context/AuthContext';
 const AddTransaction = () => {
   const { userData } = UserAuth();
 
+  // Get today's date in YYYY-MM-DD format
+  const todayDate = new Date().toISOString().split('T')[0];
+
   const [form, setForm] = useState({
     customername: '',
     phoneno: '',
     paymenttype: '',
     employeecreated: userData.username,
     itemid: '',
+    date: todayDate, // Default to today's date
   });
+
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     window.addEventListener('message', receiveMessage, false);
@@ -41,7 +47,10 @@ const AddTransaction = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
     const { data, error } = await supabase.from('transaction').insert([form]);
+    setLoading(false);
+
     if (error) return alert('Insert failed: ' + error.message);
     alert('Transaction added!');
     setForm({
@@ -50,13 +59,14 @@ const AddTransaction = () => {
       paymenttype: '',
       employeecreated: userData.username,
       itemid: '',
+      date: todayDate,
     });
   };
 
   return (
     <div className="bg-white shadow-md rounded-xl overflow-hidden mb-8">
-      <div className="border-b bg-yellow-50 p-5">
-        <h2 className="text-xl font-bold text-yellow-700">Add Transaction</h2>
+      <div className="bg-yellow-600 text-white py-3 pl-4 flex justify-between items-center rounded-t-md">
+        <h2 className="text-xl font-semibold">Add Transaction</h2>
       </div>
 
       <form
@@ -64,7 +74,7 @@ const AddTransaction = () => {
         className="px-10 py-6 grid grid-cols-2 gap-3 text-sm text-gray-700"
       >
         {/* Basic Fields */}
-        {[ 
+        {[
           ['Customer Name', 'customername'],
           ['Phone No', 'phoneno'],
         ].map(([label, name], idx) => (
@@ -110,6 +120,19 @@ const AddTransaction = () => {
           />
         </div>
 
+        {/* Transaction Date */}
+        <div className="flex items-center space-x-6">
+          <label className="w-32 font-semibold text-gray-600">Date</label>
+          <input
+            type="date"
+            name="date"
+            value={form.date}
+            onChange={handleChange}
+            className="border border-gray-300 rounded px-3 py-2 w-80 text-sm bg-gray-50 focus:outline-none"
+            required
+          />
+        </div>
+
         {/* Item ID Selector */}
         <div className="flex items-center space-x-6 col-span-2 mt-10">
           <label className="w-32 font-semibold text-gray-600">Item ID</label>
@@ -135,9 +158,10 @@ const AddTransaction = () => {
         <div className="col-span-2 mt-4 flex justify-end">
           <button
             type="submit"
-            className="bg-yellow-500 text-white px-6 py-2 rounded hover:bg-yellow-600"
+            disabled={loading}
+            className="bg-gray-700 text-white px-6 py-2 rounded hover:bg-gray-800 transition duration-200"
           >
-            Submit Transaction
+            {loading ? 'Submitting...' : 'Submit Transaction'}
           </button>
         </div>
       </form>
