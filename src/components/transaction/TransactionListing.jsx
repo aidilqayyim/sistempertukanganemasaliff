@@ -8,6 +8,7 @@ const TransactionHistory = () => {
   const [refNo, setRefNo] = useState('');
   const [paymenttype, setPaymenType] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [createdDate, setCreatedDate] = useState('');
   const itemsPerPage = 20;
 
   useEffect(() => {
@@ -124,12 +125,11 @@ const TransactionHistory = () => {
           <table className="min-w-full border table-fixed">
             <thead>
               <tr className="bg-yellow-600 text-white text-sm">
+                <th className="p-1 border w-[10px] text-center font-semibold">No</th>
                 <th className="p-2 border w-[60px] font-semibold">Ref No</th>
                 <th className="p-2 border w-[150px] font-semibold">Customer Name</th>
-                <th className="p-2 border w-[100px] font-semibold">Item No</th>
                 <th className="p-2 border w-[150px] font-semibold">Item Name</th>
                 <th className="p-2 border w-[120px] font-semibold">Payment Type</th>
-                <th className="p-2 border w-[100px] font-semibold">Status</th>
               </tr>
             </thead>
             <tbody className="text-gray-600 text-sm">
@@ -139,6 +139,7 @@ const TransactionHistory = () => {
                     key={item.refno}
                     className={index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'}
                   >
+                    <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{index + 1}</td>
                     <td className="p-2 border text-center">
                       <Link
                         to={`/transaction/transactionDetails?RefNo=${item.refno}`}
@@ -148,22 +149,13 @@ const TransactionHistory = () => {
                       </Link>
                     </td>
                     <td className="p-2 border text-center">{item.customername}</td>
-                    <td className="p-2 border text-center">{item.itemid || '—'}</td>
                     <td className="p-2 border text-center">{item.inventory?.name || 'N/A'}</td>
                     <td className="p-2 border text-center">{item.paymenttype || '-'}</td>
-                    <td className="p-2 border text-center">
-                      <Link
-                        to={`/booking/bookingDetails?bookingNo=${item.bookno}`}
-                        className="text-blue-500 underline hover:text-blue-700"
-                      >
-                        View
-                      </Link>
-                    </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan="6" className="text-center p-4 text-gray-500">
+                  <td colSpan="4" className="text-center p-4 text-gray-500">
                     No transactions found
                   </td>
                 </tr>
