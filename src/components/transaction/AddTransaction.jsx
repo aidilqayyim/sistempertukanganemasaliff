@@ -64,9 +64,16 @@ const AddTransaction = () => {
   };
 
   return (
-    <div className="bg-white shadow-md rounded-xl overflow-hidden mb-8">
+    <div className="bg-gray-100 min-h-screen px-4 py-2">
+
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-2xl font-semibold text-gray-700">
+          Add New Transaction
+        </h1>
+      </div>
+
       <div className="bg-yellow-600 text-white py-3 pl-4 flex justify-between items-center rounded-t-md">
-        <h2 className="text-xl font-semibold">Add Transaction</h2>
+          <h2 className="font-semibold"> Information</h2>
       </div>
 
       <form
