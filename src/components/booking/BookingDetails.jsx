@@ -102,45 +102,61 @@ const BookingDetails = () => {
     );
   };
 
-  const handleSave = async () => {
-    setLoading(true);
-    
-    // Update the booking record with the new item ID
-    const { error: bookingError } = await supabase
-      .from('booking')
-      .update({
-        customername: editData.customername,
-        phoneno: editData.phoneno,
-        pickupdate: editData.pickupdate,
-        dropdate: editData.dropdate,
-        description: editData.description,
-        notes: editData.notes,
-        status: editData.status,
-        itemid: editData.inventory.itemid // Update the itemid in the booking table
-      })
-      .eq('bookno', editData.bookno);
+const handleSave = async () => {
+  const {
+    customername,
+    phoneno,
+    pickupdate,
+    dropdate,
+    description,
+    notes,
+    status,
+    inventory,
+    bookno
+  } = editData;
 
-    if (bookingError) {
-      setError(bookingError.message);
+  // Check required fields
+  if (!customername || !phoneno || !pickupdate || !dropdate || !status || !inventory?.itemid) {
+    window.alert("Please fill in all required fields including item selection.");
+    return;
+  }
+
+  setLoading(true);
+
+  const { error: bookingError } = await supabase
+    .from('booking')
+    .update({
+      customername,
+      phoneno,
+      pickupdate,
+      dropdate,
+      description,
+      notes,
+      status,
+      itemid: inventory.itemid
+    })
+    .eq('bookno', bookno);
+
+  if (bookingError) {
+    setError(bookingError.message);
+  } else {
+    const { data: updatedData, error: refreshError } = await supabase
+      .from('booking')
+      .select('*, inventory(*)')
+      .eq('bookno', bookno)
+      .single();
+
+    if (refreshError) {
+      setError(refreshError.message);
     } else {
-      // Refresh the data after successful update
-      const { data: updatedData, error: refreshError } = await supabase
-        .from('booking')
-        .select('*, inventory(*)')
-        .eq('bookno', editData.bookno)
-        .single();
-      
-      if (refreshError) {
-        setError(refreshError.message);
-      } else {
-        setData(updatedData);
-        setEditData(JSON.parse(JSON.stringify(updatedData)));
-        setIsEditMode(false);
-      }
+      setData(updatedData);
+      setEditData(JSON.parse(JSON.stringify(updatedData)));
+      setIsEditMode(false);
     }
-    
-    setLoading(false);
-  };
+  }
+
+  setLoading(false);
+};
 
   const handleCompleteBooking = async () => {
   const confirmed = window.confirm("Are you sure you want to complete this booking?");
@@ -187,7 +203,7 @@ const BookingDetails = () => {
     <div className="bg-gray-100 min-h-screen px-4 py-2">
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-2xl font-semibold text-gray-700">
-        Booking And Details
+        Booking Details
         </h1>
         <div className="text-5xl font-bold text-red-500">{formData.bookno}</div>
       </div>
@@ -217,18 +233,20 @@ const BookingDetails = () => {
                 onChange={(e) => handleInputChange(e)}
                 readOnly={!isEditMode}
                 className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase" }
+                required
               />
             </div>
             
             <div className="mb-3">
               <label className="block text-gray-600 mb-1">Tel. No</label>
               <input
-                type="text"
+                type="number"
                 name="phoneno"
                 value={formData.phoneno}
                 onChange={(e) => handleInputChange(e)}
                 readOnly={!isEditMode}
                 className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase" }
+                required
               />
             </div>
             
@@ -253,6 +271,7 @@ const BookingDetails = () => {
                 value={formData.bookno}
                 readOnly
                 className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                required
               />
             </div>
             
@@ -265,7 +284,8 @@ const BookingDetails = () => {
                   value={formData.pickupdate}
                   onChange={(e) => handleInputChange(e)}
                   readOnly={!isEditMode}
-                className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase cursor-pointer" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase" }
+                  className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase cursor-pointer" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase" }
+                  required
                 />
               </div>
               <div>
@@ -276,7 +296,8 @@ const BookingDetails = () => {
                   value={formData.dropdate}
                   onChange={(e) => handleInputChange(e)}
                   readOnly={!isEditMode}
-                className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase cursor-pointer" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase" }
+                  className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase cursor-pointer" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase" }
+                  required
                 />
               </div>
             </div>
@@ -328,7 +349,7 @@ const BookingDetails = () => {
             value={formData.notes}
             onChange={(e) => handleInputChange(e)}
             readOnly={!isEditMode}
-                className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none h-20 uppercase" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 h-20 uppercase" }
+            className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none h-20 uppercase" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 h-20 uppercase" }
           />
         </div>
       </div>
@@ -349,6 +370,7 @@ const BookingDetails = () => {
                 value={formData.inventory.itemid}
                 readOnly
                 className={isEditMode ? "border border-gray-300 rounded-l px-3 py-2 w-full bg-white focus:outline-none uppercase" : "border border-gray-300 rounded-l px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase" }
+                required
               />
               {isEditMode && (
                 <button 
