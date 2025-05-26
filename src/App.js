@@ -24,6 +24,7 @@ import BookingHistory from "./components/booking/BookingHistory";
 import ItemDetails from "./components/inventory/ItemDetails";
 import ItemPopup from "./components/inventory/ItemPopup";
 import TransactionDetails from "./components/transaction/TransactionDetails";
+import PurchaseDetails from "./components/purchase/PurchaseDetails";
 
 function App() {
   return (
@@ -46,6 +47,7 @@ function App() {
             <Route path="/transaction/transactionDetails" element={<TransactionDetails />}/>
             <Route path="/transaction/addTransaction" element={<AddTransaction />}/>
             <Route path="/purchase/purchaseListing" element={<PurchaseListing />}/>
+            <Route path="/purchase/purchaseDetails" element={<PurchaseDetails />}/>
             <Route path="/purchase/addPurchase" element={<AddPurchase/>}/>
             <Route path="/inventory/itemListing" element={<ItemListing />}/>
             <Route path="/inventory/itemDetails" element={<ItemDetails />}/>

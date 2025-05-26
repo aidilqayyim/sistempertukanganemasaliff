@@ -1,55 +1,318 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../../supabaseClient';
+import { Link } from 'react-router-dom';
+import { Search } from 'lucide-react';
 
-const PurchaseListing = () => {
+const PurchaseHistory = () => {
+  const [data, setData] = useState([]);
+  const [customerName, setCustomerName] = useState('');
+  const [purchaseNo, setpurchaseNo] = useState('');
+  const [paymenttype, setPaymenType] = useState('');
+  const [itemSearch, setItemSearch] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [status, setStatus] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 20;
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    const { data, error } = await supabase
+      .from('purchase')
+      .select('*, inventory(name, itemid)')
+      .order('purchaseno', { ascending: false });
+
+    if (error) {
+      alert(error.message);
+    } else {
+      setData(data || []);
+    }
+  };
+
+  const handleSearch = async (e) => {
+    e.preventDefault();
+    let query = supabase.from('purchase').select('*, inventory(*)');
+
+    if (customerName) query = query.ilike('customername', `%${customerName}%`);
+    if (purchaseNo) query = query.ilike('purchaseno', `%${purchaseNo}%`);
+    if (paymenttype) query = query.ilike('paymenttype', `%${paymenttype}%`);
+    if (itemSearch) query = query.ilike('inventory.name', `%${itemSearch}%`);
+    if (status) query = query.ilike('status', `%${status}%`);
+    if (fromDate) {
+      const fromISO = new Date(fromDate).toISOString();
+      query = query.gte('date', fromISO);
+    }
+    if (toDate) {
+      const toEndOfDay = new Date(toDate);
+      toEndOfDay.setHours(23, 59, 59, 999);
+      const toISO = toEndOfDay.toISOString();
+      query = query.lte('date', toISO);
+    }
+    
+    const { data: filteredData, error } = await query.order('purchaseno', { ascending: false });
+
+    if (error) {
+      alert(error.message);
+    } else {
+      setData(filteredData || []);
+      setCurrentPage(1);
+    }
+  };
+
+  const handleReset = () => {
+    setCustomerName('');
+    setpurchaseNo('');
+    setPaymenType('');
+    setFromDate('');
+    setToDate('');
+    setItemSearch('');
+    setStatus('');
+    fetchData();
+  };
+
+  useEffect(() => {
+    const handleMessage = (event) => {
+      if (event.data?.selectedItem) {
+        setItemSearch(event.data.selectedItem);
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
+
+  const handleSearchClick = () => {
+    window.open(
+      '/inventory/itemPopup',
+      'SearchPopup',
+      'width=800,height=600,resizable=yes,scrollbars=yes'
+    );
+  };
+
+  const totalPages = Math.ceil(data.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const currentData = data.slice(startIndex, startIndex + itemsPerPage);
+  const startEntry = data.length === 0 ? 0 : startIndex + 1;
+  const endEntry = Math.min(startIndex + itemsPerPage, data.length);
+
   return (
     <div>
-        {/* Search Criteria like the screenshot */}
-        <section className="bg-white shadow rounded mb-6">
-          <div className="bg-yellow-50 p-6">
-            <h2 className="text-xl font-bold text-yellow-700">Filter By</h2>
-          </div>
+      {/* Search Section */}
+      <section className="bg-white shadow rounded mb-6">
+        <div className="border-b bg-yellow-50 p-4">
+          <h2 className="text-xl font-bold text-yellow-700">Filter By</h2>
+        </div>
+        <form onSubmit={handleSearch}>
+          <div className="py-5 px-10 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-4 text-sm">
+            <div className="flex items-center">
+              <label className="w-36 font-semibold text-gray-600">Customer Name</label>
+              <input
+                type="text"
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                className="border flex-1 border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
+              />
+            </div>
 
-          <div className="flex gap-4 p-6">
-            <button className="bg-yellow-600 text-white px-4 py-2 rounded hover:bg-yellow-700 duration-100">Search</button>
-            <button className="bg-red-800 px-4 py-2 rounded text-white duration-100 hover:bg-red-900">Reset</button>
-          </div>
-        </section>
+            <div className="flex items-center">
+              <label className="w-36 font-semibold text-gray-600">Purchase No</label>
+              <input
+                type="text"
+                value={purchaseNo}
+                onChange={(e) => setpurchaseNo(e.target.value)}
+                className="border flex-1 border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
+              />
+            </div>
 
-        
-        {/* Recent Result Table */}
-        <section className="shadow rounded bg-white p-6">
-          <h2 className="text-lg font-semibold text-gray-700 mb-4">Recent Invoices</h2>
-          <div className="">
-            <table className="min-w-full table-auto border">
-              <thead>
-                <tr className="bg-yellow-600 text-white text-sm">
-                  <th className="p-2 border">Purchase No</th>
-                  <th className="p-2 border">Customer Name</th>
-                  <th className="p-2 border">Item No</th>
-                  <th className="p-2 border">Item Name</th>
-                  <th className="p-2 border">Payment Type</th>
-                  <th className="p-2 border">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="text-sm">
-                  <td className="p-2 border">
-                    <button className="text-blue-500 underline">001</button>
-                  </td>
-                  <td className="p-2 border">Irfan</td>
-                  <td className="p-2 border">R001</td>
-                  <td className="p-2 border">Gold Ring</td>
-                  <td className="p-2 border">Cash</td>
-                  <td className="p-2 border">
-                    <button className="text-blue-500 underline">View</button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div className="flex items-center">
+              <label className="w-36 font-semibold text-gray-600">Payment Type</label>
+              <select
+                value={paymenttype}
+                onChange={(e) => setPaymenType(e.target.value)}
+                className="border flex-1 border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
+              >
+                <option value="">[Please select]</option>
+                <option value="CASH">CASH</option>
+                <option value="CARD">CARD</option>
+                <option value="QR TRANSFER">QR TRANSFER</option>
+              </select>
+            </div>
+
+            <div className="flex items-center">
+              <label className="w-36 font-semibold text-gray-600">Status</label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                className="border flex-1 border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
+              >
+                <option value="">[Please select]</option>
+                <option value="open">OPEN</option>
+                <option value="closed">CLOSED</option>
+              </select>
+            </div>
+
+            <div className="flex items-center space-x-6">
+              <div className="flex items-center space-x-3">
+                <label className="w-24 font-semibold text-gray-600">Date From</label>
+                <input
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="border w-40 border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
+                />
+              </div>
+              <div className="flex items-center space-x-3">
+                <label className="w-16 font-semibold text-gray-600">Date To</label>
+                <input
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="border w-40 border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center">
+              <label className="w-36 font-semibold text-gray-600">Item</label>
+              <div className="flex flex-1 space-x-2">
+                <input
+                  className="border w-60 border-gray-300 rounded px-3 py-2 focus:outline-none text-xs bg-gray-50 uppercase"
+                  type="text"
+                  value={itemSearch}
+                  onChange={(e) => setItemSearch(e.target.value)}
+                  readOnly
+                />
+                <div
+                  onClick={handleSearchClick}
+                  className="border w-10 h-8 border-gray-300 rounded flex items-center justify-center py-1 px-2 cursor-pointer hover:bg-gray-100 duration-200"
+                >
+                  <Search size={18} />
+                </div>
+              </div>
+            </div>
           </div>
-        </section>
+          <div className="flex justify-end space-x-2 pr-6 pb-6 pt-2">
+            <button
+              type="submit"
+              className="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800"
+            >
+              Search
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800"
+            >
+              Reset
+            </button>
+          </div>
+        </form>
+      </section>
+
+      {/* Results Table */}
+      <section className="shadow rounded bg-white p-6">
+        <h2 className="text-lg font-semibold text-gray-700 mb-4">Purchase History</h2>
+        <div className="overflow-x-auto">
+          <table className="min-w-full border table-fixed">
+            <thead>
+              <tr className="bg-yellow-600 text-white text-sm">
+                <th className="p-1 border w-[10px] text-center font-semibold">No</th>
+                <th className="border w-[60px] text-center font-semibold">Date</th>
+                <th className="p-2 border w-[60px] font-semibold">Purchase No</th>
+                <th className="p-2 border w-[150px] font-semibold">Customer Name</th>
+                <th className="p-2 border w-[150px] font-semibold">Item ID</th>
+                <th className="p-2 border w-[150px] font-semibold">Item Name</th>
+                <th className="p-2 border w-[120px] font-semibold">Payment Type</th>
+                <th className="p-2 border w-[120px] font-semibold">Status</th>
+              </tr>
+            </thead>
+            <tbody className="text-gray-600 text-sm">
+              {currentData.length > 0 ? (
+                currentData.map((item, index) => (
+                  <tr
+                    key={item.purchaseNo}
+                    className={
+                      item.status === 'closed'
+                        ? 'bg-green-100 text-green-800'
+                        : 'bg-yellow-100 text-yellow-800'
+                    }
+                  >
+                    <td className="px-1 pb-2 pt-2 border align-top text-center break-words whitespace-normal">
+                      {startIndex + index + 1}
+                    </td>
+                    <td className="pt-2 pb-2 border align-top text-center break-words whitespace-normal uppercase">
+                      {item.date
+                        ? new Date(item.date)
+                            .toLocaleString('en-GB', {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: '2-digit',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                              second: '2-digit',
+                              hour12: false
+                            })
+                            .replace(',', '')
+                        : '-'}
+                    </td>
+                    <td className="pt-2 pb-2 border text-center align-top uppercase">
+                      <Link
+                        to={`/purchase/purchaseDetails?purchaseNo=${item.purchaseno}`}
+                        className="text-blue-500 underline hover:text-blue-700"
+                      >
+                        {item.purchaseno || '-'}
+                      </Link>
+                    </td>
+                    <td className="pt-2 pb-2 border align-top text-center uppercase">{item.customername}</td>
+                    <td className="pt-2 pb-2 border align-top text-center uppercase">{item.inventory?.itemid || 'N/A'}</td>
+                    <td className="pt-2 pb-2 border align-top text-center uppercase">{item.inventory?.name || 'N/A'}</td>
+                    <td className="pt-2 pb-2 border align-top text-center uppercase">{item.paymenttype || '-'}</td>
+                    <td className="pt-2 pb-2 border align-top text-center uppercase">
+                      {item.status}
+                      <h1>({item.employeecreated})</h1>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="8" className="text-center p-4 text-gray-500">
+                    No purchases found
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination */}
+        <div className="mt-4 flex justify-between text-sm text-gray-600">
+          <span>
+            Showing {startEntry} to {endEntry} of {data.length} entries
+          </span>
+          <div className="space-x-2">
+            {currentPage > 1 && (
+              <button
+                onClick={() => setCurrentPage((p) => p - 1)}
+                className="bg-gray-700 text-white px-3 py-1 rounded hover:bg-gray-800"
+              >
+                Back
+              </button>
+            )}
+            {currentPage < totalPages && (
+              <button
+                onClick={() => setCurrentPage((p) => p + 1)}
+                className="bg-gray-700 text-white px-3 py-1 rounded hover:bg-gray-800"
+              >
+                Next
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
     </div>
-  )
-}
+  );
+};
 
-export default PurchaseListing
+export default PurchaseHistory;

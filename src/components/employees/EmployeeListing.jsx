@@ -167,7 +167,7 @@ const EmployeeListing = () => {
               onChange: setConfirmPassword,
               id: 'confirm-password'
             }].map(({ label, type, value, onChange, id }, idx) => (
-              <div key={idx} className="flex items-center space-x-10">
+              <div key={idx} className="flex items-center space-x-10 text-sm">
                 <label htmlFor={id} className="w-40 text-gray-600">{label} :</label>
                 <input
                   id={id}
@@ -185,7 +185,7 @@ const EmployeeListing = () => {
                 id="role"
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                className="border border-gray-300 rounded px-3 py-2 w-64 focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                className="border border-gray-300 rounded px-3 py-2 w-64 focus:outline-none focus:ring-2 focus:ring-yellow-500 text-sm"
               >
                 <option value="" disabled>Select a role</option>
                 <option value="Admin">Admin</option>

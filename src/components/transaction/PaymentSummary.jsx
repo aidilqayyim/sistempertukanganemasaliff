@@ -27,6 +27,7 @@ const PaymentSummary = () => {
   const [saveEnabled, setSaveEnabled] = useState(true);
   const [acceptPaymentEnabled, setAcceptPaymentEnabled] = useState(false);
   const [openPaymentEnabled, setOpenPaymentEnabled] = useState(false);
+  const [completeEnabled, setCompleteEnabled] = useState(false); // New state for Complete button
   const [transactionStatus, setTransactionStatus] = useState('open');
   const [inputsModified, setInputsModified] = useState(false);
 
@@ -79,19 +80,20 @@ const PaymentSummary = () => {
         const calcTotal = w * gold + work + mc;
         setTotal(calcTotal.toFixed(2));
         
-        // Set transaction status
+        // Set transaction status and configure buttons
         if (data.status) {
           setTransactionStatus(data.status.toLowerCase());
           
-          // Configure buttons based on status
           if (data.status.toLowerCase() === 'closed') {
             setSaveEnabled(false);
             setAcceptPaymentEnabled(false);
             setOpenPaymentEnabled(true);
+            setCompleteEnabled(false); // Complete disabled for closed transactions
           } else {
             setSaveEnabled(true);
             setAcceptPaymentEnabled(false);
             setOpenPaymentEnabled(false);
+            setCompleteEnabled(false); // Complete disabled until payment is accepted
           }
         }
       }
@@ -181,6 +183,7 @@ const PaymentSummary = () => {
     setInputsModified(true);
     setSaveEnabled(true);
     setAcceptPaymentEnabled(false);
+    setCompleteEnabled(false); // Disable complete when recalculating
   };
 
   // Handle payment type change
@@ -210,6 +213,7 @@ const PaymentSummary = () => {
     setInputsModified(true);
     setSaveEnabled(true);
     setAcceptPaymentEnabled(false);
+    setCompleteEnabled(false); // Disable complete when payment type changes
   };
 
   const handlePaymentValueChange = (setter) => (e) => {
@@ -224,6 +228,7 @@ const PaymentSummary = () => {
       setInputsModified(true);
       setSaveEnabled(true);
       setAcceptPaymentEnabled(false);
+      setCompleteEnabled(false); // Disable complete when payment values change
     }
   };
 
@@ -232,6 +237,7 @@ const PaymentSummary = () => {
     setSaveEnabled(false);
     setAcceptPaymentEnabled(true);
     setInputsModified(false);
+    setCompleteEnabled(false); // Keep complete disabled until payment is accepted
   };
 
   // Handle Accept Payment button click
@@ -239,17 +245,17 @@ const PaymentSummary = () => {
     setLoading(true);
     
     // Update local state
-    setTransactionStatus('closed');
+    setTransactionStatus('payment-accepted'); // New intermediate status
     setSaveEnabled(false);
     setAcceptPaymentEnabled(false);
-    setOpenPaymentEnabled(true);
+    setOpenPaymentEnabled(false);
+    setCompleteEnabled(true); // Enable complete button after accepting payment
     
     setLoading(false);
   };
 
   // Handle Complete button click
   const handleComplete = async () => {
-    setLoading(true);
     
     // Update transaction status to closed in Supabase
     const { error } = await supabase
@@ -273,17 +279,14 @@ const PaymentSummary = () => {
       setSaveEnabled(false);
       setAcceptPaymentEnabled(false);
       setOpenPaymentEnabled(true);
+      setCompleteEnabled(false); // Disable complete after completion
       window.alert('Transaction completed successfully.');
       navigate(-1);
     }
-    
-    setLoading(false);
   };
 
   // Handle Open Payment button click
   const handleOpenPayment = async () => {
-    setLoading(true);
-    
     // Update transaction status to open in Supabase
     const { error } = await supabase
       .from('transaction')
@@ -301,11 +304,10 @@ const PaymentSummary = () => {
       setSaveEnabled(true);
       setAcceptPaymentEnabled(false);
       setOpenPaymentEnabled(false);
+      setCompleteEnabled(false); // Disable complete when reopening
       window.alert('Transaction reopened for payment!');
       window.location.reload();
     }
-    
-    setLoading(false);
   };
 
   // Handle Print Receipt button click
@@ -537,9 +539,9 @@ const PaymentSummary = () => {
             </div>
             <div>
                 <button 
-                    className={`bg-gray-800 text-white px-5 py-2 rounded ${data.status === 'closed' ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    className={`bg-gray-800 text-white px-5 py-2 rounded ${!completeEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                     onClick={handleComplete}
-                    disabled={data.status === 'closed'}
+                    disabled={!completeEnabled}
                 >
                     Complete
                 </button>

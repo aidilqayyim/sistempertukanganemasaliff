@@ -211,12 +211,17 @@ const handleSave = async () => {
       {/* Main Information Panel */}
       <div className="bg-yellow-600 text-white py-3 px-4 flex justify-between items-center rounded-t-md">
         <h2 className="font-semibold">Booking Information</h2>
-        <button 
-          onClick={handleEditToggle}
-          className="bg-gray-800 text-white px-4 py-1 rounded text-sm"
-        >
-          {isEditMode ? 'Cancel' : 'Settings'}
-        </button>
+        <div>
+          <button 
+            onClick={handleEditToggle}
+            className="bg-gray-800 text-white px-4 py-1 rounded text-sm"
+          >
+            {isEditMode ? 'Cancel' : 'Settings'}
+          </button>
+          {isEditMode ? (
+              <button onClick={handleSave} disabled={loading} className='bg-gray-800 text-white px-4 py-1 rounded text-sm ml-2'>{loading ? 'Saving...' : 'Save Changes'}</button>
+            ) : ('')}
+        </div>
       </div>
 
       {/* Booking Details Form */}
@@ -449,35 +454,17 @@ const handleSave = async () => {
 
         </div>
       </div>
-
-      {/* Action buttons */}
-      <div className="flex justify-end space-x-4">
-        {isEditMode ? (
-          <>
-            <button
-              onClick={handleEditToggle}
-              className="bg-gray-500 text-white px-6 py-2 rounded"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleSave}
-              disabled={loading}
-              className="bg-green-600 text-white px-6 py-2 rounded"
-            >
-              {loading ? 'Saving...' : 'Save Changes'}
-            </button>
-          </>
-        ) : (
+      <div className='flex justify-end'>
+        {
           formData.status.toLowerCase() === 'in repair' && (
             <button
               onClick={handleCompleteBooking}
-              className="bg-gray-700 text-white px-3 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm"
+              className="bg-gray-700 text-white px-3 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm "
             >
               Complete Booking
             </button>
           )
-        )}
+        }
       </div>
     </div>
   );

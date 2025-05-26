@@ -229,11 +229,23 @@ const TransactionDetails = () => {
               />
             </div>
             <div className='mb-3'>
-              <label className='block text-gray-600 mb-1'>Date</label>
+              <label className='block text-gray-600 mb-1'>Timestamp</label>
               <input 
-                type='date'
+                type='text'
                 name='date'
-                value={formData.date}
+                value={formData.date
+                        ? new Date(formData.date)
+                            .toLocaleString('en-GB', {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: '2-digit',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                              second: '2-digit',
+                              hour12: false
+                            })
+                            .replace(',', '')
+                        : '-'}
                 readOnly
                 className="border border-gray-300 px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase rounded"
               />
