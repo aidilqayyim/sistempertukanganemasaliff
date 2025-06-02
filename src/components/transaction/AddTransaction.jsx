@@ -6,29 +6,63 @@ import { UserAuth } from '../../context/AuthContext';
 const AddTransaction = () => {
   const { userData } = UserAuth();
 
-  // Get today's date in YYYY-MM-DD format
-  const todayDate = new Date().toISOString().split('T')[0];
+  // Initialize with current date & time in 'yyyy-MM-ddTHH:mm' format for datetime-local input
+  const getCurrentDateTimeLocal = () => {
+    const now = new Date();
+    now.setSeconds(0, 0); // zero out seconds and milliseconds for cleaner input
+    return now.toISOString().slice(0, 16); // '2025-06-02T14:30'
+  };
 
   const [form, setForm] = useState({
     customername: '',
     phoneno: '',
-    paymenttype: '',
-    employeecreated: userData.username,
+    date: getCurrentDateTimeLocal(),
+    employeecreated: userData?.username || '',
     itemid: '',
-    date: todayDate,
   });
 
-  const [loading, setLoading] = useState(false);
+  const [itemDetails, setItemDetails] = useState({
+    name: '',
+    type: '',
+    purity: '',
+    weight: '0.00',
+    makingcharges: '0.00',
+    employeecreated: ''
+  });
+
+  useEffect(() => {
+    if (userData?.username) {
+      setForm(prev => ({ ...prev, employeecreated: userData.username }));
+    }
+  }, [userData]);
 
   useEffect(() => {
     window.addEventListener('message', receiveMessage, false);
     return () => window.removeEventListener('message', receiveMessage);
   }, []);
 
-  const receiveMessage = (event) => {
+  const receiveMessage = async (event) => {
     if (event.origin !== window.location.origin) return;
     if (event.data?.selectedItem) {
-      setForm((prev) => ({ ...prev, itemid: event.data.selectedItem }));
+      const itemId = event.data.selectedItem;
+      setForm(prev => ({ ...prev, itemid: itemId }));
+
+      const { data: inventoryData, error } = await supabase
+        .from('inventory')
+        .select('*')
+        .eq('itemid', itemId)
+        .single();
+
+      if (!error && inventoryData) {
+        setItemDetails({
+          name: inventoryData.name || '',
+          type: inventoryData.type || '',
+          purity: inventoryData.purity || '',
+          weight: inventoryData.weight || '0.00',
+          makingcharges: inventoryData.makingcharges || '0.00',
+          employeecreated: inventoryData.employeecreated || ''
+        });
+      }
     }
   };
 
@@ -42,138 +76,210 @@ const AddTransaction = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    setForm(prev => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    const { data, error } = await supabase.from('transaction').insert([form]);
-    setLoading(false);
 
-    if (error) return alert('Insert failed: ' + error.message);
-    alert('Transaction added!');
-    setForm({
-      customername: '',
-      phoneno: '',
-      paymenttype: '',
-      employeecreated: userData.username,
-      itemid: '',
-      date: todayDate,
-    });
+    // Convert date from datetime-local (string) to ISO string with seconds and ms before sending
+    const timestampISO = new Date(form.date).toISOString();
+
+    const transactionData = {
+      ...form,
+      date: timestampISO,
+    };
+
+    const { data, error } = await supabase.from('transaction').insert([transactionData]);
+
+    if (error) {
+      alert('Insert failed: ' + error.message);
+    } else {
+      alert('Transaction added!');
+      setForm({
+        customername: '',
+        phoneno: '',
+        date: getCurrentDateTimeLocal(),
+        employeecreated: userData.username,
+        itemid: '',
+      });
+      setItemDetails({
+        name: '',
+        type: '',
+        purity: '',
+        weight: '0.00',
+        makingcharges: '0.00',
+        employeecreated: ''
+      });
+    }
   };
 
   return (
-    <div className="bg-gray-100 min-h-screen px-4 py-6">
+    <div className="bg-gray-100 min-h-screen px-4 py-2">
       <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-semibold text-gray-700">
-          Add New Transaction
-        </h1>
+        <h1 className="text-2xl font-semibold text-gray-700">Add New Transaction</h1>
       </div>
 
-      <div className="bg-yellow-600 text-white py-3 pl-4 flex justify-between items-center rounded-t-md">
-        <h2 className="font-semibold">Information</h2>
-      </div>
+      <form onSubmit={handleSubmit}>
+        {/* Customer Info Panel */}
+        <div className="bg-yellow-600 text-white py-3 pl-4 rounded-t-md">
+          <h2 className="font-semibold">Customer Information</h2>
+        </div>
 
-      {/* White Background Form Box */}
-      <div className="bg-white shadow-md rounded-b-md p-10">
-        <form
-          onSubmit={handleSubmit}
-          className="grid grid-cols-2 gap-3 text-sm text-gray-700"
-        >
-          {/* Basic Fields */}
-          {[
-            ['Customer Name', 'customername'],
-            ['Phone No', 'phoneno'],
-          ].map(([label, name], idx) => (
-            <div key={idx} className="flex items-center space-x-6">
-              <label className="w-32 font-semibold text-gray-600">{label}</label>
-              <input
-                type="text"
-                name={name}
-                value={form[name]}
-                onChange={handleChange}
-                className="border border-gray-300 rounded px-3 py-2 w-80 text-[13.5px] uppercase focus:outline-none bg-gray-50"
-                required
-              />
+        <div className="bg-white px-6 py-4 rounded-b-md shadow-sm mb-6 text-[13.5px]">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <div className="mb-3">
+                <label className="block text-gray-600 mb-1">Customer Name</label>
+                <input
+                  type="text"
+                  name="customername"
+                  value={form.customername}
+                  onChange={handleChange}
+                  required
+                  className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+                />
+              </div>
+
+              <div className="mb-3">
+                <label className="block text-gray-600 mb-1">Phone No</label>
+                <input
+                  type="text"
+                  name="phoneno"
+                  value={form.phoneno}
+                  onChange={handleChange}
+                  required
+                  className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+                />
+              </div>
             </div>
-          ))}
 
-          {/* Payment Type Dropdown */}
-          <div className="flex items-center space-x-6">
-            <label className="w-32 font-semibold text-gray-600">Payment Type</label>
-            <select
-              name="paymenttype"
-              value={form.paymenttype}
-              onChange={handleChange}
-              className="border border-gray-300 rounded px-3 py-2 w-80 text-sm bg-gray-50 focus:outline-none"
-              required
-            >
-              <option value="">[Select]</option>
-              <option value="CASH">CASH</option>
-              <option value="CARD">CARD</option>
-              <option value="QR TRANSFER">QR TRANSFER</option>
-            </select>
+            <div>
+              <div className="mb-3">
+                <label className="block text-gray-600 mb-1">Date & Time</label>
+                <input
+                  type="datetime-local"
+                  name="date"
+                  value={form.date}
+                  onChange={handleChange}
+                  required
+                  className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+                />
+              </div>
+
+              <div className="mb-3">
+                <label className="block text-gray-600 mb-1">Created By</label>
+                <input
+                  type="text"
+                  name="employeecreated"
+                  value={form.employeecreated}
+                  readOnly
+                  className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                />
+              </div>
+            </div>
           </div>
+        </div>
 
-          {/* Created By */}
-          <div className="flex items-center space-x-6">
-            <label className="w-32 font-semibold text-gray-600">Created By</label>
-            <input
-              type="text"
-              name="employeecreated"
-              value={form.employeecreated}
-              readOnly
-              className="border border-gray-300 rounded px-3 py-2 w-80 text-[13.5px] uppercase bg-gray-50 focus:outline-none"
-            />
-          </div>
+        {/* Item Info Panel */}
+        <div className="bg-yellow-600 text-white py-3 pl-4 rounded-t-md">
+          <h2 className="font-semibold">Item Information</h2>
+        </div>
 
-          {/* Date */}
-          <div className="flex items-center space-x-6">
-            <label className="w-32 font-semibold text-gray-600">Date</label>
-            <input
-              type="date"
-              name="date"
-              value={form.date}
-              onChange={handleChange}
-              className="border border-gray-300 rounded px-3 py-2 w-80 text-sm bg-gray-50 focus:outline-none"
-              required
-            />
-          </div>
+        <div className="bg-white px-6 py-4 rounded-b-md shadow-sm mb-6 text-sm">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="">
+              <label className="block text-gray-600 mb-1">Item ID</label>
+              <div className="flex">
+                <input
+                  type="text"
+                  name="itemid"
+                  value={form.itemid}
+                  readOnly
+                  className="border border-gray-300 rounded-l px-3 py-2 w-full bg-white focus:outline-none uppercase"
+                />
+                <button
+                  type="button"
+                  onClick={openPopup}
+                  className="bg-gray-200 px-3 py-2 border border-gray-300 rounded-r focus:outline-none"
+                >
+                  <Search size={18} />
+                </button>
+              </div>
+            </div>
 
-          {/* Item ID Selector */}
-          <div className="flex items-center space-x-6 col-span-2 mt-10">
-            <label className="w-32 font-semibold text-gray-600">Item ID</label>
-            <div className="flex items-center space-x-2">
+            <div>
+              <label className="block text-gray-600 mb-1">Item Name</label>
               <input
                 type="text"
-                name="itemid"
-                value={form.itemid}
+                value={itemDetails.name}
                 readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-80 text-[13.5px] uppercase bg-gray-50 focus:outline-none"
+                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
               />
-              <button
-                type="button"
-                onClick={openPopup}
-                className="border w-10 h-8 border-gray-300 rounded flex items-center justify-center py-1 px-2 cursor-pointer hover:bg-gray-100 duration-200"
-              >
-                <Search size={18} />
-              </button>
+            </div>
+
+            <div>
+              <label className="block text-gray-600 mb-1">Type</label>
+              <input
+                type="text"
+                value={itemDetails.type}
+                readOnly
+                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+              />
+            </div>
+
+            <div>
+              <label className="block text-gray-600 mb-1">Purity</label>
+              <input
+                type="text"
+                value={itemDetails.purity}
+                readOnly
+                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+              />
+            </div>
+
+            <div>
+              <label className="block text-gray-600 mb-1">Weight (g)</label>
+              <input
+                type="text"
+                value={parseFloat(itemDetails.weight).toFixed(2)}
+                readOnly
+                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+              />
+            </div>
+
+            <div>
+              <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
+              <input
+                type="text"
+                value={parseFloat(itemDetails.makingcharges).toFixed(2)}
+                readOnly
+                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+              />
+            </div>
+
+            <div>
+              <label className="block text-gray-600 mb-1">Created By</label>
+              <input
+                type="text"
+                value={itemDetails.employeecreated}
+                readOnly
+                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+              />
             </div>
           </div>
+        </div>
 
-          {/* Submit Button */}
-          <div className="col-span-2 mt-4 flex justify-end">
-            <button
-              type="submit"
-              disabled={loading}
-              className="bg-gray-700 text-white px-6 py-2 rounded hover:bg-gray-800 transition duration-200"
-            >
-              {loading ? 'Submitting...' : 'Submit Transaction'}
-            </button>
-          </div>
-        </form>
-      </div>
+        {/* Submit Button */}
+        <div className="flex justify-end space-x-4">
+          <button
+            type="submit"
+            className="bg-gray-700 text-white px-6 py-2 rounded hover:bg-gray-800 transition duration-200"
+          >
+            Submit Transaction
+          </button>
+        </div>
+      </form>
     </div>
   );
 };
