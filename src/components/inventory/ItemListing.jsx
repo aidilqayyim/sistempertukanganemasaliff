@@ -10,8 +10,11 @@ const ItemListing = () => {
     const fetchData = async () => {
       try {
         const { data, error } = await supabase
-          .from('inventory')
-          .select('*');
+        .from('inventory')
+        .select('*')
+        .order('status', { ascending: true }) // 'available' comes before other values alphabetically
+        .order('datecreated', { ascending: false });
+
         
         if (error) throw error;
         setData(data || []);
@@ -61,13 +64,14 @@ const ItemListing = () => {
           <table className="min-w-full table-auto border">
             <thead>
               <tr className="bg-yellow-600 text-white text-sm">
-                <th className="p-2 border w-[130px]">Item Code</th>
-                <th className="p-2 border w-[250px]">Item Name</th>
-                <th className="p-2 border w-[140px]">Type</th>
-                <th className="p-2 border w-[100px]">Weight (g)</th>
-                <th className="p-2 border w-[100px]">Purity</th>
-                <th className="p-2 border w-[150px]">Making Charges (RM)</th>
-                <th className="p-2 border w-[130px]">Date Created</th>
+                <th className="p-2 border w-[130px]  font-semibold">Item Code</th>
+                <th className="p-2 border w-[250px]  font-semibold">Item Name</th>
+                <th className="p-2 border w-[100px]  font-semibold">Type</th>
+                <th className="p-2 border w-[100px]  font-semibold">Weight (g)</th>
+                <th className="p-2 border w-[80px]  font-semibold">Purity</th>
+                <th className="p-2 border w-[180px]  font-semibold">Making Charges (RM)</th>
+                <th className="p-2 border w-[130px]  font-semibold">Date Created</th>
+                <th className="p-2 border w-[130px]  font-semibold">Status</th>
               </tr>
             </thead>
             <tbody className="text-gray-600">
@@ -81,16 +85,17 @@ const ItemListing = () => {
                       className={`text-sm hover:bg-gray-200 duration-200 ${index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'}`}
                     >
                       <td className="p-2 border text-center">
-                        <Link to={`/inventory/itemDetails?ItemID=${item.itemid}`} className="text-blue-500 hover:text-blue-700 underline">
+                        <Link to={`/inventory/itemDetails?ItemID=${item.itemid}`} className="text-blue-500 hover:text-blue-700 underline uppercase">
                           {item.itemid}
                         </Link>
                       </td>
-                      <td className="px-2 py-2 border text-center">{item.name}</td>
-                      <td className="px-2 py-2 border text-center">{item.type}</td>
-                      <td className="px-2 py-2 border text-center">{formattedWeight}</td>
-                      <td className="px-2 py-2 border text-center">{item.purity}</td>
-                      <td className="px-2 py-2 border text-center">{formattedMakingCharges}</td>
-                      <td className="px-2 py-2 border text-center">{item.datecreated}</td>
+                      <td className="px-2 py-2 border text-center uppercase">{item.name}</td>
+                      <td className="px-2 py-2 border text-center uppercase">{item.type}</td>
+                      <td className="px-2 py-2 border text-center uppercase">{formattedWeight}</td>
+                      <td className="px-2 py-2 border text-center uppercase">{item.purity}</td>
+                      <td className="px-2 py-2 border text-center uppercase">{formattedMakingCharges}</td>
+                      <td className="px-2 py-2 border text-center uppercase">{item.datecreated}</td>
+                      <td className="px-2 py-2 border text-center uppercase">{item.status}</td>
                     </tr>
                   );
                 })

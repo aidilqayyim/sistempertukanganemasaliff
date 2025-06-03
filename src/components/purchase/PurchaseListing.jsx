@@ -196,14 +196,14 @@ const PurchaseHistory = () => {
           <div className="flex justify-end space-x-2 pr-6 pb-6 pt-2">
             <button
               type="submit"
-              className="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800"
+              className="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800 duration-200"
             >
               Search
             </button>
             <button
               type="button"
               onClick={handleReset}
-              className="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800"
+              className="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800 duration-200"
             >
               Reset
             </button>
