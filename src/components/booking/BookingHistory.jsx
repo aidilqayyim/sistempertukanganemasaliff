@@ -202,19 +202,21 @@ const BookingHistory = () => {
                 </div>
               </div>
             </div>
-            <div className="flex space-x-1 pr-6 pb-6 justify-end">
-              <button 
-                type='submit'
-                onClick={handleSearch}
-                className="bg-gray-700 text-white px-3 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm">
-                Search
-              </button>
-              <button 
-                onClick={handleReset}
-                className="bg-gray-700 text-white px-3 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm">
-                Reset
-              </button>
-            </div>
+          <div className="flex space-x-2 justify-end pr-10 pb-6">
+            <button
+              type="submit"
+              className="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm"
+            >
+              Search
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 transition duration-200 text-sm"
+            >
+              Reset
+            </button>
+          </div>
           </form>
       </section>
 
