@@ -1,20 +1,48 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { supabase } from '../../supabaseClient';
 import logoImage from '../assets/logo-transparent.png';
 
-// Component accepts props that will be populated from your database
-const BookingInvoice1 = ({ 
-  customerName = "Aisyah", 
-  customerPhone = "0123456789",
-  itemCode = "R001",
-  itemDescription = "Resize ring",
-  itemStatus = "In Repair",
-  itemNotes = "Resize to size 7",
-  dropDate = "01/05/2025",
-  pickupDate = "05/05/2025",
-  invoiceDate = "01/05/2025",
-  invoiceNumber = "INV-2505001"
-}) => {
+const BookingInvoice1 = () => {
+  const [bookingData, setBookingData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  
   const invoiceRef = useRef(null);
+  const search = new URLSearchParams(useLocation().search);
+  const bookno = search.get("bookingNo");
+
+  // Fetch booking data from database
+  useEffect(() => {
+    if (!bookno) {
+      setError('No booking number provided');
+      setLoading(false);
+      return;
+    }
+
+    const fetchBookingData = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('booking')
+          .select('*, inventory(*)')
+          .ilike('bookno', bookno)
+          .limit(1)
+          .single();
+
+        if (error) {
+          setError(error.message);
+        } else {
+          setBookingData(data);
+        }
+      } catch (err) {
+        setError('Error fetching booking data');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBookingData();
+  }, [bookno]);
   
   // Function to handle print
   const handlePrint = () => {
@@ -53,34 +81,64 @@ const BookingInvoice1 = ({
     window.location.reload();
   };
 
-  // Auto-trigger print dialog when component mounts
+  // Auto-trigger print dialog when component mounts and data is loaded
   useEffect(() => {
-    // Small timeout to ensure the component is fully rendered
-    const timer = setTimeout(() => {
-      handlePrint();
-    }, 500);
-    
-    return () => clearTimeout(timer);
-  }, []);
+    if (bookingData && !loading) {
+      // Small timeout to ensure the component is fully rendered
+      const timer = setTimeout(() => {
+        handlePrint();
+      }, 500);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [bookingData, loading]);
 
-  // Structure data from props for use in the invoice
+  // Format date function
+  const formatDate = (dateString) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-GB'); // DD/MM/YYYY format
+  };
+
+  // Show loading or error states
+  if (loading) {
+    return (
+      <div className="bg-white w-full h-full flex justify-center items-center p-4">
+        <div className="text-center">
+          <p className="text-lg">Loading booking data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !bookingData) {
+    return (
+      <div className="bg-white w-full h-full flex justify-center items-center p-4">
+        <div className="text-center">
+          <p className="text-lg text-red-600">Error: {error || 'Booking not found'}</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Structure data from database for use in the invoice
   const invoiceData = {
     customer: {
-      name: customerName,
-      phone: customerPhone
+      name: bookingData.customername || '',
+      phone: bookingData.phoneno || ''
     },
     item: {
-      code: itemCode,
-      description: itemDescription,
-      status: itemStatus,
-      notes: itemNotes
+      code: bookingData.inventory?.itemid || '',
+      description: bookingData.description || '',
+      status: bookingData.status || '',
+      notes: bookingData.notes || ''
     },
     dates: {
-      drop: dropDate,
-      pickup: pickupDate,
-      invoice: invoiceDate
+      drop: formatDate(bookingData.dropdate),
+      pickup: formatDate(bookingData.pickupdate),
+      invoice: formatDate(new Date()) // Current date for invoice
     },
-    invoiceNumber: invoiceNumber
+    invoiceNumber: bookingData.bookno || ''
   };
 
   return (
@@ -98,7 +156,7 @@ const BookingInvoice1 = ({
             </div>
           </div>
           <div className="text-right">
-            <h2 className="text-2xl font-bold text-[#2563eb]">BOOKING INVOICE</h2>
+            <h2 className="text-2xl font-bold text-[#2563eb]">CUSTOMER'S COPY</h2>
             <p className="text-sm text-gray-500">#{invoiceData.invoiceNumber}</p>
           </div>
         </div>
@@ -112,7 +170,7 @@ const BookingInvoice1 = ({
               <div className="bg-gray-50 p-3 rounded-md">
                 <div className="flex mb-1">
                   <span className="text-xs font-medium text-gray-500 w-24">Name:</span>
-                  <span className="text-sm font-semibold">{invoiceData.customer.name}</span>
+                  <span className="text-sm font-semibold">{invoiceData.customer.name.toUpperCase()}</span>
                 </div>
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-24">Tel. No:</span>
@@ -152,12 +210,12 @@ const BookingInvoice1 = ({
                 <tbody>
                   <tr>
                     <td className="py-1 px-3 text-sm border-t border-gray-200">{invoiceData.item.code}</td>
-                    <td className="py-1 px-3 text-sm border-t border-gray-200">{invoiceData.item.description}</td>
+                    <td className="py-1 px-3 text-sm border-t border-gray-200">{invoiceData.item.description.toUpperCase()}</td>
                     <td className="py-1 px-3 text-sm border-t border-gray-200">{invoiceData.dates.drop}</td>
                     <td className="py-1 px-3 text-sm border-t border-gray-200">{invoiceData.dates.pickup}</td>
                     <td className="py-1 px-3 text-sm border-t border-gray-200">
                       <span className="text-yellow-800 px-2 py-1 rounded-full text-xs font-medium">
-                        {invoiceData.item.status}
+                        {invoiceData.item.status.toUpperCase()}
                       </span>
                     </td>
                   </tr>
@@ -170,7 +228,7 @@ const BookingInvoice1 = ({
           <div className="mb-4">
             <h3 className="text-sm font-semibold text-gray-600 mb-1">Notes</h3>
             <div className="bg-gray-50 p-2 rounded-md">
-              <p className="text-sm">{invoiceData.item.notes}</p>
+              <p className="text-sm">{invoiceData.item.notes.toUpperCase()}</p>
             </div>
           </div>
 
