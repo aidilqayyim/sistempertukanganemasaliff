@@ -219,7 +219,7 @@ const TransactionHistory = () => {
             <thead>
               <tr className="bg-yellow-600 text-white text-sm">
                 <th className="p-1 border w-[10px] text-center font-semibold">No</th>
-                <th className="border w-[60px] text-center font-semibold">Date</th>
+                <th className="border w-[90px] text-center font-semibold">Date</th>
                 <th className="p-2 border w-[60px] font-semibold">Ref No</th>
                 <th className="p-2 border w-[150px] font-semibold">Customer Name</th>
                 <th className="p-2 border w-[150px] font-semibold">Item ID</th>
@@ -252,7 +252,7 @@ const TransactionHistory = () => {
                               hour: '2-digit',
                               minute: '2-digit',
                               second: '2-digit',
-                              hour12: false
+                              hour12: true
                             })
                             .replace(',', '')
                         : '-'}

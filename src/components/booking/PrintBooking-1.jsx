@@ -2,7 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import logoImage from '../assets/logo-transparent.png';
 
 // Component accepts props that will be populated from your database
-const BookingInvoice = ({ 
+const BookingInvoice1 = ({ 
   customerName = "Aisyah", 
   customerPhone = "0123456789",
   itemCode = "R001",
@@ -197,7 +197,7 @@ const BookingInvoice = ({
   );
 };
 
-export default BookingInvoice;
+export default BookingInvoice1;
 
 /*
 USAGE EXAMPLE:

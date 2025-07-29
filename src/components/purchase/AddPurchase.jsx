@@ -2,14 +2,26 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
 import { Search } from 'lucide-react';
 import { UserAuth } from '../../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 const AddPurchase = () => {
   const { userData } = UserAuth();
+  const navigate = useNavigate();
 
   const getCurrentDateTimeLocal = () => {
     const now = new Date();
-    now.setSeconds(0, 0);
-    return now.toISOString().slice(0, 16);
+
+    // Convert to Malaysia Time (UTC+8)
+    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    const malaysiaTime = new Date(utc + 8 * 60 * 60000);
+
+    const year = malaysiaTime.getFullYear();
+    const month = String(malaysiaTime.getMonth() + 1).padStart(2, '0');
+    const day = String(malaysiaTime.getDate()).padStart(2, '0');
+    const hours = String(malaysiaTime.getHours()).padStart(2, '0');
+    const minutes = String(malaysiaTime.getMinutes()).padStart(2, '0');
+
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
   };
 
   const [form, setForm] = useState({
@@ -18,7 +30,7 @@ const AddPurchase = () => {
     date: getCurrentDateTimeLocal(),
     employeecreated: userData?.username || '',
     itemid: '',
-    status: '',
+    status: 'open',
   });
 
   const [itemDetails, setItemDetails] = useState({
@@ -90,11 +102,11 @@ const AddPurchase = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const isoDate = new Date(form.date).toISOString();
+    const localDate = form.date; // already in local time (e.g., "2025-06-02T16:00")
 
     const payload = {
       ...form,
-      date: isoDate,
+      date: localDate,
     };
 
     const { data, error } = await supabase.from('purchase').insert([payload]);
@@ -119,6 +131,7 @@ const AddPurchase = () => {
         makingcharges: '0.00',
         employeecreated: ''
       });
+      navigate('/purchase/purchaseListing');
     }
   };
 
@@ -165,22 +178,11 @@ const AddPurchase = () => {
               <div className="mb-3">
                 <label className="block text-gray-600 mb-1">Date & Time</label>
                 <input
-                  type="text"
+                  type="datetime-local"
                   name="date"
-                  value={form.date
-                        ? new Date(form.date)
-                            .toLocaleString('en-GB', {
-                              day: '2-digit',
-                              month: '2-digit',
-                              year: '2-digit',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                              second: '2-digit',
-                              hour12: false
-                            })
-                            .replace(',', '')
-                        : '-'}
-                   readOnly 
+                  value={form.date}
+                  onChange={handleChange}
+                  required
                   className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
                 />
               </div>
@@ -294,7 +296,7 @@ const AddPurchase = () => {
             type="submit"
             className="bg-gray-700 text-white px-6 py-2 rounded hover:bg-gray-800 transition duration-200"
           >
-            Submit Purchase
+            Add Purchase
           </button>
         </div>
       </form>

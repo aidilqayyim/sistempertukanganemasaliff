@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
-import { Search } from 'lucide-react';
+import { Search, ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const BookingDetails = () => {
@@ -158,35 +158,103 @@ const handleSave = async () => {
   setLoading(false);
 };
 
-  const handleCompleteBooking = async () => {
+const handleCompleteBooking = async () => {
   const confirmed = window.confirm("Are you sure you want to complete this booking?");
-
   if (!confirmed) return;
 
   setLoading(true);
 
-  const { error: updateError } = await supabase
+  const { bookno, inventory } = formData;
+
+  // Step 1: Update the booking status
+  const { error: updateBookingError } = await supabase
     .from('booking')
     .update({ status: 'completed' })
-    .eq('bookno', formData.bookno);
+    .eq('bookno', bookno);
 
-  if (updateError) {
-    setError(updateError.message);
+  if (updateBookingError) {
+    setError(updateBookingError.message);
+    setLoading(false);
+    return;
+  }
+
+  // Step 2: Update the inventory status to "sold"
+  const { error: updateInventoryError } = await supabase
+    .from('inventory')
+    .update({ status: 'sold' })
+    .eq('itemid', inventory.itemid);
+
+  if (updateInventoryError) {
+    setError(updateInventoryError.message);
+    setLoading(false);
+    return;
+  }
+
+  // Step 3: Refresh booking data
+  const { data: updatedData, error: refreshError } = await supabase
+    .from('booking')
+    .select('*, inventory(*)')
+    .eq('bookno', bookno)
+    .single();
+
+  if (refreshError) {
+    setError(refreshError.message);
   } else {
-    const { data: updatedData, error: refreshError } = await supabase
-      .from('booking')
-      .select('*, inventory(*)')
-      .eq('bookno', formData.bookno)
-      .single();
+    setData(updatedData);
+    setEditData(JSON.parse(JSON.stringify(updatedData)));
+    window.alert('Booking has been completed and item marked as sold.');
+    navigate(-1);
+  }
 
-    if (refreshError) {
-      setError(refreshError.message);
-    } else {
-      setData(updatedData);
-      setEditData(JSON.parse(JSON.stringify(updatedData)));
-      window.alert('Booking has been completed.')
-      navigate(-1)
-    }
+  setLoading(false);
+};
+
+const handleCancelBooking = async () => {
+  const confirmed = window.confirm("Are you sure you want to cancel this booking?");
+  if (!confirmed) return;
+
+  setLoading(true);
+
+  const { bookno, inventory } = formData;
+
+  // Step 1: Update the booking status
+  const { error: updateBookingError } = await supabase
+    .from('booking')
+    .update({ status: 'cancelled' })
+    .eq('bookno', bookno);
+
+  if (updateBookingError) {
+    setError(updateBookingError.message);
+    setLoading(false);
+    return;
+  }
+
+  // Step 2: Update the inventory status to "cancelled"
+  const { error: updateInventoryError } = await supabase
+    .from('inventory')
+    .update({ status: 'cancelled' })
+    .eq('itemid', inventory.itemid);
+
+  if (updateInventoryError) {
+    setError(updateInventoryError.message);
+    setLoading(false);
+    return;
+  }
+
+  // Step 3: Refresh booking data
+  const { data: updatedData, error: refreshError } = await supabase
+    .from('booking')
+    .select('*, inventory(*)')
+    .eq('bookno', bookno)
+    .single();
+
+  if (refreshError) {
+    setError(refreshError.message);
+  } else {
+    setData(updatedData);
+    setEditData(JSON.parse(JSON.stringify(updatedData)));
+    window.alert('Booking has been cancelled.');
+    navigate(-1);
   }
 
   setLoading(false);
@@ -454,7 +522,43 @@ const handleSave = async () => {
 
         </div>
       </div>
+      {/* Item Details Panel */}
+      <div className="bg-yellow-600 text-white pl-4 py-3 rounded-t-md">
+        <h2 className="font-semibold">Print Receipt</h2>
+      </div>
+      <div className="bg-white px-10 py-4 rounded-b-md shadow-sm mb-6 text-sm flex">
+        <div className="flex flex-row space-x-10 items-center mr-5">
+            <div className=" flex w-auto items-center">
+              <select
+                className="appearance-none border w-[400px] h-auto border-gray-300 rounded px-3 py-2 pr-8 focus:outline-none text-sm bg-gray-50"
+              >
+                <option value="" disabled>
+                  [Please select]
+                </option>
+                <option value="IN REPAIR">Customer's Copy</option>
+                <option value="COMPLETED">Store's Copy</option>
+                <option value="CANCELLED">Completion Copy</option>
+              </select>
+              <ChevronDown size={18} className="pointer-events-none -ml-7 bg-transparent" />
+            </div>
+        </div>
+        <button
+          className="bg-gray-700 text-white px-5 py-1 rounded hover:bg-gray-800 transition duration-200 text-sm"
+        >
+          Print
+        </button>
+      </div>
       <div className='flex justify-end'>
+        {
+          formData.status.toLowerCase() === 'in repair' && (
+            <button
+              onClick={handleCancelBooking}
+              className="bg-red-500 text-white px-3 py-2 rounded hover:bg-red-800 transition duration-200 text-sm mr-3"
+            >
+              Cancel Booking
+            </button>
+          )
+        }
         {
           formData.status.toLowerCase() === 'in repair' && (
             <button

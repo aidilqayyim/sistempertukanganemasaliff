@@ -1,16 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
 import { Search } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { UserAuth } from '../../context/AuthContext';
 
 const AddTransaction = () => {
+  const navigate = useNavigate();
   const { userData } = UserAuth();
 
-  // Initialize with current date & time in 'yyyy-MM-ddTHH:mm' format for datetime-local input
   const getCurrentDateTimeLocal = () => {
     const now = new Date();
-    now.setSeconds(0, 0); // zero out seconds and milliseconds for cleaner input
-    return now.toISOString().slice(0, 16); // '2025-06-02T14:30'
+
+    // Convert to Malaysia Time (UTC+8)
+    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    const malaysiaTime = new Date(utc + 8 * 60 * 60000);
+
+    const year = malaysiaTime.getFullYear();
+    const month = String(malaysiaTime.getMonth() + 1).padStart(2, '0');
+    const day = String(malaysiaTime.getDate()).padStart(2, '0');
+    const hours = String(malaysiaTime.getHours()).padStart(2, '0');
+    const minutes = String(malaysiaTime.getMinutes()).padStart(2, '0');
+
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
   };
 
   const [form, setForm] = useState({
@@ -19,6 +30,7 @@ const AddTransaction = () => {
     date: getCurrentDateTimeLocal(),
     employeecreated: userData?.username || '',
     itemid: '',
+    status: 'open'
   });
 
   const [itemDetails, setItemDetails] = useState({
@@ -82,12 +94,11 @@ const AddTransaction = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Convert date from datetime-local (string) to ISO string with seconds and ms before sending
-    const timestampISO = new Date(form.date).toISOString();
+    const localDate = form.date; // already in local time (e.g., "2025-06-02T16:00")
 
     const transactionData = {
       ...form,
-      date: timestampISO,
+      date: localDate,
     };
 
     const { data, error } = await supabase.from('transaction').insert([transactionData]);
@@ -111,6 +122,8 @@ const AddTransaction = () => {
         makingcharges: '0.00',
         employeecreated: ''
       });
+
+      navigate('/transaction/transactionListing')
     }
   };
 
@@ -276,7 +289,7 @@ const AddTransaction = () => {
             type="submit"
             className="bg-gray-700 text-white px-6 py-2 rounded hover:bg-gray-800 transition duration-200"
           >
-            Submit Transaction
+            Add Transaction
           </button>
         </div>
       </form>
