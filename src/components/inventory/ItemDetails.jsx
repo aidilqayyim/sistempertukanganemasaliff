@@ -1,15 +1,463 @@
-import React from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useLocation, Link } from 'react-router-dom';
+import { supabase } from '../../supabaseClient';
 
 const ItemDetails = () => {
+  const [data, setData] = useState(null);
+  const [editData, setEditData] = useState(null);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
   const search = new URLSearchParams(useLocation().search);
   const itemid = search.get("ItemID");
 
-  return (
-    <div>
-        {itemid}
-    </div>
-  )
-}
+  useEffect(() => {
+    if (!itemid) return;
 
-export default ItemDetails
+    const getData = async () => {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('inventory')
+        .select('*')
+        .ilike('itemid', itemid)
+        .limit(1)
+        .single();
+
+      if (error) setError(error.message);
+      else {
+        setData(data);
+        setEditData({ ...data }); // deep copy for editing
+      }
+      setLoading(false);
+    };
+
+    getData();
+  }, [itemid]);
+
+  const handleEditToggle = () => {
+    if (isEditMode) {
+      setEditData({ ...data });
+    }
+    setIsEditMode(!isEditMode);
+  };
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setEditData(prev => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleSave = async () => {
+    const { itemid, name, weight, purity, makingcharges, datecreated, type, status } = editData;
+
+    if (!name || !weight || !purity || !makingcharges || !type || !itemid || !status) {
+      window.alert("Please fill in all required fields.");
+      return;
+    }
+
+    setLoading(true);
+
+    const { error: updateError } = await supabase
+      .from('inventory')
+      .update({ name, weight, purity, makingcharges, datecreated, type, status })
+      .eq('itemid', itemid);
+
+    if (updateError) {
+      setError(updateError.message);
+    } else {
+      const { data: updatedData, error: refreshError } = await supabase
+        .from('inventory')
+        .select('*')
+        .eq('itemid', itemid)
+        .single();
+
+      if (refreshError) {
+        setError(refreshError.message);
+      } else {
+        setData(updatedData);
+        setEditData({ ...updatedData });
+        setIsEditMode(false);
+      }
+    }
+
+    setLoading(false);
+  };
+
+  const renderStatusOptions = (currentStatus) => {
+    const options = ['available', 'sold', 'cancelled'];
+    return options
+      .filter(status => status !== currentStatus.toLowerCase())
+      .map((status) => (
+        <option key={status} value={status}>
+          {status.toUpperCase()}
+        </option>
+      ));
+  };
+
+  const renderTypeOptions = (currentStatus) => {
+    const options = ['emas', 'perak', 'suasa'];
+    return options
+      .filter(status => status !== currentStatus.toLowerCase())
+      .map((status) => (
+        <option key={status} value={status}>
+          {status.toUpperCase()}
+        </option>
+      ));
+  };
+
+  const [relatedRecords, setRelatedRecords] = useState({
+  purchase: [],
+  booking: [],
+  transaction: []
+});
+
+useEffect(() => {
+  if (!itemid) return;
+
+  const fetchRelatedRecords = async () => {
+    setLoading(true);
+
+    const [purchaseRes, bookingRes, transactionRes] = await Promise.all([
+      supabase.from('purchase').select('*').eq('itemid', itemid).order('purchaseno', { ascending: true }),
+      supabase.from('booking').select('*').eq('itemid', itemid).order('bookno', { ascending: true }),
+      supabase.from('transaction').select('*').eq('itemid', [itemid]).order('refno', { ascending: true })
+    ]);
+
+    if (purchaseRes.error || bookingRes.error || transactionRes.error) {
+      setError(purchaseRes.error?.message || bookingRes.error?.message || transactionRes.error?.message);
+    } else {
+      setRelatedRecords({
+        purchase: purchaseRes.data || [],
+        booking: bookingRes.data || [],
+        transaction: transactionRes.data || []
+      });
+    }
+
+    setLoading(false);
+  };
+
+  fetchRelatedRecords();
+}, [itemid]);
+
+  return (
+    <div className="bg-gray-100 min-h-screen px-4 py-2">
+      {data ? (
+        <>
+          <div className="flex items-center justify-between mb-4">
+            <h1 className="text-2xl font-semibold text-gray-700">Item Details</h1>
+            <div className="text-5xl font-bold text-red-500">{itemid}</div>
+          </div>
+
+          <div className="bg-yellow-600 text-white py-3 px-4 flex justify-between items-center rounded-t-md">
+            <h2 className="font-semibold">Item Information</h2>
+            <div>
+              <button
+                onClick={handleEditToggle}
+                className="bg-gray-800 text-white px-4 py-1 rounded text-sm"
+              >
+                {isEditMode ? 'Cancel' : 'Settings'}
+              </button>
+              {isEditMode && (
+                <button
+                  onClick={handleSave}
+                  disabled={loading}
+                  className="bg-gray-800 text-white px-4 py-1 rounded text-sm ml-2"
+                >
+                  {loading ? 'Saving...' : 'Save Changes'}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="bg-white px-6 py-4 rounded-b-md shadow-sm mb-4 text-[13.5px]">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-2">
+              {/* Left */}
+              <div>
+                <div className="mb-3">
+                  <label className="block text-gray-600 mb-1">Item Name</label>
+                  <input
+                    name="name"
+                    type="text"
+                    value={editData.name}
+                    onChange={handleInputChange}
+                    readOnly={!isEditMode}
+                    className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
+                  />
+                </div>
+
+                <div className="mb-3">
+                  <label className="block text-gray-600 mb-1">Weight (g)</label>
+                  <input
+                    name="weight"
+                    type="number"
+                    value={editData.weight}
+                    onChange={handleInputChange}
+                    readOnly={!isEditMode}
+                    className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
+                  />
+                </div>
+
+                <div className="mb-0">
+                  <label className="block text-gray-600 mb-1">Purity</label>
+                  <input
+                    name="purity"
+                    value={editData.purity}
+                    onChange={handleInputChange}
+                    readOnly={!isEditMode}
+                    className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
+                  />
+                </div>
+
+                <div className="mb-0 mt-3">
+                  <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
+                  <input
+                    name="makingcharges"
+                    value={editData.makingcharges}
+                    onChange={handleInputChange}
+                    readOnly={!isEditMode}
+                    className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
+                  />
+                </div>
+
+                <div className="mb-0 mt-3">
+                  <label className="block text-gray-600 mb-1">Type</label>
+                  {isEditMode ? (
+                    <select
+                      name="type"
+                      value={editData.type}
+                      onChange={handleInputChange}
+                      className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+                    >
+                      <option value={editData.type}>{editData.type.toUpperCase()}</option>
+                      {renderTypeOptions(editData.type)}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={editData.type}
+                      readOnly
+                      className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                    />
+                  )}
+                </div>
+              </div>
+
+              {/* Right */}
+              <div>
+                <div className="mb-3">
+                  <label className="block text-gray-600 mb-1">Item ID</label>
+                  <input
+                    type="text"
+                    value={editData.itemid}
+                    readOnly
+                    className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                  />
+                </div>
+
+                <div className="mb-3 grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-gray-600 mb-1">Date Created</label>
+                    <input
+                      name="datecreated"
+                      type="date"
+                      value={editData.datecreated}
+                      readOnly
+                      className={`border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase`}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-gray-600 mb-1">Created By</label>
+                    <input
+                      name="employeecreated"
+                      type="text"
+                      value={editData.employeecreated}
+                      readOnly
+                      className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                    />
+                  </div>
+                </div>
+
+                <div className="mb-0">
+                  <label className="block text-gray-600 mb-1">Status</label>
+                  {isEditMode ? (
+                    <select
+                      name="status"
+                      value={editData.status}
+                      onChange={handleInputChange}
+                      className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+                    >
+                      <option value={editData.status}>{editData.status.toUpperCase()}</option>
+                      {renderStatusOptions(editData.status)}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={editData.status}
+                      readOnly
+                      className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Item Usage Section */}
+          <div className="bg-yellow-600 text-white pl-4 py-3 rounded-t-md">
+            <h2 className="font-semibold">This item can be found in</h2>
+          </div>
+          <div className="bg-white px-6 py-4 rounded-b-md shadow-sm mb-6 text-sm">
+            {loading ? (
+              <div className="text-gray-500">Checking related records...</div>
+            ) : (
+              <>
+                {(relatedRecords.purchase.length === 0 &&
+                  relatedRecords.booking.length === 0 &&
+                  relatedRecords.transaction.length === 0) ? (
+                  <div className="text-center text-gray-500">No existing record found</div>
+                ) : (
+                  <>
+                  
+                    {relatedRecords.purchase.length > 0 && (
+                      <>
+                        
+                        <div className="font-medium text-gray-700 mt-2 mb-2 text-base">Purchases</div>
+                        <table className="w-full border text-sm mb-4 text-center text-gray-600">
+                          <thead className="bg-gray-100">
+                            <tr className='bg-yellow-600 text-white text-sm'>
+                              <th className="border px-2 py-2 font-semibold">Purchase No</th>
+                              <th className="border px-2 py-2 font-semibold">Date</th>
+                              <th className="border px-2 py-2 font-semibold">Customer Name</th>
+                              <th className="border px-2 py-2 font-semibold">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className='uppercase'>
+                            {relatedRecords.purchase.map((record, index) => (
+                              <tr key={record.purchaseno} className={`text-sm hover:bg-gray-200 duration-200 ${index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'}`}>
+                                <td className="p-2 border text-center">
+                                  <Link to={`/purchase/purchaseDetails?purchaseNo=${record.purchaseno}`} className="text-blue-500 hover:text-blue-700 underline uppercase">
+                                    {record.purchaseno}
+                                  </Link>
+                                </td>
+                                <td className="border px-2 py-2">                      
+                                  {record.date
+                                    ? new Date(record.date)
+                                        .toLocaleString('en-GB', {
+                                          day: '2-digit',
+                                          month: '2-digit',
+                                          year: '2-digit',
+                                          hour: '2-digit',
+                                          minute: '2-digit',
+                                          second: '2-digit',
+                                          hour12: true
+                                        })
+                                        .replace(',', '')
+                                    : '-'
+                                  }
+                                </td>
+                                <td className="border px-2 py-2">{record.customername}</td>
+                                <td className="border px-2 py-2">{record.status.toUpperCase()}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </>
+                    )}
+
+                    {relatedRecords.purchase.length > 0 && (
+                      <>
+                        
+                        <div className="font-medium text-gray-700 mt-2 mb-2 text-base">Transactions</div>
+                        <table className="w-full border text-sm mb-4 text-center text-gray-600">
+                          <thead className="bg-gray-100">
+                            <tr className='bg-yellow-600 text-white text-sm'>
+                              <th className="border px-2 py-2 font-semibold">Reference No</th>
+                              <th className="border px-2 py-2 font-semibold">Date</th>
+                              <th className="border px-2 py-2 font-semibold">Customer Name</th>
+                              <th className="border px-2 py-2 font-semibold">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className='uppercase'>
+                            {relatedRecords.transaction.map((record, index) => (
+                              <tr key={record.refno} className={`text-sm hover:bg-gray-200 duration-200 ${index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'}`}>
+                                <td className="p-2 border text-center">
+                                  <Link to={`/transaction/transactionDetails?RefNo=${record.refno}`} className="text-blue-500 hover:text-blue-700 underline uppercase">
+                                    {record.refno}
+                                  </Link>
+                                </td>
+                                <td className="border px-2 py-2">                      
+                                  {record.date
+                                    ? new Date(record.date)
+                                        .toLocaleString('en-GB', {
+                                          day: '2-digit',
+                                          month: '2-digit',
+                                          year: '2-digit',
+                                          hour: '2-digit',
+                                          minute: '2-digit',
+                                          second: '2-digit',
+                                          hour12: true
+                                        })
+                                        .replace(',', '')
+                                    : '-'
+                                  }
+                                </td>
+                                <td className="border px-2 py-2">{record.customername}</td>
+                                <td className="border px-2 py-2">{record.status.toUpperCase()}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </>
+                    )}
+
+                    {relatedRecords.booking.length > 0 && (
+                      <>
+                        <div className="font-medium text-gray-700 mt-2 mb-2 text-base">Bookings</div>
+                        <table className="w-full border text-sm mb-4 text-center text-gray-600">
+                          <thead className="bg-gray-100">
+                            <tr className='bg-yellow-600 text-white text-sm'>
+                              <th className="border px-2 py-2 font-semibold">Booking No</th>
+                              <th className="border px-2 py-2 font-semibold">Customer Name</th>
+                              <th className="border px-2 py-2 font-semibold">Pickup Date</th>
+                              <th className="border px-2 py-2 font-semibold">Drop Date</th>
+                              <th className="border px-2 py-2 font-semibold">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className='uppercase'>
+                            {relatedRecords.booking.map((record, index) => (
+                              <tr key={record.bookno} className={`text-sm hover:bg-gray-200 duration-200 ${index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'}`}>
+                                <td className="p-2 border text-center">
+                                  <Link to={`/booking/bookingDetails?bookingNo=${record.bookno}`} className="text-blue-500 hover:text-blue-700 underline uppercase">
+                                    {record.bookno}
+                                  </Link>
+                                </td>
+                                <td className="border px-2 py-2">{record.customername}</td>
+                                <td className="border px-2 py-2">{record.pickupdate}</td>
+                                <td className="border px-2 py-2">{record.dropdate}</td>
+                                <td className="border px-2 py-2">{record.status}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </>
+                    )}
+
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        </>
+      ) : (
+        <div className="text-gray-500 text-center py-10">
+          {error ? `Error: ${error}` : 'Loading item details...'}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ItemDetails;

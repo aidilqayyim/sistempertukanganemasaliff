@@ -260,19 +260,6 @@ const handleCancelBooking = async () => {
   setLoading(false);
 };
 
-// Print receipt functions
-const handlePrintCustomerReceipt = () => {
-  navigate(`/booking/bookingDetails/printBooking1?bookingNo=${bookno}`);
-};
-
-const handlePrintStoreReceipt = () => {
-  navigate(`/booking/bookingDetails/printBooking2?bookingNo=${bookno}`);
-};
-
-const handlePrintCompletionReceipt = () => {
-  navigate(`/booking/bookingDetails/printBooking3?bookingNo=${bookno}`);
-};
-
   if (error) window.alert(`Error: ${error}`);
   if (loading) return <div className="text-gray-600 text-sm p-6">Loading...</div>;
   if (!data) return <div className="text-gray-600 text-sm p-6">Loading booking details...</div>;
@@ -535,39 +522,32 @@ const handlePrintCompletionReceipt = () => {
 
         </div>
       </div>
-      
-      {/* Print Receipt Panel */}
+      {/* Item Details Panel */}
       <div className="bg-yellow-600 text-white pl-4 py-3 rounded-t-md">
         <h2 className="font-semibold">Print Receipt</h2>
       </div>
-      <div className="bg-white px-6 py-4 rounded-b-md shadow-sm mb-6 text-sm">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Customer's Receipt Button */}
-          <button
-            onClick={handlePrintCustomerReceipt}
-            className="bg-blue-600 text-white px-4 py-3 rounded hover:bg-blue-700 transition duration-200 text-sm font-medium"
-          >
-            Customer's Receipt
-          </button>
-          
-          {/* Store's Receipt Button */}
-          <button
-            onClick={handlePrintStoreReceipt}
-            className="bg-green-600 text-white px-4 py-3 rounded hover:bg-green-700 transition duration-200 text-sm font-medium"
-          >
-            Store's Receipt
-          </button>
-          
-          {/* Completion Receipt Button */}
-          <button
-            onClick={handlePrintCompletionReceipt}
-            className="bg-gray-800 text-white px-4 py-3 rounded hover:bg-gray-900 transition duration-200 text-sm font-medium"
-          >
-            Completion Receipt
-          </button>
+      <div className="bg-white px-10 py-4 rounded-b-md shadow-sm mb-6 text-sm flex">
+        <div className="flex flex-row space-x-10 items-center mr-5">
+            <div className=" flex w-auto items-center">
+              <select
+                className="appearance-none border w-[400px] h-auto border-gray-300 rounded px-3 py-2 pr-8 focus:outline-none text-sm bg-gray-50"
+              >
+                <option value="" disabled>
+                  [Please select]
+                </option>
+                <option value="IN REPAIR">Customer's Copy</option>
+                <option value="COMPLETED">Store's Copy</option>
+                <option value="CANCELLED">Completion Copy</option>
+              </select>
+              <ChevronDown size={18} className="pointer-events-none -ml-7 bg-transparent" />
+            </div>
         </div>
+        <button
+          className="bg-gray-700 text-white px-5 py-1 rounded hover:bg-gray-800 transition duration-200 text-sm"
+        >
+          Print
+        </button>
       </div>
-
       <div className='flex justify-end'>
         {
           formData.status.toLowerCase() === 'in repair' && (
