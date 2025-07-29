@@ -228,7 +228,7 @@ const PurchaseHistory = () => {
                 <th className="p-2 border w-[120px] font-semibold">Status</th>
               </tr>
             </thead>
-            <tbody className="text-gray-600 text-sm">
+            <tbody className="text-gray-600 text-[13.5px]">
               {currentData.length > 0 ? (
                 currentData.map((item, index) => (
                   <tr

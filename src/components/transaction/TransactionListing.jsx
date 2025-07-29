@@ -193,21 +193,21 @@ const TransactionHistory = () => {
               </div>
             </div>
           </div>
-          <div className="flex justify-end space-x-2 pr-6 pb-6 pt-2">
-            <button
-              type="submit"
-              className="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800 duration-200"
-            >
-              Search
-            </button>
-            <button
-              type="button"
-              onClick={handleReset}
-              className="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800 duration-200"
-            >
-              Reset
-            </button>
-          </div>
+            <div className="flex space-x-2 justify-end pr-10 pb-6">
+              <button
+                type="submit"
+                className="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm"
+              >
+                Search
+              </button>
+              <button
+                type="button"
+                onClick={handleReset}
+                className="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 transition duration-200 text-sm"
+              >
+                Reset
+              </button>
+            </div>
         </form>
       </section>
 
@@ -228,7 +228,7 @@ const TransactionHistory = () => {
                 <th className="p-2 border w-[120px] font-semibold">Status</th>
               </tr>
             </thead>
-            <tbody className="text-gray-600 text-sm">
+            <tbody className="text-gray-600 text-[13.5px]">
               {currentData.length > 0 ? (
                 currentData.map((item, index) => (
                   <tr
