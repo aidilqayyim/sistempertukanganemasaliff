@@ -310,9 +310,49 @@ const PaymentSummary = () => {
     }
   };
 
-  // Handle Print Receipt button click
+  // Handle Print Receipt button click - UPDATED VERSION
   const handlePrintReceipt = () => {
-    navigate(`/transaction/receipt?RefNo=${refno}`);
+  if (!data || !data.refno) {
+    window.alert('Transaction data not loaded yet. Please wait and try again.');
+    return;
+  }
+
+    // Format date for display
+    const formattedDate = data.date 
+      ? new Date(data.date).toLocaleDateString('en-GB', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric'
+        })
+      : new Date().toLocaleDateString('en-GB', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric'
+        });
+
+    // Calculate gold price (weight * price per gram)
+    const goldPrice = (parseFloat(data.inventory.weight) * parseFloat(currentGoldPrice)).toFixed(2);
+    
+    // Prepare URL parameters with all transaction data
+    const params = new URLSearchParams({
+      referenceNumber: data.refno || '',
+      date: formattedDate,
+      customerName: data.customername || '',
+      itemType: data.inventory.type || '',
+      itemCode: data.inventory.itemid || '',
+      itemDescription: data.inventory.name || '',
+      weight: parseFloat(data.inventory.weight).toFixed(2) || '0.00',
+      pricePerGram: parseFloat(currentGoldPrice).toFixed(2) || '0.00',
+      goldPrice: goldPrice,
+      workmanship: parseFloat(workmanshipPrice).toFixed(2) || '0.00',
+      total: parseFloat(total).toFixed(2) || '0.00',
+      salesperson: data.employeecreated || '',
+      paymentType: paymentType ? paymentType.charAt(0).toUpperCase() + paymentType.slice(1) : 'Cash',
+      dailyGoldRate: parseFloat(currentGoldPrice).toFixed(2) || '0.00'
+    });
+
+    // Navigate to print transaction page with all data as URL parameters
+    navigate(`/transaction/printTransaction?RefNo=${data.refno}`);
   };
 
   if (error) window.alert(`Error: ${error}`);

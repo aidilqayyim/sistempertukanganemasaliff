@@ -11,7 +11,7 @@ const TransactionDetails = () => {
   const [editData, setEditData] = useState('');
   const [itemSearch, setItemSearch] = useState('');
   const [isEditMode, setIsEditMode] = useState(false);
-    
+  
   const search = new URLSearchParams(useLocation().search);
   const refno = search.get("RefNo");
 

@@ -1,26 +1,77 @@
+import React, { useRef, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { supabase } from '../../supabaseClient';
+import logoImage from '../assets/logo-transparent.png';
 
-import React, { useRef, useEffect } from 'react';
-import logoImage from '../assets/logo-transparent.png'
-
-// Component accepts props that will be populated from your database
-const TransactionInvoice = ({ 
-  referenceNumber = "REF-2505001",
-  date = "05/05/2025",
-  customerName = "Aisyah", 
-  itemType = "Emas",
-  itemCode = "2123041",
-  itemDescription = "Gold Ring",
-  weight = "5",
-  pricePerGram = "800",
-  goldPrice = "4000", 
-  workmanship = "496.6",
-  total = "4496.6",
-  salesperson = "Ahmad",
-  paymentType = "Cash",
-  dailyGoldRate = "800"
-}) => {
-  const invoiceRef = useRef(null);
+const PrintTransaction = () => {
+  const [transactionData, setTransactionData] = useState(null);
+  const [goldPrice, setGoldPrice] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   
+  const invoiceRef = useRef(null);
+  const search = new URLSearchParams(useLocation().search);
+  const refno = search.get("RefNo");
+
+  // Fetch current gold price
+  useEffect(() => {
+    const fetchGoldPrice = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('goldprice')
+          .select('*')
+          .order('dateupdated', { ascending: false })
+          .limit(1)
+          .single();
+
+        if (error) {
+          console.error('Error fetching gold price:', error);
+          setGoldPrice(0);
+        } else {
+          setGoldPrice(data.price || 0);
+        }
+      } catch (err) {
+        console.error('Error fetching gold price:', err);
+        setGoldPrice(0);
+      }
+    };
+
+    fetchGoldPrice();
+  }, []);
+
+  // Fetch transaction data from database
+  useEffect(() => {
+    if (!refno) {
+      setError('No reference number provided');
+      setLoading(false);
+      return;
+    }
+
+    const fetchTransactionData = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('transaction')
+          .select('*, inventory(*)')
+          .ilike('refno', refno)
+          .limit(1)
+          .single();
+
+        if (error) {
+          setError(error.message);
+        } else {
+          setTransactionData(data);
+        }
+      } catch (err) {
+        setError('Error fetching transaction data');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTransactionData();
+  }, [refno]);
+  
+  // Function to handle print
   const handlePrint = () => {
     const printContents = invoiceRef.current.innerHTML;
     const originalContents = document.body.innerHTML;
@@ -42,7 +93,6 @@ const TransactionInvoice = ({
         flex-direction: column;
     }
     `;
-
     
     document.body.innerHTML = `
       <style>${printStyles}</style>
@@ -58,15 +108,70 @@ const TransactionInvoice = ({
     window.location.reload();
   };
 
-  // Auto-trigger print dialog when component mounts
+  // Auto-trigger print dialog when component mounts and data is loaded
   useEffect(() => {
-    // Small timeout to ensure the component is fully rendered
-    const timer = setTimeout(() => {
-      handlePrint();
-    }, 500);
-    
-    return () => clearTimeout(timer);
-  }, []);
+    if (transactionData && goldPrice && !loading) {
+      // Small timeout to ensure the component is fully rendered
+      const timer = setTimeout(() => {
+        handlePrint();
+      }, 500);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [transactionData, goldPrice, loading]);
+
+  // Format date function
+  const formatDate = (dateString) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-GB'); // DD/MM/YYYY format
+  };
+
+  // Show loading or error states
+  if (loading) {
+    return (
+      <div className="bg-white w-full h-full flex justify-center items-center p-4">
+        <div className="text-center">
+          <p className="text-lg">Loading transaction data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !transactionData) {
+    return (
+      <div className="bg-white w-full h-full flex justify-center items-center p-4">
+        <div className="text-center">
+          <p className="text-lg text-red-600">Error: {error || 'Transaction not found'}</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Calculate gold price for the item
+  const calculateGoldPrice = () => {
+    const weight = parseFloat(transactionData.inventory?.weight) || 0;
+    const price = parseFloat(goldPrice) || 0;
+    return (weight * price).toFixed(2);
+  };
+
+  // Structure data from database for use in the invoice
+  const invoiceData = {
+    referenceNumber: transactionData.refno || '',
+    date: formatDate(transactionData.date),
+    customerName: (transactionData.customername || '').toUpperCase(),
+    itemType: transactionData.inventory?.type || '',
+    itemCode: transactionData.inventory?.itemid || '',
+    itemDescription: (transactionData.inventory?.name || '').toUpperCase(),
+    weight: parseFloat(transactionData.inventory?.weight || 0).toFixed(2),
+    pricePerGram: parseFloat(goldPrice || 0).toFixed(2),
+    goldPrice: calculateGoldPrice(),
+    workmanship: parseFloat(transactionData.workmanship || 0).toFixed(2),
+    total: (parseFloat(calculateGoldPrice()) + parseFloat(transactionData.workmanship || 0) + parseFloat(transactionData.inventory?.makingcharges || 0)).toFixed(2),
+    salesperson: transactionData.employeecreated || '',
+    paymentType: transactionData.paymenttype ? transactionData.paymenttype.charAt(0).toUpperCase() + transactionData.paymenttype.slice(1) : 'Cash',
+    dailyGoldRate: parseFloat(goldPrice || 0).toFixed(2)
+  };
 
   return (
     <div className="bg-white w-full h-full flex justify-center items-center p-2">
@@ -84,8 +189,8 @@ const TransactionInvoice = ({
           </div>
           <div className="text-right">
             <h2 className="text-2xl font-bold text-[#059669]">SALES INVOICE</h2>
-            <p className="text-xs text-gray-500">Ref: {referenceNumber}</p>
-            <p className="text-xs text-gray-500">Date: {date}</p>
+            <p className="text-xs text-gray-500">Ref: {invoiceData.referenceNumber}</p>
+            <p className="text-xs text-gray-500">Date: {invoiceData.date}</p>
           </div>
         </div>
 
@@ -97,11 +202,11 @@ const TransactionInvoice = ({
               <div className="bg-gray-50 p-2 rounded-md">
                 <div className="flex mb-1">
                   <span className="text-xs font-medium text-gray-500 w-20">Customer:</span>
-                  <span className="text-xs font-semibold">{customerName}</span>
+                  <span className="text-xs font-semibold">{invoiceData.customerName}</span>
                 </div>
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Item Type:</span>
-                  <span className="text-xs">{itemType}</span>
+                  <span className="text-xs">{invoiceData.itemType}</span>
                 </div>
               </div>
             </div>
@@ -109,15 +214,15 @@ const TransactionInvoice = ({
               <div className="bg-gray-50 p-2 rounded-md">
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Salesperson:</span>
-                  <span className="text-xs">{salesperson}</span>
+                  <span className="text-xs">{invoiceData.salesperson}</span>
                 </div>
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Payment:</span>
-                  <span className="text-xs">{paymentType}</span>
+                  <span className="text-xs">{invoiceData.paymentType}</span>
                 </div>
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Gold Rate:</span>
-                  <span className="text-xs">RM {dailyGoldRate}/gram</span>
+                  <span className="text-xs">RM {invoiceData.dailyGoldRate}/gram</span>
                 </div>
               </div>
             </div>
@@ -140,19 +245,18 @@ const TransactionInvoice = ({
                 </thead>
                 <tbody>
                     <tr>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{itemCode}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words w-32">{itemDescription}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{weight}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{pricePerGram}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{goldPrice}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{workmanship}</td>
-                    <td className="py-1 px-2 text-xs font-bold border-t border-gray-200 whitespace-normal break-words">{total}</td>
+                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.itemCode}</td>
+                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words w-32">{invoiceData.itemDescription}</td>
+                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.weight}</td>
+                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.pricePerGram}</td>
+                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.goldPrice}</td>
+                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.workmanship}</td>
+                    <td className="py-1 px-2 text-xs font-bold border-t border-gray-200 whitespace-normal break-words">{invoiceData.total}</td>
                     </tr>
                 </tbody>
                 </table>
             </div>
            </div>
-
 
           {/* Payment Summary - Right aligned and compact */}
           <div className="flex justify-end mb-auto">
@@ -160,15 +264,15 @@ const TransactionInvoice = ({
               <div className="bg-gray-50 p-2 rounded-md">
                 <div className="flex justify-between mb-1">
                   <span className="text-xs font-medium text-gray-500">Subtotal:</span>
-                  <span className="text-xs">RM {goldPrice}</span>
+                  <span className="text-xs">RM {invoiceData.goldPrice}</span>
                 </div>
                 <div className="flex justify-between mb-1">
                   <span className="text-xs font-medium text-gray-500">Workmanship:</span>
-                  <span className="text-xs">RM {workmanship}</span>
+                  <span className="text-xs">RM {invoiceData.workmanship}</span>
                 </div>
                 <div className="flex justify-between font-bold">
                   <span className="text-xs text-gray-700">TOTAL:</span>
-                  <span className="text-sm text-[#059669]">RM {total}</span>
+                  <span className="text-sm text-[#059669]">RM {invoiceData.total}</span>
                 </div>
               </div>
             </div>
@@ -197,4 +301,4 @@ const TransactionInvoice = ({
   );
 };
 
-export default TransactionInvoice;
+export default PrintTransaction;
