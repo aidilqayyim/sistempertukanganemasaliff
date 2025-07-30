@@ -313,9 +313,9 @@ const PaymentSummary = () => {
     
   };
 
-  // Handle Print Receipt button click
+  // Handle Print Receipt button click - UPDATED TO NAVIGATE TO PURCHASE RECEIPT
   const handlePrintReceipt = () => {
-    navigate(`/purchase/receipt?RefNo=${purchaseno}`);
+    navigate(`/purchase/printPurchase?purchaseNo=${purchaseno}`);
   };
 
   if (error) window.alert(`Error: ${error}`);
