@@ -236,7 +236,9 @@ const PurchaseHistory = () => {
                     className={
                       item.status === 'closed'
                         ? 'bg-green-100 text-green-800'
-                        : 'bg-yellow-100 text-yellow-800'
+                        : item.status === 'pending' 
+                        ? 'bg-pink-100 text-pink-800'
+                        : 'bg-yellow-100 text-yellow-800' 
                     }
                   >
                     <td className="px-1 pb-2 pt-2 border align-top text-center break-words whitespace-normal">

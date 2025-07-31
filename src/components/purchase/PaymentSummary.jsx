@@ -23,12 +23,9 @@ const PaymentSummary = () => {
   const [cardAmt, setCardAmt] = useState(0);
   const [paymentType, setPaymentType] = useState('');
   
-  // New state for managing payment actions
+  // Simplified state for managing payment actions
   const [saveEnabled, setSaveEnabled] = useState(true);
-  const [acceptPaymentEnabled, setAcceptPaymentEnabled] = useState(false);
-  const [openPaymentEnabled, setOpenPaymentEnabled] = useState(false);
-  const [completeEnabled, setCompleteEnabled] = useState(false);
-  const [purchaseStatus, setPurchaseStatus] = useState('open');
+  const [transactionStatus, setTransactionStatus] = useState('open');
   const [inputsModified, setInputsModified] = useState(false);
 
   const search = new URLSearchParams(useLocation().search);
@@ -80,22 +77,9 @@ const PaymentSummary = () => {
         const calcTotal = w * gold + work + mc;
         setTotal(calcTotal.toFixed(2));
         
-        // Set purchase status
+        // Set transaction status
         if (data.status) {
-          setPurchaseStatus(data.status.toLowerCase());
-          
-          // Configure buttons based on status
-          if (data.status.toLowerCase() === 'closed') {
-            setSaveEnabled(false);
-            setAcceptPaymentEnabled(false);
-            setOpenPaymentEnabled(true);
-            setCompleteEnabled(false);
-          } else {
-            setSaveEnabled(true);
-            setAcceptPaymentEnabled(false);
-            setOpenPaymentEnabled(false);
-            setCompleteEnabled(false);
-          }
+          setTransactionStatus(data.status.toLowerCase());
         }
       }
       setLoading(false);
@@ -146,6 +130,23 @@ const PaymentSummary = () => {
     getGoldPrice();
   }, [purchaseno]);
 
+  // Auto-recalculate function - called on blur of payment inputs
+  const autoRecalculate = () => {
+    if (!data || !data.inventory || isInputDisabled) return;
+    
+    const w = parseFloat(data.inventory.weight) || 0;
+    const gold = parseFloat(currentGoldPrice) || 0;
+    const work = parseFloat(workmanshipPrice) || 0;
+    const mc = parseFloat(data.inventory.makingcharges) || 0;
+
+    const calcTotal = w * gold + work + mc;
+    setTotal(calcTotal.toFixed(2));
+    
+    // Mark as modified to enable the save button
+    setInputsModified(true);
+    setSaveEnabled(true);
+  };
+
   // Calculate total and update payment amounts based on payment type
   const handleRecalculate = () => {
     if (!data || !data.inventory) return;
@@ -183,8 +184,6 @@ const PaymentSummary = () => {
     // Mark as modified to enable the save button
     setInputsModified(true);
     setSaveEnabled(true);
-    setAcceptPaymentEnabled(false);
-    setCompleteEnabled(false);
   };
 
   // Handle payment type change
@@ -213,12 +212,10 @@ const PaymentSummary = () => {
     // Mark as modified
     setInputsModified(true);
     setSaveEnabled(true);
-    setAcceptPaymentEnabled(false);
-    setCompleteEnabled(false);
   };
 
   const handlePaymentValueChange = (setter) => (e) => {
-    if (isPaymentDisabled) return; // ignore changes if payment accepted
+    if (isInputDisabled) return; // ignore changes if pending or closed
     
     const val = e.target.value;
     // Allow empty input or numbers with up to 2 decimals
@@ -228,35 +225,65 @@ const PaymentSummary = () => {
       // Mark inputs as modified to enable save button
       setInputsModified(true);
       setSaveEnabled(true);
-      setAcceptPaymentEnabled(false);
-      setCompleteEnabled(false);
     }
+  };
+
+  // Handle workmanship price change with auto-recalculate on blur
+  const handleWorkmanshipChange = (e) => {
+    if (isInputDisabled) return;
+    
+    const val = e.target.value;
+    if (val === '' || /^\d*\.?\d{0,2}$/.test(val)) {
+      setWorkmanshipPrice(val);
+      
+      // Mark inputs as modified
+      setInputsModified(true);
+      setSaveEnabled(true);
+    }
+  };
+
+  // Handle blur events for payment inputs (auto-recalculate)
+  const handlePaymentBlur = () => {
+    autoRecalculate();
   };
 
   // Handle Save button click
   const handleSave = () => {
     setSaveEnabled(false);
-    setAcceptPaymentEnabled(true);
     setInputsModified(false);
-    setCompleteEnabled(false);
   };
 
   // Handle Accept Payment button click
   const handleAcceptPayment = async () => {
     setLoading(true);
     
-    // Update local state
-    setSaveEnabled(false);
-    setAcceptPaymentEnabled(false);
-    setOpenPaymentEnabled(false);
-    setCompleteEnabled(true);
+    // Update purchase status to pending in Supabase
+    const { error } = await supabase
+      .from('purchase')
+      .update({
+        workmanship: parseFloat(workmanshipPrice) || 0,
+        cashamount: parseFloat(cashAmt) || 0,
+        qramount: parseFloat(qrAmt) || 0,
+        cardamount: parseFloat(cardAmt) || 0,
+        paymenttype: paymentType || 'cash',
+        status: 'pending',
+      })
+      .eq('purchaseno', purchaseno);
     
-    setLoading(false);
+    if (error) {
+      setError(error.message);
+      window.alert(`Error accepting payment: ${error.message}`);
+      setLoading(false);
+    } else {
+      // Reload the page
+      window.location.reload();
+    }
   };
 
   // Handle Complete button click
   const handleComplete = async () => {
-
+    setLoading(true);
+    
     // Update purchase status to closed in Supabase
     const { error } = await supabase
       .from('purchase')
@@ -273,21 +300,16 @@ const PaymentSummary = () => {
     if (error) {
       setError(error.message);
       window.alert(`Error completing purchase: ${error.message}`);
+      setLoading(false);
     } else {
-      // Update local state
-      setPurchaseStatus('closed');
-      setSaveEnabled(false);
-      setAcceptPaymentEnabled(false);
-      setOpenPaymentEnabled(true);
-      setCompleteEnabled(false);
       window.alert('Purchase completed successfully.');
       navigate(-1);
     }
-    
   };
 
   // Handle Open Payment button click
   const handleOpenPayment = async () => {
+    setLoading(true);
     
     // Update purchase status to open in Supabase
     const { error } = await supabase
@@ -300,29 +322,65 @@ const PaymentSummary = () => {
     if (error) {
       setError(error.message);
       window.alert(`Error reopening purchase: ${error.message}`);
+      setLoading(false);
     } else {
-      // Update local state
-      setPurchaseStatus('open');
-      setSaveEnabled(true);
-      setAcceptPaymentEnabled(false);
-      setOpenPaymentEnabled(false);
-      setCompleteEnabled(false);
       window.alert('Purchase reopened for payment!');
       window.location.reload();
     }
-    
   };
 
-  // Handle Print Receipt button click - UPDATED TO NAVIGATE TO PURCHASE RECEIPT
+  // Handle Print Receipt button click - UPDATED VERSION
   const handlePrintReceipt = () => {
-    navigate(`/purchase/printPurchase?purchaseNo=${purchaseno}`);
+  if (!data || !data.purchaseno) {
+    window.alert('Purchase data not loaded yet. Please wait and try again.');
+    return;
+  }
+
+    // Format date for display
+    const formattedDate = data.date 
+      ? new Date(data.date).toLocaleDateString('en-GB', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric'
+        })
+      : new Date().toLocaleDateString('en-GB', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric'
+        });
+
+    // Calculate gold price (weight * price per gram)
+    const goldPrice = (parseFloat(data.inventory.weight) * parseFloat(currentGoldPrice)).toFixed(2);
+    
+    // Prepare URL parameters with all purchase data
+    const params = new URLSearchParams({
+      referenceNumber: data.purchaseno || '',
+      date: formattedDate,
+      customerName: data.customername || '',
+      itemType: data.inventory.type || '',
+      itemCode: data.inventory.itemid || '',
+      itemDescription: data.inventory.name || '',
+      weight: parseFloat(data.inventory.weight).toFixed(2) || '0.00',
+      pricePerGram: parseFloat(currentGoldPrice).toFixed(2) || '0.00',
+      goldPrice: goldPrice,
+      workmanship: parseFloat(workmanshipPrice).toFixed(2) || '0.00',
+      total: parseFloat(total).toFixed(2) || '0.00',
+      salesperson: data.employeecreated || '',
+      paymentType: paymentType ? paymentType.charAt(0).toUpperCase() + paymentType.slice(1) : 'Cash',
+      dailyGoldRate: parseFloat(currentGoldPrice).toFixed(2) || '0.00'
+    });
+
+    // Navigate to print purchase page with all data as URL parameters
+    navigate(`/purchase/printPurchase?purchaseNo=${data.purchaseno}`);
   };
 
   if (error) window.alert(`Error: ${error}`);
   if (!data) return <div className='text-gray-600 text-sm p-6'>Loading purchase details</div>;
   
   const formData = isEditMode ? editData : data;
-  const isPaymentDisabled = purchaseStatus === 'closed';
+  const isPaymentDisabled = transactionStatus === 'closed';
+  const isInputDisabled = transactionStatus === 'closed' || transactionStatus === 'pending';
+  const isRecalculateDisabled = transactionStatus === 'closed' || transactionStatus === 'pending';
 
   // Calculate credit amount
   const calculateCreditAmount = () => {
@@ -334,6 +392,13 @@ const PaymentSummary = () => {
     return diff !== 0 ? (diff > 0 ? `+${diff.toFixed(2)}` : diff.toFixed(2)) : '0.00';
   };
 
+  // Button state logic
+  const isAcceptPaymentEnabled = !saveEnabled && transactionStatus === 'open';
+  const isOpenPaymentEnabled = transactionStatus === 'closed' || transactionStatus === 'pending';
+  const isCompleteEnabled = transactionStatus === 'open' || transactionStatus === 'pending';
+  const isSaveDisabled = !saveEnabled || isPaymentDisabled || transactionStatus === 'pending';
+  
+
   return (
     <div className='bg-white rounded-md shadow-md w-full text-[12.5px] h-96'>
         {/* Header */}
@@ -341,16 +406,16 @@ const PaymentSummary = () => {
             <h1 className='font-semibold text-sm'>Payment Summary</h1>
             <div className='space-x-2'>
                 <button 
-                  className={`bg-gray-800 text-white px-3 py-1 rounded text-sm ${isPaymentDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`bg-gray-800 text-white px-3 py-1 rounded text-sm ${isRecalculateDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                   onClick={handleRecalculate}
-                  disabled={isPaymentDisabled}
+                  disabled={isRecalculateDisabled}
                 >
                   Calculate
                 </button>
                 <button 
-                  className={`bg-gray-800 text-white px-3 py-1 rounded text-sm ${!openPaymentEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`bg-gray-800 text-white px-3 py-1 rounded text-sm ${!isOpenPaymentEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                   onClick={handleOpenPayment}
-                  disabled={!openPaymentEnabled}
+                  disabled={!isOpenPaymentEnabled}
                 >
                   Open Payment
                 </button>
@@ -390,7 +455,7 @@ const PaymentSummary = () => {
                             />
                         </div>
 
-                        {/* Workmanship Price Input */}
+                        {/* Workmanship Price Input - NOW WITH AUTO-RECALCULATE */}
                         <div className='flex items-center mb-3'>
                             <label htmlFor="workmanshipPrice" className='w-48 text-gray-700 mr-2'>Workmanship Price (RM)</label>
                             <input
@@ -398,9 +463,10 @@ const PaymentSummary = () => {
                                 name="workmanshipPrice"
                                 type="text"
                                 value={`${workmanshipPrice}`}
-                                onChange={handlePaymentValueChange(setWorkmanshipPrice)}
-                                readOnly={isPaymentDisabled}
-                                className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isPaymentDisabled ? 'bg-gray-100 font-semibold' : ''}`}
+                                onChange={handleWorkmanshipChange}
+                                onBlur={handlePaymentBlur}
+                                readOnly={isInputDisabled}
+                                className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
                             />
                         </div>
 
@@ -423,8 +489,8 @@ const PaymentSummary = () => {
                             <select
                                 value={paymentType || (formData.paymenttype ? formData.paymenttype.toLowerCase() : '')}
                                 onChange={handlePaymentTypeChange}
-                                className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none appearance-none ${isPaymentDisabled ? 'bg-gray-100 cursor-not-allowed' : ''}`}
-                                disabled={isPaymentDisabled}
+                                className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none appearance-none ${isInputDisabled ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+                                disabled={isInputDisabled}
                             >
                                 <option disabled value="">[Please Select]</option>
                                 <option value="cash">Cash</option>
@@ -440,7 +506,7 @@ const PaymentSummary = () => {
 
                     {/* Right Column */}
                     <div>
-                        {/* Cash Amount Input */}
+                        {/* Cash Amount Input - WITH AUTO-RECALCULATE */}
                         <div className='flex items-center mb-3'>
                             <label htmlFor="cashAmount" className='w-48 text-gray-700 mr-2'>Cash Amt.</label>
                             <input
@@ -449,12 +515,13 @@ const PaymentSummary = () => {
                             type="text"
                             value={cashAmt}
                             onChange={handlePaymentValueChange(setCashAmt)}
-                            readOnly={isPaymentDisabled}
-                            className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isPaymentDisabled ? 'bg-gray-100 font-semibold' : ''}`}
+                            onBlur={handlePaymentBlur}
+                            readOnly={isInputDisabled}
+                            className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
                             />
                         </div>
 
-                        {/* QR Transfer Amount Input */}
+                        {/* QR Transfer Amount Input - WITH AUTO-RECALCULATE */}
                         <div className='flex items-center mb-3'>
                             <label htmlFor="qrAmount" className='w-48 text-gray-700 mr-2'>QR Transfer Amt.</label>
                             <input
@@ -463,12 +530,13 @@ const PaymentSummary = () => {
                             type="text"
                             value={qrAmt}
                             onChange={handlePaymentValueChange(setQrAmt)}
-                            readOnly={isPaymentDisabled}
-                            className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isPaymentDisabled ? 'bg-gray-100 font-semibold' : ''}`}
+                            onBlur={handlePaymentBlur}
+                            readOnly={isInputDisabled}
+                            className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
                             />
                         </div>
 
-                        {/* Card Amount Input */}
+                        {/* Card Amount Input - WITH AUTO-RECALCULATE */}
                         <div className='flex items-center mb-3'>
                             <label htmlFor="cardAmount" className='w-48 text-gray-700 mr-2'>Card Amt.</label>
                             <input
@@ -477,8 +545,9 @@ const PaymentSummary = () => {
                             type="text"
                             value={cardAmt}
                             onChange={handlePaymentValueChange(setCardAmt)}
-                            readOnly={isPaymentDisabled}
-                            className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isPaymentDisabled ? 'bg-gray-100 font-semibold' : ''}`}
+                            onBlur={handlePaymentBlur}
+                            readOnly={isInputDisabled}
+                            className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
                             />
                         </div>
                 
@@ -520,31 +589,32 @@ const PaymentSummary = () => {
         <div className='bg-gray-100 border-t px-6 py-3 flex justify-between rounded-b-md shadow-md'>
             <div className='space-x-3'>
                 <button 
-                    className={`bg-gray-800 text-white px-4 py-2 rounded ${!acceptPaymentEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    className={`bg-gray-800 text-white px-4 py-2 rounded ${!isAcceptPaymentEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                     onClick={handleAcceptPayment}
-                    disabled={!acceptPaymentEnabled}
+                    disabled={!isAcceptPaymentEnabled}
                 >
                     Accept Payment
                 </button>
                 <button 
-                    className={`bg-gray-800 text-white px-4 py-2 rounded ${!saveEnabled || isPaymentDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    className={`bg-gray-800 text-white px-4 py-2 rounded ${isSaveDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                     onClick={handleSave}
-                    disabled={!saveEnabled || isPaymentDisabled}
+                    disabled={isSaveDisabled}
                 >
                     Save
                 </button>
                 <button 
-                    className='bg-gray-800 text-white px-4 py-2 rounded'
+                    className={`bg-gray-800 text-white px-4 py-2 rounded ${!isOpenPaymentEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                     onClick={handlePrintReceipt}
+                    disabled={!isOpenPaymentEnabled}
                 >
                     Print Receipt
                 </button>
             </div>
             <div>
                 <button 
-                    className={`bg-gray-800 text-white px-5 py-2 rounded ${!completeEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    className={`bg-gray-800 text-white px-5 py-2 rounded ${!isCompleteEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                     onClick={handleComplete}
-                    disabled={!completeEnabled}
+                    disabled={!isCompleteEnabled}
                 >
                     Complete
                 </button>
