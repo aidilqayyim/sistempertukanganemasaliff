@@ -27,6 +27,7 @@ const AddPurchase = () => {
   const [form, setForm] = useState({
     customername: '',
     phoneno: '',
+    icno: '', // Added ICNO field
     date: getCurrentDateTimeLocal(),
     employeecreated: userData?.username || '',
     itemid: '',
@@ -118,6 +119,7 @@ const AddPurchase = () => {
       setForm({
         customername: '',
         phoneno: '',
+        icno: '', // Reset ICNO field
         date: getCurrentDateTimeLocal(),
         employeecreated: userData.username,
         itemid: '',
@@ -167,6 +169,18 @@ const AddPurchase = () => {
                   type="text"
                   name="phoneno"
                   value={form.phoneno}
+                  onChange={handleChange}
+                  required
+                  className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+                />
+              </div>
+              {/* Added ICNO field */}
+              <div className="mb-3">
+                <label className="block text-gray-600 mb-1">IC No</label>
+                <input
+                  type="text"
+                  name="icno"
+                  value={form.icno}
                   onChange={handleChange}
                   required
                   className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"

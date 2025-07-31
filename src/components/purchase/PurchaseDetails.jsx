@@ -70,12 +70,13 @@ const PurchaseDetails = () => {
     const {
       customername,
       phoneno,
+      icno, // Added ICNO field
       inventory,
       purchaseno
     } = editData;
   
-    // Check required fields
-    if (!customername || !phoneno || !inventory?.itemid) {
+    // Check required fields - added icno to validation
+    if (!customername || !phoneno || !icno || !inventory?.itemid) {
       window.alert("Please fill in all required fields including item selection.");
       return;
     }
@@ -87,6 +88,7 @@ const PurchaseDetails = () => {
       .update({
         customername,
         phoneno,
+        icno, // Added ICNO to update
         itemid: inventory.itemid
       })
       .eq('purchaseno', purchaseno);
@@ -210,6 +212,19 @@ const PurchaseDetails = () => {
                 type='number'
                 name='phoneno'
                 value={formData.phoneno}
+                onChange={(e) => handleInputChange(e)}
+                readOnly={!isEditMode}
+                className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase rounded"}
+              />
+            </div>
+
+            {/* Added ICNO field */}
+            <div className='mb-3'>
+              <label className='block text-gray-600 mb-1'>IC No</label>
+              <input 
+                type='text'
+                name='icno'
+                value={formData.icno || ''}
                 onChange={(e) => handleInputChange(e)}
                 readOnly={!isEditMode}
                 className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase rounded"}
