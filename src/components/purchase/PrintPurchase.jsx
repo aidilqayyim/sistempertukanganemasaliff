@@ -182,18 +182,22 @@ const PrintPurchase = () => {
         </div>
 
         {/* Invoice Body */}
-        <div className="p-2 flex-grow flex flex-col">
+        <div className="pb-2 pl-2 pr-2 flex-grow flex flex-col">
           {/* Customer and Information Row */}
-          <div className="flex justify-between mb-2">
+          <div className="flex justify-between mb-0">
             <div className="w-1/2 pr-1">
               <div className="bg-gray-50 p-2 rounded-md">
                 <div className="flex mb-1">
                   <span className="text-xs font-medium text-gray-500 w-20">Customer:</span>
-                  <span className="text-xs font-semibold">{purchaseData.customername}</span>
+                  <span className="text-xs font-semibold">{purchaseData.customername.toUpperCase()}</span>
+                </div>                
+                <div className="flex mb-1">
+                  <span className="text-xs font-medium text-gray-500 w-20">IC No:</span>
+                  <span className="text-xs">{purchaseData.icno}</span>
                 </div>
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Item Type:</span>
-                  <span className="text-xs">{purchaseData.inventory.type}</span>
+                  <span className="text-xs">{purchaseData.inventory.type.toUpperCase()}</span>
                 </div>
               </div>
             </div>
@@ -201,22 +205,22 @@ const PrintPurchase = () => {
               <div className="bg-gray-50 p-2 rounded-md">
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Salesperson:</span>
-                  <span className="text-xs">{purchaseData.employeecreated}</span>
+                  <span className="text-xs">{purchaseData.employeecreated.toUpperCase()}</span>
                 </div>
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Payment:</span>
-                  <span className="text-xs">{purchaseData.paymenttype || 'N/A'}</span>
+                  <span className="text-xs">{purchaseData.paymenttype.toUpperCase() || 'N/A'}</span>
                 </div>
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Gold Rate:</span>
-                  <span className="text-xs">RM {goldPrice}/gram</span>
+                  <span className="text-xs">RM {goldPrice.toUpperCase()}/gram</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Item Details */}
-          <div className="mb-2">
+          <div className="mb-1">
             <div className="overflow-x-auto">
                 <table className="min-w-full bg-white border border-gray-200 table-fixed">
                 <thead>
@@ -246,7 +250,7 @@ const PrintPurchase = () => {
            </div>
 
           {/* Payment Summary */}
-          <div className="flex justify-end mb-auto">
+          <div className="flex justify-end mb-0">
             <div className="w-1/3">
               <div className="bg-gray-50 p-2 rounded-md">
                 <div className="flex justify-between mb-1">
@@ -257,22 +261,18 @@ const PrintPurchase = () => {
                   <span className="text-xs font-medium text-gray-500">Workmanship:</span>
                   <span className="text-xs">RM {parseFloat(purchaseData.workmanship || 0).toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between mb-1">
+                <div className="flex justify-between">
                   <span className="text-xs font-medium text-gray-500">Making Charges:</span>
                   <span className="text-xs">RM {parseFloat(purchaseData.inventory.makingcharges || 0).toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between font-bold">
-                  <span className="text-xs text-gray-700">TOTAL:</span>
-                  <span className="text-sm text-[#059669]">RM {calculateTotal()}</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Payment Details */}
-          <div className="flex justify-end mb-2">
+          <div className="flex justify-end">
             <div className="w-1/3">
-              <div className="bg-blue-50 p-2 rounded-md">
+              <div className="bg-blue-50 pb-2 pr-2 pl-2 rounded-md">
                 <h4 className="text-xs font-semibold text-gray-700 mb-1">Payment Breakdown:</h4>
                 {purchaseData.cashamount > 0 && (
                   <div className="flex justify-between mb-1">
@@ -292,24 +292,24 @@ const PrintPurchase = () => {
                     <span className="text-xs">RM {parseFloat(purchaseData.cardamount).toFixed(2)}</span>
                   </div>
                 )}
-                <div className="flex justify-between font-bold border-t pt-1">
-                  <span className="text-xs text-gray-700">Total Paid:</span>
-                  <span className="text-xs">RM {(parseFloat(purchaseData.cashamount || 0) + parseFloat(purchaseData.qramount || 0) + parseFloat(purchaseData.cardamount || 0)).toFixed(2)}</span>
+                <div className="flex justify-between font-bold">
+                  <span className="text-xs text-gray-700">TOTAL:</span>
+                  <span className="text-sm text-[#059669]">RM {calculateTotal()}</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Footer with Terms */}
-          <div className="border-t border-gray-200 pt-3 mt-auto mb-2">
+          <div className="border-t border-gray-200 pt-2 mt-auto mb-1 text-[10.5px]">
             <div className="mb-1">
-              <p className="text-xs font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
-              <p className="text-xs font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>
+              <p className="font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
+              <p className="font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>
             </div>
             
             <div>
-              <p className="text-xs font-semibold">TERMS AND CONDITION</p>
-              <ol className="text-xs list-decimal pl-5 pt-0 mb-0">
+              <p className="font-semibold">TERMS AND CONDITION</p>
+              <ol className="list-decimal pl-5 pt-0 mb-0">
                 <li>SETIAP TEMPAHAN MESTILAH DITINGGALKAN CENGKERAM SEKURANG - KURANGNYA 30% DARIPADA JUMLAH HARGA.</li>
                 <li>HARGA AKAN MENGIKUT PASARAN SEMASA KECUALI CENGKEREMNYA MELEBIHI 75% DARIPADA HARGA.</li>
                 <li>SURAT INI HANYA SAH SEHINGGA 3 BULAN DARIPADA TARIKH BARANG TEMPAHAN YANG SIAP. SELEPAS ITU AKAN DIKIRA HILANG WANG CENGKERAM</li>

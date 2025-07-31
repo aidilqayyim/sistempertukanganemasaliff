@@ -207,6 +207,19 @@ const PurchaseDetails = () => {
             </div>
 
             <div className='mb-3'>
+              <label className='block text-gray-600 mb-1'>IC No</label>
+              <input 
+                type='text'
+                name='icno'
+                value={formData.icno || ''}
+                onChange={(e) => handleInputChange(e)}
+                readOnly={!isEditMode}
+                className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase rounded"}
+              />
+            </div>
+
+
+            <div className='mb-3'>
               <label className='block text-gray-600 mb-1'>Tel. No</label>
               <input 
                 type='number'
@@ -218,18 +231,6 @@ const PurchaseDetails = () => {
               />
             </div>
 
-            {/* Added ICNO field */}
-            <div className='mb-3'>
-              <label className='block text-gray-600 mb-1'>IC No</label>
-              <input 
-                type='text'
-                name='icno'
-                value={formData.icno || ''}
-                onChange={(e) => handleInputChange(e)}
-                readOnly={!isEditMode}
-                className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase rounded"}
-              />
-            </div>
           </div>
 
           <div>

@@ -163,18 +163,7 @@ const AddPurchase = () => {
                   className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
                 />
               </div>
-              <div className="mb-3">
-                <label className="block text-gray-600 mb-1">Phone No</label>
-                <input
-                  type="text"
-                  name="phoneno"
-                  value={form.phoneno}
-                  onChange={handleChange}
-                  required
-                  className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
-                />
-              </div>
-              {/* Added ICNO field */}
+
               <div className="mb-3">
                 <label className="block text-gray-600 mb-1">IC No</label>
                 <input
@@ -186,6 +175,20 @@ const AddPurchase = () => {
                   className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
                 />
               </div>
+
+
+              <div className="mb-3">
+                <label className="block text-gray-600 mb-1">Phone No</label>
+                <input
+                  type="text"
+                  name="phoneno"
+                  value={form.phoneno}
+                  onChange={handleChange}
+                  required
+                  className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+                />
+              </div>
+              
             </div>
 
             <div>

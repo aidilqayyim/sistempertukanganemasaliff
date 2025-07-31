@@ -127,6 +127,7 @@ const PrintTransaction = () => {
     return date.toLocaleDateString('en-GB'); // DD/MM/YYYY format
   };
 
+
   // Show loading or error states
   if (loading) {
     return (
@@ -167,10 +168,15 @@ const PrintTransaction = () => {
     pricePerGram: parseFloat(goldPrice || 0).toFixed(2),
     goldPrice: calculateGoldPrice(),
     workmanship: parseFloat(transactionData.workmanship || 0).toFixed(2),
+    makingcharges: parseFloat(transactionData.inventory?.makingcharges || 0).toFixed(2),
     total: (parseFloat(calculateGoldPrice()) + parseFloat(transactionData.workmanship || 0) + parseFloat(transactionData.inventory?.makingcharges || 0)).toFixed(2),
     salesperson: transactionData.employeecreated || '',
     paymentType: transactionData.paymenttype ? transactionData.paymenttype.charAt(0).toUpperCase() + transactionData.paymenttype.slice(1) : 'Cash',
-    dailyGoldRate: parseFloat(goldPrice || 0).toFixed(2)
+    dailyGoldRate: parseFloat(goldPrice || 0).toFixed(2),
+
+    cashamount: parseFloat(transactionData.cashamount || 0).toFixed(2),
+    qramount: parseFloat(transactionData.qramount || 0).toFixed(2),
+    cardamount: parseFloat(transactionData.cardamount || 0).toFixed(2),
   };
 
   return (
@@ -195,18 +201,18 @@ const PrintTransaction = () => {
         </div>
 
         {/* Invoice Body - With flex-grow to push footer to bottom */}
-        <div className="p-2 flex-grow flex flex-col">
+        <div className="pb-2 pl-2 pr-2 flex-grow flex flex-col">
           {/* Customer and Information Row - Combined and compacted */}
           <div className="flex justify-between mb-2">
             <div className="w-1/2 pr-1">
               <div className="bg-gray-50 p-2 rounded-md">
                 <div className="flex mb-1">
                   <span className="text-xs font-medium text-gray-500 w-20">Customer:</span>
-                  <span className="text-xs font-semibold">{invoiceData.customerName}</span>
+                  <span className="text-xs font-semibold">{invoiceData.customerName.toUpperCase()}</span>
                 </div>
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Item Type:</span>
-                  <span className="text-xs">{invoiceData.itemType}</span>
+                  <span className="text-xs">{invoiceData.itemType.toUpperCase()}</span>
                 </div>
               </div>
             </div>
@@ -214,15 +220,15 @@ const PrintTransaction = () => {
               <div className="bg-gray-50 p-2 rounded-md">
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Salesperson:</span>
-                  <span className="text-xs">{invoiceData.salesperson}</span>
+                  <span className="text-xs">{invoiceData.salesperson.toUpperCase()}</span>
                 </div>
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Payment:</span>
-                  <span className="text-xs">{invoiceData.paymentType}</span>
+                  <span className="text-xs">{invoiceData.paymentType.toUpperCase()}</span>
                 </div>
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Gold Rate:</span>
-                  <span className="text-xs">RM {invoiceData.dailyGoldRate}/gram</span>
+                  <span className="text-xs">RM {invoiceData.dailyGoldRate.toUpperCase()}/gram</span>
                 </div>
               </div>
             </div>
@@ -259,7 +265,7 @@ const PrintTransaction = () => {
            </div>
 
           {/* Payment Summary - Right aligned and compact */}
-          <div className="flex justify-end mb-auto">
+          <div className="flex justify-end mb-0">
             <div className="w-1/3">
               <div className="bg-gray-50 p-2 rounded-md">
                 <div className="flex justify-between mb-1">
@@ -270,6 +276,37 @@ const PrintTransaction = () => {
                   <span className="text-xs font-medium text-gray-500">Workmanship:</span>
                   <span className="text-xs">RM {invoiceData.workmanship}</span>
                 </div>
+                <div className="flex justify-between">
+                  <span className="text-xs font-medium text-gray-500">Making Charges:</span>
+                  <span className="text-xs">RM {parseFloat(invoiceData.makingcharges || 0).toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Payment Details */}
+          <div className="flex justify-end">
+            <div className="w-1/3">
+              <div className="bg-blue-50 pb-2 pr-2 pl-2 rounded-md">
+                <h4 className="text-xs font-semibold text-gray-700 mb-1">Payment Breakdown:</h4>
+                {invoiceData.cashamount > 0 && (
+                  <div className="flex justify-between mb-1">
+                    <span className="text-xs text-gray-600">Cash:</span>
+                    <span className="text-xs">RM {parseFloat(invoiceData.cashamount).toFixed(2)}</span>
+                  </div>
+                )}
+                {invoiceData.qramount > 0 && (
+                  <div className="flex justify-between mb-1">
+                    <span className="text-xs text-gray-600">QR Transfer:</span>
+                    <span className="text-xs">RM {parseFloat(invoiceData.qramount).toFixed(2)}</span>
+                  </div>
+                )}
+                {invoiceData.cardamount > 0 && (
+                  <div className="flex justify-between mb-1">
+                    <span className="text-xs text-gray-600">Card:</span>
+                    <span className="text-xs">RM {parseFloat(invoiceData.cardamount).toFixed(2)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between font-bold">
                   <span className="text-xs text-gray-700">TOTAL:</span>
                   <span className="text-sm text-[#059669]">RM {invoiceData.total}</span>
@@ -279,16 +316,16 @@ const PrintTransaction = () => {
           </div>
 
           {/* Footer with Terms */}
-          <div className="border-t border-gray-200 pt-3 mt-auto mb-2">
+          <div className="border-t border-gray-200 pt-2 mt-auto mb-1 text-[10.5px]">
           {/* Added company address, SSM number and terms */}
             <div className="mb-1">
-              <p className="text-xs font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
-              <p className="text-xs font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>
+              <p className="font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
+              <p className="font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>
             </div>
             
             <div>
-              <p className="text-xs font-semibold">TERMS AND CONDITION</p>
-              <ol className="text-xs list-decimal pl-5 pt-0 mb-0">
+              <p className="font-semibold">TERMS AND CONDITION</p>
+              <ol className="list-decimal pl-5 pt-0 mb-0">
                 <li>SETIAP TEMPAHAN MESTILAH DITINGGALKAN CENGKERAM SEKURANG - KURANGNYA 30% DARIPADA JUMLAH HARGA.</li>
                 <li>HARGA AKAN MENGIKUT PASARAN SEMASA KECUALI CENGKEREMNYA MELEBIHI 75% DARIPADA HARGA.</li>
                 <li>SURAT INI HANYA SAH SEHINGGA 3 BULAN DARIPADA TARIKH BARANG TEMPAHAN YANG SIAP. SELEPAS ITU AKAN DIKIRA HILANG WANG CENGKERAM</li>
