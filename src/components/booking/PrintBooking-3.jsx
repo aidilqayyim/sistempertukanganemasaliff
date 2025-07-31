@@ -215,7 +215,7 @@ const BookingInvoice2 = () => {
                     <td className="py-1 px-3 text-sm border-t border-gray-200">{invoiceData.dates.pickup}</td>
                     <td className="py-1 px-3 text-sm border-t border-gray-200">
                       <span className="text-yellow-800 px-2 py-1 rounded-full text-xs font-medium">
-                        {invoiceData.item.status.toUpperCase()}
+                        COMPLETED
                       </span>
                     </td>
                   </tr>

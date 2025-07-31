@@ -536,60 +536,66 @@ const handlePrintCompletionReceipt = () => {
         </div>
       </div>
       
-      {/* Print Receipt Panel */}
-      <div className="bg-yellow-600 text-white pl-4 py-3 rounded-t-md">
-        <h2 className="font-semibold">Print Receipt</h2>
-      </div>
-      <div className="bg-white px-6 py-4 rounded-b-md shadow-sm mb-6 text-sm">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Customer's Receipt Button */}
-          <button
-            onClick={handlePrintCustomerReceipt}
-            className="bg-blue-600 text-white px-4 py-3 rounded hover:bg-blue-700 transition duration-200 text-sm font-medium"
-          >
-            Customer's Receipt
-          </button>
-          
-          {/* Store's Receipt Button */}
-          <button
-            onClick={handlePrintStoreReceipt}
-            className="bg-green-600 text-white px-4 py-3 rounded hover:bg-green-700 transition duration-200 text-sm font-medium"
-          >
-            Store's Receipt
-          </button>
-          
-          {/* Completion Receipt Button */}
-          <button
-            onClick={handlePrintCompletionReceipt}
-            className="bg-gray-800 text-white px-4 py-3 rounded hover:bg-gray-900 transition duration-200 text-sm font-medium"
-          >
-            Completion Receipt
-          </button>
-        </div>
-      </div>
 
-      <div className='flex justify-end'>
-        {
-          formData.status.toLowerCase() === 'in repair' && (
+      {/* Print Receipt Panel */}
+
+      { formData.status.toLowerCase() !== 'cancelled' && (
+      <>
+        <div className="bg-yellow-600 text-white pl-4 py-3 rounded-t-md">
+          <h2 className="font-semibold">Print Receipt</h2>
+        </div>
+        <div className="bg-white px-6 py-4 rounded-b-md shadow-sm mb-6 text-sm">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Customer's Receipt Button */}
             <button
-              onClick={handleCancelBooking}
-              className="bg-red-500 text-white px-3 py-2 rounded hover:bg-red-800 transition duration-200 text-sm mr-3"
+              onClick={handlePrintCustomerReceipt}
+              className="bg-blue-600 text-white px-4 py-3 rounded hover:bg-blue-700 transition duration-200 text-sm font-medium"
             >
-              Cancel Booking
+              Customer's Receipt
             </button>
-          )
-        }
-        {
-          formData.status.toLowerCase() === 'in repair' && (
+            
+            {/* Store's Receipt Button */}
             <button
-              onClick={handleCompleteBooking}
-              className="bg-gray-700 text-white px-3 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm "
+              onClick={handlePrintStoreReceipt}
+              className="bg-green-600 text-white px-4 py-3 rounded hover:bg-green-700 transition duration-200 text-sm font-medium"
             >
-              Complete Booking
+              Store's Receipt
             </button>
-          )
-        }
-      </div>
+            
+            {/* Completion Receipt Button */}
+            <button
+              onClick={handlePrintCompletionReceipt}
+              className="bg-gray-800 text-white px-4 py-3 rounded hover:bg-gray-900 transition duration-200 text-sm font-medium"
+            >
+              Completion Receipt
+            </button>
+          </div>
+        </div>
+
+        <div className='flex justify-end'>
+          {
+            formData.status.toLowerCase() === 'in repair' && (
+              <button
+                onClick={handleCancelBooking}
+                className="bg-red-500 text-white px-3 py-2 rounded hover:bg-red-800 transition duration-200 text-sm mr-3"
+              >
+                Cancel Booking
+              </button>
+            )
+          }
+          {
+            formData.status.toLowerCase() === 'in repair' && (
+              <button
+                onClick={handleCompleteBooking}
+                className="bg-gray-700 text-white px-3 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm "
+              >
+                Complete Booking
+              </button>
+            )
+          }
+        </div>
+      </>
+      )}
     </div>
   );
 };
