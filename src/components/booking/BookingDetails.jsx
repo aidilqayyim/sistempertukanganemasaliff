@@ -260,6 +260,57 @@ const handleCancelBooking = async () => {
   setLoading(false);
 };
 
+// NEW: Handle reopen booking function
+const handleReopenBooking = async () => {
+  const confirmed = window.confirm("Are you sure you want to reopen this completed booking? This will change the status back to 'in repair' and make the item available again.");
+  if (!confirmed) return;
+
+  setLoading(true);
+
+  const { bookno, inventory } = formData;
+
+  // Step 1: Update the booking status from 'completed' back to 'in repair'
+  const { error: updateBookingError } = await supabase
+    .from('booking')
+    .update({ status: 'in repair' })
+    .eq('bookno', bookno);
+
+  if (updateBookingError) {
+    setError(updateBookingError.message);
+    setLoading(false);
+    return;
+  }
+
+  // Step 2: Update the inventory status from 'sold' back to 'available'
+  const { error: updateInventoryError } = await supabase
+    .from('inventory')
+    .update({ status: 'available' })
+    .eq('itemid', inventory.itemid);
+
+  if (updateInventoryError) {
+    setError(updateInventoryError.message);
+    setLoading(false);
+    return;
+  }
+
+  // Step 3: Refresh booking data
+  const { data: updatedData, error: refreshError } = await supabase
+    .from('booking')
+    .select('*, inventory(*)')
+    .eq('bookno', bookno)
+    .single();
+
+  if (refreshError) {
+    setError(refreshError.message);
+  } else {
+    setData(updatedData);
+    setEditData(JSON.parse(JSON.stringify(updatedData)));
+    window.alert('Booking has been reopened and is now back in repair status.');
+  }
+
+  setLoading(false);
+};
+
 // Print receipt functions
 const handlePrintCustomerReceipt = () => {
   navigate(`/booking/bookingDetails/printBooking1?bookingNo=${bookno}`);
@@ -572,27 +623,37 @@ const handlePrintCompletionReceipt = () => {
           </div>
         </div>
 
+        {/* Action Buttons Section */}
         <div className='flex justify-end'>
-          {
-            formData.status.toLowerCase() === 'in repair' && (
+          {/* Buttons for "in repair" status */}
+          {formData.status.toLowerCase() === 'in repair' && (
+            <>
               <button
                 onClick={handleCancelBooking}
                 className="bg-red-500 text-white px-3 py-2 rounded hover:bg-red-800 transition duration-200 text-sm mr-3"
               >
                 Cancel Booking
               </button>
-            )
-          }
-          {
-            formData.status.toLowerCase() === 'in repair' && (
               <button
                 onClick={handleCompleteBooking}
-                className="bg-gray-700 text-white px-3 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm "
+                className="bg-gray-700 text-white px-3 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm"
               >
                 Complete Booking
               </button>
-            )
-          }
+            </>
+          )}
+          
+          {/* NEW: Button for "completed" status - allows reopening */}
+          {formData.status.toLowerCase() === 'completed' && (
+            <button
+              onClick={handleReopenBooking}
+              className="bg-green-900 text-white px-3 py-2 rounded hover:bg-green-800 transition duration-200 text-sm"
+            >
+              Reopen Booking
+            </button>
+          )}
+          
+          {/* Note: No buttons shown for "cancelled" status as requested */}
         </div>
       </>
       )}
