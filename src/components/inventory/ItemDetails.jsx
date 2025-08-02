@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
+import { useNavigate } from 'react-router-dom';
 
 const ItemDetails = () => {
   const [data, setData] = useState(null);
@@ -11,6 +12,8 @@ const ItemDetails = () => {
 
   const search = new URLSearchParams(useLocation().search);
   const itemid = search.get("ItemID");
+
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!itemid) return;
@@ -142,6 +145,48 @@ useEffect(() => {
   fetchRelatedRecords();
 }, [itemid]);
 
+const handleDelete = async () => {
+  if (!itemid) return;
+
+  setLoading(true);
+
+  const [purchaseCheck, bookingCheck, transactionCheck] = await Promise.all([
+    supabase.from('purchase').select('itemid').eq('itemid', itemid),
+    supabase.from('booking').select('itemid').eq('itemid', itemid),
+    supabase.from('transaction').select('itemid').eq('itemid', itemid)
+  ]);
+
+  if (
+    (purchaseCheck.data && purchaseCheck.data.length > 0) ||
+    (bookingCheck.data && bookingCheck.data.length > 0) ||
+    (transactionCheck.data && transactionCheck.data.length > 0)
+  ) {
+    setLoading(false);
+    window.alert("Cannot delete this item. It is referenced in other records (purchase, booking, or transaction).");
+    return;
+  }
+
+  const confirmed = window.confirm("Are you sure you want to delete this item from the inventory?");
+  if (!confirmed) {
+    setLoading(false);
+    return;
+  }
+
+  const { error: deleteError } = await supabase
+    .from('inventory')
+    .delete()
+    .eq('itemid', itemid);
+
+  if (deleteError) {
+    setError(deleteError.message);
+  } else {
+    window.alert("Item successfully deleted.");
+    navigate("/inventory/itemListing");
+  }
+
+  setLoading(false);
+};
+
   return (
     <div className="bg-gray-100 min-h-screen px-4 py-2">
       {data ? (
@@ -154,6 +199,16 @@ useEffect(() => {
           <div className="bg-yellow-600 text-white py-3 px-4 flex justify-between items-center rounded-t-md">
             <h2 className="font-semibold">Item Information</h2>
             <div>
+              {isEditMode && (
+                <button
+                  onClick={handleDelete}
+                  disabled={loading}
+                  className="bg-red-600 text-white px-4 py-1 rounded text-sm mr-2"
+                >
+                  {loading ? 'Deleting...' : 'Delete'}
+                </button>
+                
+              )}
               <button
                 onClick={handleEditToggle}
                 className="bg-gray-800 text-white px-4 py-1 rounded text-sm"
@@ -168,6 +223,7 @@ useEffect(() => {
                 >
                   {loading ? 'Saving...' : 'Save Changes'}
                 </button>
+
               )}
             </div>
           </div>
