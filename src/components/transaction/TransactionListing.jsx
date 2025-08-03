@@ -105,7 +105,7 @@ const TransactionHistory = () => {
           <h2 className="text-xl font-bold text-yellow-700">Filter By</h2>
         </div>
         <form onSubmit={handleSearch}>
-          <div className="py-5 px-10 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-4 text-sm">
+          <div className="py-5 px-10 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-2 text-sm">
             <div className="flex items-center">
               <label className="w-36 font-semibold text-gray-600">Customer Name</label>
               <input

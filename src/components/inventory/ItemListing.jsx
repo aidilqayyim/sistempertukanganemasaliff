@@ -107,14 +107,14 @@ const ItemListing = () => {
           <h2 className="text-xl font-bold text-yellow-700">Filter By</h2>
         </div>
         <form onSubmit={handleSearch}>
-          <div className="py-5 px-10 grid grid-cols-2 gap-x-10 gap-y-4 text-[13.5px]">
+          <div className="py-5 px-10 grid grid-cols-2 gap-x-10 gap-y-2 text-[13.5px]">
             {/* Item ID */}
             <div className="flex flex-row space-x-10 items-center">
               <label className="w-32 font-semibold text-gray-600 mb-1">Item ID</label>
               <input
                 onChange={(e) => setItemId(e.target.value)}
                 value={itemId}
-                className="border w-80 h-auto border-gray-300 rounded px-3 py-1 focus:outline-none uppercase bg-gray-50"
+                className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none uppercase bg-gray-50"
                 type="text"
               />
             </div>

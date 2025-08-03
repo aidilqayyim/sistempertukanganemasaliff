@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Home, Coins, Calendar, FileText, History, Package, ChevronDown, ChevronRight, LogOut, Plus, Search, DollarSign, UsersRound } from 'lucide-react';
+import { Home, HandCoins, Calendar, FileText, History, Package, ChevronDown, ChevronRight, LogOut, Plus, Search, DollarSign, UsersRound } from 'lucide-react';
 
 // Import your logo - update the path as needed
 import logo from '../components/assets/logo-transparent.png'; // Adjust path as needed
@@ -174,6 +174,11 @@ const NavBar = () => {
               )}
             </div>
 
+            <NavLink to="/finance" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
+              <HandCoins size={18} className="mr-3 " />
+              <span>Finance</span>
+            </NavLink>
+
             { userData ? (
                 userData.role === 'Admin' ? (
                   <NavLink to="/employee/employeeListing" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
@@ -188,8 +193,12 @@ const NavBar = () => {
                 )
               ) : null 
             }
+
+            
+
           </nav>
         </div>
+
         
         <button onClick={handleSignOut} className="flex items-center px-6 py-4 text-gray-100 hover:bg-yellow-800 duration-100 ease-in-out group text-sm border-t border-gray-800">
           <LogOut size={18} className="mr-3 text-gray-400 group-hover:text-white" />
