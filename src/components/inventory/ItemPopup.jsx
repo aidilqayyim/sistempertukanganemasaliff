@@ -6,12 +6,20 @@ const ItemPopup = () => {
   const [error, setError] = useState(null);
   const [item, setItem] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [showAllItems, setShowAllItems] = useState(false);
   const itemsPerPage = 10;
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const { data, error } = await supabase.from('inventory').select('*');
+        let query = supabase.from('inventory').select('*');
+        
+        // Filter to show only available items if checkbox is not checked
+        if (!showAllItems) {
+          query = query.eq('status', 'available');
+        }
+        
+        const { data, error } = await query;
         if (error) throw error;
         setData(data || []);
       } catch (err) {
@@ -20,24 +28,30 @@ const ItemPopup = () => {
       }
     };
     fetchData();
-  }, []);
+  }, [showAllItems]);
 
   // Auto-search with debounce
   useEffect(() => {
     const delayDebounce = setTimeout(async () => {
       try {
+        let query = supabase.from('inventory').select('*');
+        
         if (item.trim() === '') {
-          const { data, error } = await supabase.from('inventory').select('*');
-          if (error) throw error;
-          setData(data || []);
+          // Filter to show only available items if checkbox is not checked
+          if (!showAllItems) {
+            query = query.eq('status', 'available');
+          }
         } else {
-          const { data, error } = await supabase
-            .from('inventory')
-            .select('*')
-            .ilike('itemid', `%${item}%`);
-          if (error) throw error;
-          setData(data || []);
+          query = query.ilike('itemid', `%${item}%`);
+          // Filter to show only available items if checkbox is not checked
+          if (!showAllItems) {
+            query = query.eq('status', 'available');
+          }
         }
+        
+        const { data, error } = await query;
+        if (error) throw error;
+        setData(data || []);
         setCurrentPage(1); // Reset to first page after search
       } catch (err) {
         setError(err.message);
@@ -46,7 +60,7 @@ const ItemPopup = () => {
     }, 300); // 300ms debounce
 
     return () => clearTimeout(delayDebounce);
-  }, [item]);
+  }, [item, showAllItems]);
 
   const handleNextPage = () => {
     if (currentPage < Math.ceil(data.length / itemsPerPage)) {
@@ -60,7 +74,17 @@ const ItemPopup = () => {
     }
   };
 
-  const handleItemClick = (itemid) => {
+  const handleItemClick = (itemid, itemStatus) => {
+    // Check if the item is sold and show confirmation
+    if (itemStatus?.toLowerCase() === 'sold') {
+      const confirmed = window.confirm(
+        'This item is already SOLD. Are you sure you want to select it?'
+      );
+      if (!confirmed) {
+        return; // Don't proceed if user cancels
+      }
+    }
+    
     if (window.opener) {
       // Send selectedItemCode key to match main window listener
       window.opener.postMessage({ selectedItem: itemid }, '*');
@@ -68,11 +92,29 @@ const ItemPopup = () => {
     }
   };
 
+  const handleShowAllItemsChange = (e) => {
+    setShowAllItems(e.target.checked);
+    setCurrentPage(1); // Reset to first page when filter changes
+  };
+
   const totalPages = Math.ceil(data.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const currentData = data.slice(startIndex, startIndex + itemsPerPage);
   const startEntry = data.length === 0 ? 0 : startIndex + 1;
   const endEntry = Math.min(startIndex + itemsPerPage, data.length);
+
+  const getStatusColor = (status) => {
+    switch (status?.toLowerCase()) {
+      case 'available':
+        return 'text-green-600 font-semibold';
+      case 'sold':
+        return 'text-red-600 font-semibold';
+      case 'cancelled':
+        return 'text-gray-500 font-semibold';
+      default:
+        return 'text-gray-700';
+    }
+  };
 
   return (
     <div>
@@ -94,6 +136,19 @@ const ItemPopup = () => {
           />
         </div>
 
+        {/* Checkbox to show all items */}
+        <div className="mb-4">
+          <label className="flex items-center space-x-2 text-sm text-gray-600">
+            <input
+              type="checkbox"
+              checked={showAllItems}
+              onChange={handleShowAllItemsChange}
+              className="rounded border-gray-300 text-yellow-600 focus:ring-yellow-500"
+            />
+            <span>Show all items</span>
+          </label>
+        </div>
+
         <div className="overflow-x-auto">
           <table className="min-w-full table-auto border text-xs">
             <thead>
@@ -104,6 +159,7 @@ const ItemPopup = () => {
                 <th className="p-2 border w-[100px]">Weight (g)</th>
                 <th className="p-2 border w-[100px]">Purity</th>
                 <th className="p-2 border w-[150px]">Making Charges (RM)</th>
+                <th className="p-2 border w-[120px]">Status</th>
                 <th className="p-2 border w-[130px]">Date Created</th>
               </tr>
             </thead>
@@ -121,7 +177,7 @@ const ItemPopup = () => {
                     >
                       <td className="p-2 border text-center">
                         <h1
-                          onClick={() => handleItemClick(item.itemid)}
+                          onClick={() => handleItemClick(item.itemid, item.status)}
                           className="text-blue-500 hover:text-blue-700 underline cursor-pointer"
                         >
                           {item.itemid}
@@ -132,13 +188,18 @@ const ItemPopup = () => {
                       <td className="px-2 py-2 border text-center">{formattedWeight}</td>
                       <td className="px-2 py-2 border text-center">{item.purity}</td>
                       <td className="px-2 py-2 border text-center">{formattedMakingCharges}</td>
+                      <td className="px-2 py-2 border text-center">
+                        <span className={getStatusColor(item.status)}>
+                          {item.status?.toUpperCase() || 'N/A'}
+                        </span>
+                      </td>
                       <td className="px-2 py-2 border text-center">{item.datecreated}</td>
                     </tr>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan="7" className="p-4 text-center text-gray-500 text-xs">
+                  <td colSpan="8" className="p-4 text-center text-gray-500 text-xs">
                     No items found
                   </td>
                 </tr>

@@ -280,30 +280,53 @@ const PaymentSummary = () => {
     }
   };
 
-  // Handle Complete button click
+  // Handle Complete button click - MODIFIED TO UPDATE ITEM STATUS
   const handleComplete = async () => {
     setLoading(true);
     
-    // Update purchase status to closed in Supabase
-    const { error } = await supabase
-      .from('purchase')
-      .update({
-        workmanship: parseFloat(workmanshipPrice) || 0,
-        cashamount: parseFloat(cashAmt) || 0,
-        qramount: parseFloat(qrAmt) || 0,
-        cardamount: parseFloat(cardAmt) || 0,
-        paymenttype: paymentType || 'cash',
-        status: 'closed',
-      })
-      .eq('purchaseno', purchaseno);
-    
-    if (error) {
+    try {
+      // Update purchase status to closed in Supabase
+      const { error: purchaseError } = await supabase
+        .from('purchase')
+        .update({
+          workmanship: parseFloat(workmanshipPrice) || 0,
+          cashamount: parseFloat(cashAmt) || 0,
+          qramount: parseFloat(qrAmt) || 0,
+          cardamount: parseFloat(cardAmt) || 0,
+          paymenttype: paymentType || 'cash',
+          status: 'closed',
+        })
+        .eq('purchaseno', purchaseno);
+      
+      if (purchaseError) {
+        throw purchaseError;
+      }
+
+      // Update inventory item status to 'sold'
+      if (data?.inventory?.itemid) {
+        const { error: inventoryError } = await supabase
+          .from('inventory')
+          .update({ status: 'sold' })
+          .eq('itemid', data.inventory.itemid);
+        
+        if (inventoryError) {
+          console.error('Error updating inventory status:', inventoryError);
+          // Still show success message but log the inventory error
+          window.alert(`Purchase completed successfully, but there was an issue updating item status: ${inventoryError.message}`);
+        } else {
+          window.alert('Purchase completed successfully. Item status updated to SOLD.');
+        }
+      } else {
+        window.alert('Purchase completed successfully.');
+      }
+      
+      navigate(-1);
+      
+    } catch (error) {
       setError(error.message);
       window.alert(`Error completing purchase: ${error.message}`);
+    } finally {
       setLoading(false);
-    } else {
-      window.alert('Purchase completed successfully.');
-      navigate(-1);
     }
   };
 
@@ -329,12 +352,12 @@ const PaymentSummary = () => {
     }
   };
 
-  // Handle Print Receipt button click - UPDATED VERSION
+  // Handle Print Receipt button click - MODIFIED TO OPEN IN NEW WINDOW
   const handlePrintReceipt = () => {
-  if (!data || !data.purchaseno) {
-    window.alert('Purchase data not loaded yet. Please wait and try again.');
-    return;
-  }
+    if (!data || !data.purchaseno) {
+      window.alert('Purchase data not loaded yet. Please wait and try again.');
+      return;
+    }
 
     // Format date for display
     const formattedDate = data.date 
@@ -370,8 +393,17 @@ const PaymentSummary = () => {
       dailyGoldRate: parseFloat(currentGoldPrice).toFixed(2) || '0.00'
     });
 
-    // Navigate to print purchase page with all data as URL parameters
-    navigate(`/purchase/printPurchase?purchaseNo=${data.purchaseno}`);
+    // Build the complete URL for the print page
+    const printUrl = `/purchase/printPurchase?purchaseNo=${data.purchaseno}`;
+    
+    // Open the print page in a new window without blocking the main window
+    const printWindow = window.open(printUrl, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes,noopener=yes,noreferrer=yes');
+    
+    // Don't focus on the new window to keep the main window active
+    if (!printWindow) {
+      // Fallback if popup is blocked
+      window.alert('Please allow popups for this site to open the receipt in a new window.');
+    }
   };
 
   if (error) window.alert(`Error: ${error}`);
