@@ -1,28 +1,47 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
-import { useState, useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 const Finance = () => {
+  const getTodayMidnightLocal = () => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0); // 00:00:00 local time
+
+    const pad = (num) => String(num).padStart(2, '0');
+
+    const yyyy = now.getFullYear();
+    const mm = pad(now.getMonth() + 1);
+    const dd = pad(now.getDate());
+    const hh = pad(now.getHours());
+    const min = pad(now.getMinutes());
+
+    return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
+  };
+
   const [error, setError] = useState(null);
-  const [data, setData] = useState([])
+  const [data, setData] = useState([]);
+
+  const [loading, setLoading] = useState(false);
 
   const [customername, setCustomername] = useState('');
-  const [datefrom, setDatefrom] = useState('');
+  const [datefrom, setDatefrom] = useState(getTodayMidnightLocal());
   const [dateto, setDateto] = useState('');
-  const [type, setType] = useState('');
+  const [type, setType] = useState('all');
   const [paymenttype, setPaymenttype] = useState('');
   const [status, setStatus] = useState('');
   const [createdby, setCreatedby] = useState('');
 
   const [employees, setEmployees] = useState([]);
+  const [hasSearched, setHasSearched] = useState(false);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 20;
 
   useEffect(() => {
     const fetchEmployeeData = async () => {
-      const {data, error} = await supabase.from('employee').select('username');
-
+      const { data, error } = await supabase.from('employee').select('username');
       if (error) {
-        window.alert('Error fetching data: ', error);
+        window.alert('Error fetching employee data:', error.message);
       } else {
         setEmployees(data);
       }
@@ -31,165 +50,369 @@ const Finance = () => {
     fetchEmployeeData();
   }, []);
 
-  // const handleSearch = async (e) => {
-  //  e.preventDefault();
+  const handleSearch = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setData([]);
+    setHasSearched(false);
+    setLoading(true)
 
-  //   try {
-  //     let query = supabase.from('booking').select('*, inventory(*)').ilike('status','In repair');
+    try {
+      const filters = (query) => {
+        if (customername.trim() !== '') {
+          query = query.ilike('customername', `%${customername}%`);
+        }
+        if (datefrom && dateto) {
+          query = query.gte('date', datefrom).lte('date', dateto);
+        } else {
+          if (datefrom !== '') {
+            query = query.gte('date', datefrom);
+          }
+          if (dateto !== '') {
+            query = query.lte('date', dateto);
+          }
+        }
+        if (paymenttype && paymenttype !== '' && paymenttype !== 'all') {
+          query = query.eq('paymenttype', paymenttype);
+        }
+        if (status && status !== '' && status !== 'all') {
+          query = query.eq('status', status);
+        }
+        if (createdby.trim() !== '') {
+          query = query.eq('employeecreated', createdby);
+        }
+        return query;
+      };
 
-  //     // Apply filters only if input is filled
-  //     if (customerName.trim() !== '') {
-  //       query = query.ilike('customername', `%${customerName}%`);
-  //     }
-  //     if (bookingId.trim() !== '') {
-  //       query = query.ilike('bookno', `%${bookingId}%`);
-  //     }
-  //     if (dropDate !== '') {
-  //       query = query.eq('dropdate', dropDate);
-  //     }
-  //     if (pickupDate !== '') {
-  //       query = query.eq('pickupdate', pickupDate);
-  //     }
-  //     if (itemSearch.trim() !== '') {
-  //       query = query.ilike('itemid', `%${itemSearch}%`);      
-  //     }
+      const fetchTable = async (table) => {
+        let query = supabase
+          .from(table)
+          .select(`
+            *,
+            inventory:itemid ( name )
+          `);
+        query = filters(query);
+        const { data, error } = await query.order('date', { ascending: false });
+        if (error) throw error;
+        return data || [];
+      };
 
-  //     const { data: filteredData, error } = await query.order('pickupdate', { ascending: true });
+      let results = [];
 
-  //     if (error) throw error;
-  //     setData(filteredData || []);
-  //   } catch (err) {
-  //     setError(err.message);
-  //     window.alert(`Error: ${err.message}`);
-  //   }
-  // };
+      if (type === 'all') {
+        const [transactionData, purchaseData] = await Promise.all([
+          fetchTable('transaction'),
+          fetchTable('purchase'),
+        ]);
+        results = [
+          ...transactionData.map((item) => ({ ...item, _source: 'transaction' })),
+          ...purchaseData.map((item) => ({ ...item, _source: 'purchase' })),
+        ];
+      } else {
+        const table = type === 'transactions' ? 'transaction' : 'purchase';
+        results = await fetchTable(table);
+      }
 
-  // const handleReset = () => {
-  //   setCustomerName('');
-  //   setDropDate('');
-  //   setPickupDate('');
-  //   setBookingId('');
-  //   setItemSearch('');
-  // };
-  
+      setData(results);
+      setHasSearched(true);
+      setCurrentPage(1);
+      setLoading(false)
+    } catch (err) {
+      console.error('Search error:', err);
+      setError(err.message);
+      window.alert(`Error: ${err.message}`);
+    }
+  };
+
+  const handleReset = () => {
+    setCustomername('');
+    setDatefrom('');
+    setDateto('');
+    setType('all');
+    setPaymenttype('');
+    setStatus('');
+    setCreatedby('');
+    setData([]);
+    setHasSearched(false);
+  };
+
+  const handleNextPage = () => {
+    if (currentPage < Math.ceil(data.length / itemsPerPage)) {
+      setCurrentPage((prev) => prev + 1);
+    }
+  };
+
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage((prev) => prev - 1);
+    }
+  };
+
+  function formatTimeTo12Hour(timeStr) {
+    if (!timeStr) return '-';
+    const [hour, minute, second] = timeStr.split(':');
+    const h = parseInt(hour, 10);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    const hour12 = h % 12 || 12;
+    const hourFormatted = hour12.toString().padStart(2, '0');
+    return `${hourFormatted}:${minute}:${second} ${ampm}`;  
+  }
+
+  const totalPages = Math.ceil(data.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const currentData = data.slice(startIndex, startIndex + itemsPerPage);
+  const startEntry = data.length === 0 ? 0 : startIndex + 1;
+  const endEntry = Math.min(startIndex + itemsPerPage, data.length);
+
+  const handlePrint = () => {
+    const params = new URLSearchParams({
+      customername,
+      datefrom,
+      dateto,
+      type,
+      paymenttype,
+      status,
+      createdby
+    });
+
+    window.open(`/finance/print?${params.toString()}`, '_blank');
+  };
+
   return (
     <div>
       <section className="bg-white shadow rounded mb-6">
         <div className="border-b bg-yellow-50 p-4">
           <h2 className="text-xl font-bold text-yellow-700">Search Criteria</h2>
         </div>
-          <form>
-            <div className="py-5 px-10 grid grid-cols-2 gap-x-10 gap-y-2 text-[13.5px]">
-              {/* Column 1 */}
-              <div className="flex flex-row space-x-10 items-center">
-                <label className="w-32 font-semibold text-gray-600 mb-1">Customer Name</label>
-                <input
-                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none uppercase bg-gray-50"
-                  type="text"
-                  onChange={(e) => setCustomername(e.target.value)}
-                  value={customername}
-                />
-              </div>
-              <div className="flex flex-row space-x-10 items-center">
-                <label className="w-32 font-semibold text-gray-600 mb-1">Date From</label>
-                <input
-                  value={datefrom}
-                  onChange={(e) => setDatefrom(e.target.value)}
-                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
-                  type="datetime-local"
-                />
-              </div>
-              <div className="flex flex-row space-x-10 items-center">
-                <label className="w-32 font-semibold text-gray-600 mb-1">Type</label>
-                <div className=" flex w-auto items-center">
-                  <select onChange={(e) => setType(e.target.value)} value={type} className='appearance-none border w-80 h-auto border-gray-300 rounded px-3 py-2 pr-8 focus:outline-none text-xs bg-gray-50'>
-                    <option value="all">ALL</option>
-                    <option value="transactions">Transactions</option>                  
-                    <option value="goldpurchase">Gold Purchase</option>
-                  </select>
-                  <ChevronDown
-                      size={18}
-                      className="pointer-events-none -ml-7 bg-transparent"
-                  />
-                </div>
-              </div>
-              <div className="flex flex-row space-x-10 items-center">
-                <label className="w-32 font-semibold text-gray-600 mb-1">Date To</label>
-                <input
-                  value={dateto}
-                  onChange={(e) => setDateto(e.target.value)}
-                  className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
-                  type="datetime-local"
-                />
-              </div>
-              <div className="flex flex-row space-x-10 items-center">
-                <label className="w-32 font-semibold text-gray-600 mb-1">Payment Type</label>
-                <div className=" flex w-auto items-center">
-                  <select onChange={(e) => setPaymenttype(e.target.value)} value={paymenttype} className='appearance-none border w-80 h-auto border-gray-300 rounded px-3 py-2 pr-8 focus:outline-none text-xs bg-gray-50'>
-                    <option value="all">ALL</option>
-                    <option value="qr transfer">QR TRANSFER</option>
-                    <option value="cash">CASH</option>                  
-                    <option value="card">CARD</option>
-                  </select>
-                  <ChevronDown
-                      size={18}
-                      className="pointer-events-none -ml-7 bg-transparent"
-                  />
-                </div>
-              </div>
-              <div className="flex flex-row space-x-10 items-center">
-                <label className="w-32 font-semibold text-gray-600 mb-1">Status</label>
-                <div className=" flex w-auto items-center">
-                  <select onChange={(e) => setStatus(e.target.value)} value={status} className='appearance-none border w-80 h-auto border-gray-300 rounded px-3 py-2 pr-8 focus:outline-none text-xs bg-gray-50'>
-                    <option value="all">ALL</option>
-                    <option value="open">OPEN</option>
-                    <option value="closed">CLOSED</option>                  
-                    <option value="pending">PENDING</option>
-                  </select>
-                  <ChevronDown
-                      size={18}
-                      className="pointer-events-none -ml-7 bg-transparent"
-                  />
-                </div>
-              </div>
-              <div className="flex flex-row space-x-10 items-center">
-                <label className="w-32 font-semibold text-gray-600 mb-1">Created By</label>
-                <div className=" flex w-auto items-center">
-                  <select onChange={(e) => setCreatedby(e.target.value)} value={createdby} className='appearance-none border w-80 h-auto border-gray-300 rounded px-3 py-2 pr-8 focus:outline-none text-xs bg-gray-50 uppercase'>
-                    {employees.map((item) => (
-                      <option values={item.username} key={item.username}>
-                        {item.username}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                      size={18}
-                      className="pointer-events-none -ml-7 bg-transparent"
-                  />
-                </div>
-              </div>
-
+        <form onSubmit={handleSearch}>
+          <div className="py-5 px-10 grid grid-cols-2 gap-x-10 gap-y-2 text-[13.5px]">
+            {/* Customer Name */}
+            <div className="flex flex-row space-x-10 items-center">
+              <label className="w-32 font-semibold text-gray-600 mb-1">Customer Name</label>
+              <input
+                className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none uppercase bg-gray-50"
+                type="text"
+                value={customername}
+                onChange={(e) => setCustomername(e.target.value)}
+              />
             </div>
 
-
-            <div className="flex space-x-2 justify-end pr-10 pb-6">
-              <button
-                type="submit"
-                className="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm"
-              >
-                Search
-              </button>
-              <button
-                type="button"
-                className="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 transition duration-200 text-sm"
-              >
-                Reset
-              </button>
+            {/* Date From */}
+            <div className="flex flex-row space-x-10 items-center">
+              <label className="w-32 font-semibold text-gray-600 mb-1">Date From</label>
+              <input
+                value={datefrom}
+                onChange={(e) => setDatefrom(e.target.value)}
+                className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
+                type="datetime-local"
+              />
             </div>
-          </form>
+
+            {/* Type */}
+            <div className="flex flex-row space-x-10 items-center">
+              <label className="w-32 font-semibold text-gray-600 mb-1">Type</label>
+              <div className="flex w-auto items-center">
+                <select
+                  value={type}
+                  onChange={(e) => setType(e.target.value)}
+                  className="appearance-none border w-80 h-auto border-gray-300 rounded px-3 py-2 pr-8 focus:outline-none text-xs bg-gray-50"
+                >
+                  <option value="all">ALL</option>
+                  <option value="transactions">Transactions</option>
+                  <option value="goldpurchase">Gold Purchase</option>
+                </select>
+                <ChevronDown size={18} className="pointer-events-none -ml-7 bg-transparent" />
+              </div>
+            </div>
+
+            {/* Date To */}
+            <div className="flex flex-row space-x-10 items-center">
+              <label className="w-32 font-semibold text-gray-600 mb-1">Date To</label>
+              <input
+                value={dateto}
+                onChange={(e) => setDateto(e.target.value)}
+                className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
+                type="datetime-local"
+              />
+            </div>
+
+            {/* Payment Type */}
+            <div className="flex flex-row space-x-10 items-center">
+              <label className="w-32 font-semibold text-gray-600 mb-1">Payment Type</label>
+              <div className="flex w-auto items-center">
+                <select
+                  value={paymenttype}
+                  onChange={(e) => setPaymenttype(e.target.value)}
+                  className="appearance-none border w-80 h-auto border-gray-300 rounded px-3 py-2 pr-8 focus:outline-none text-xs bg-gray-50"
+                >
+                  <option value="">[PLEASE SELECT]</option>
+                  <option value="all">ALL</option>
+                  <option value="qr transfer">QR TRANSFER</option>
+                  <option value="cash">CASH</option>
+                  <option value="card">CARD</option>
+                </select>
+                <ChevronDown size={18} className="pointer-events-none -ml-7 bg-transparent" />
+              </div>
+            </div>
+
+            {/* Status */}
+            <div className="flex flex-row space-x-10 items-center">
+              <label className="w-32 font-semibold text-gray-600 mb-1">Status</label>
+              <div className="flex w-auto items-center">
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                  className="appearance-none border w-80 h-auto border-gray-300 rounded px-3 py-2 pr-8 focus:outline-none text-xs bg-gray-50"
+                >
+                  <option value="">[PLEASE SELECT]</option>
+                  <option value="all">ALL</option>
+                  <option value="open">OPEN</option>
+                  <option value="closed">CLOSED</option>
+                  <option value="pending">PENDING</option>
+                </select>
+                <ChevronDown size={18} className="pointer-events-none -ml-7 bg-transparent" />
+              </div>
+            </div>
+
+            {/* Created By */}
+            <div className="flex flex-row space-x-10 items-center">
+              <label className="w-32 font-semibold text-gray-600 mb-1">Created By</label>
+              <div className="flex w-auto items-center">
+                <select
+                  value={createdby}
+                  onChange={(e) => setCreatedby(e.target.value)}
+                  className="appearance-none border w-80 h-auto border-gray-300 rounded px-3 py-2 pr-8 focus:outline-none text-xs bg-gray-50 uppercase"
+                >
+                  <option value="">[PLEASE SELECT]</option>
+                  {employees.map((item) => (
+                    <option key={item.username} value={item.username}>
+                      {item.username}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={18} className="pointer-events-none -ml-7 bg-transparent" />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex space-x-2 justify-end pr-10 pb-6">
+            <button
+              type="submit"
+              className="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm"
+            >
+              Search
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 transition duration-200 text-sm"
+            >
+              Reset
+            </button>
+          </div>
+        </form>
       </section>
-    </div>
-  )
-}
+      {loading ? (
+        <div className="text-gray-500">Checking related records...</div>
+      ) : (
+        <>
+          {hasSearched && (
+            <section className="shadow rounded bg-white p-6">
+              <div className='flex justify-between items-center mb-4'>
+                <h2 className="text-lg font-semibold text-gray-700">Payment Collection List</h2>
+                <button onClick={handlePrint} className='bg-gray-700 text-white px-5 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm'>
+                  Print
+                </button>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="min-w-full table-fixed border">
+                  <thead>
+                    <tr className="bg-yellow-600 text-white text-sm">
+                      <th className="p-1 border w-[10px] text-center font-semibold">No</th>
+                      <th className="p-2 border w-[80px] text-center font-semibold">ID</th>
+                      <th className="p-2 border w-[130px] text-center font-semibold">Customer Name</th>
+                      <th className="p-2 border w-[130px] text-center font-semibold">Item</th>
+                      <th className="p-2 border w-[100px] text-center font-semibold">Date Created</th>
+                      <th className="p-2 border w-[100px] text-center font-semibold">Time Pay</th>
+                      <th className="p-2 border w-[80px] text-center font-semibold">Amount</th>
+                      <th className="p-2 border w-[100px] text-center font-semibold">Payment Type</th>
+                      <th className="p-2 border w-[80px] text-center font-semibold">Created By</th>
+                      <th className="p-2 border w-[80px] text-center font-semibold">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="text-gray-600">
+                    {currentData.length > 0 ? (
+                      currentData.map((item, index) => (
+                        <tr
+                          key={item.refno || index}
+                          className={`uppercase text-sm hover:bg-gray-200 duration-200 ${index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'}`}
+                        >
+                          <td className="px-1 py-2 border text-center align-top">{index + 1}</td>
+                          <td className="px-1 py-2 border text-center align-top">{item.refno || item.purchaseno || '-'}</td>
+                          <td className="px-1 py-2 border text-center align-top">{item.customername}</td>
+                          <td className="px-1 py-2 border text-center align-top">{item.inventory?.name || 'N/A'}</td>
+                          <td className="px-3 py-2 border text-center align-top">
+                            {item.date
+                            ? new Date(item.date)
+                                .toLocaleString('en-MY', {
+                                  day: '2-digit',
+                                  month: '2-digit',
+                                  year: '2-digit',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  second: '2-digit',
+                                  hour12: true
+                                })
+                                .replace(',', '')
+                            : '-'}
+                          </td>
+                          <td className="px-1 py-2 border text-center align-top">{formatTimeTo12Hour(item.paymenttime)}</td>
+                          <td className="px-1 py-2 border text-center align-top">{item.total || '0.00'}</td>
+                          <td className="px-1 py-2 border text-center align-top">{item.paymenttype || '-'}</td>
+                          <td className="px-1 py-2 border text-center align-top">{item.employeecreated || '-'}</td>
+                          <td className="px-1 py-2 border text-center align-top">{item.status || '-'}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="8" className="p-4 text-center text-gray-500">
+                          No data found
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
 
-export default Finance
+              <div className="mt-2 flex justify-between items-center space-x-1 text-[13px] font-normal text-gray-600">
+                <h1>
+                  Showing {startEntry} to {endEntry} of {data.length} entries
+                </h1>
+                <div className="space-x-1">
+                  {currentPage > 1 && (
+                    <button
+                      onClick={handlePreviousPage}
+                      className="bg-gray-700 text-white px-3 py-1 rounded hover:bg-gray-800 transition duration-200 text-sm"
+                    >
+                      Back
+                    </button>
+                  )}
+                  {currentPage < totalPages && (
+                    <button
+                      onClick={handleNextPage}
+                      className="bg-gray-700 text-white px-3 py-1 rounded hover:bg-gray-800 transition duration-200 text-sm"
+                    >
+                      Next
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+};
+
+export default Finance;

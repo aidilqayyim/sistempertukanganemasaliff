@@ -29,6 +29,7 @@ import BookingInvoice1 from "./components/booking/PrintBooking-1";
 import BookingInvoice2 from "./components/booking/PrintBooking-2";
 import BookingInvoice3 from "./components/booking/PrintBooking-3";
 import Finance from "./components/print/Finance";
+import PrintFinance from "./components/print/PrintFinance";
 
 function App() {
   return (
@@ -41,6 +42,7 @@ function App() {
           <Route path="/transaction/printTransaction" element={<PrintTransaction />}/>
           <Route path="/purchase/printPurchase" element={<PrintPurchase />}/>
           <Route path="/inventory/itemPopup" element={<ItemPopup />}/>
+          <Route path="/finance/print" element={<PrintFinance />}/>
           <Route element={<Layout />}>
             <Route path="/dashboard"element={<Homepage />}/>
             <Route path="/booking/bookingListing" element={<BookingListing />}/>
