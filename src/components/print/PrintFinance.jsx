@@ -104,7 +104,7 @@ const PrintFinance = () => {
 
   const grandTotal = data.reduce((sum, item) => sum + parseFloat(item.total || 0), 0).toFixed(2);
 
-    useEffect(() => {
+  useEffect(() => {
     if (data.length === 0) return; // wait for data
 
     const printTimeout = setTimeout(() => {

@@ -317,18 +317,10 @@ const handlePrintCustomerReceipt = () => {
     window.alert('Booking data not loaded yet. Please wait and try again.');
     return;
   }
-
-  // Build the complete URL for the customer receipt
-  const printUrl = `/booking/bookingDetails/printBooking1?bookingNo=${bookno}`;
   
   // Open the print page in a new window without blocking the main window
-  const printWindow = window.open(printUrl, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes,noopener=yes,noreferrer=yes');
+  window.open(`/booking/bookingDetails/printBooking1?bookingNo=${bookno}`, '_blank');
   
-  // Don't focus on the new window to keep the main window active
-  if (!printWindow) {
-    // Fallback if popup is blocked
-    window.alert('Please allow popups for this site to open the receipt in a new window.');
-  }
 };
 
 const handlePrintStoreReceipt = () => {
@@ -336,37 +328,20 @@ const handlePrintStoreReceipt = () => {
     window.alert('Booking data not loaded yet. Please wait and try again.');
     return;
   }
-
-  // Build the complete URL for the store receipt
-  const printUrl = `/booking/bookingDetails/printBooking2?bookingNo=${bookno}`;
   
   // Open the print page in a new window without blocking the main window
-  const printWindow = window.open(printUrl, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes,noopener=yes,noreferrer=yes');
-  
-  // Don't focus on the new window to keep the main window active
-  if (!printWindow) {
-    // Fallback if popup is blocked
-    window.alert('Please allow popups for this site to open the receipt in a new window.');
-  }
-};
+  window.open(`/booking/bookingDetails/printBooking2?bookingNo=${bookno}`, '_blank');
+  };
 
 const handlePrintCompletionReceipt = () => {
   if (!data || !data.bookno) {
     window.alert('Booking data not loaded yet. Please wait and try again.');
     return;
   }
-
-  // Build the complete URL for the completion receipt
-  const printUrl = `/booking/bookingDetails/printBooking3?bookingNo=${bookno}`;
   
   // Open the print page in a new window without blocking the main window
-  const printWindow = window.open(printUrl, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes,noopener=yes,noreferrer=yes');
+  window.open(`/booking/bookingDetails/printBooking3?bookingNo=${bookno}`, '_blank');
   
-  // Don't focus on the new window to keep the main window active
-  if (!printWindow) {
-    // Fallback if popup is blocked
-    window.alert('Please allow popups for this site to open the receipt in a new window.');
-  }
 };
 
   if (error) window.alert(`Error: ${error}`);

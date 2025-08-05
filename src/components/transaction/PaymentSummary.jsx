@@ -392,18 +392,10 @@ const PaymentSummary = () => {
       paymentType: paymentType ? paymentType.charAt(0).toUpperCase() + paymentType.slice(1) : 'Cash',
       dailyGoldRate: parseFloat(currentGoldPrice).toFixed(2) || '0.00'
     });
-
-    // Build the complete URL for the print page
-    const printUrl = `/transaction/printTransaction?RefNo=${data.refno}`;
     
     // Open the print page in a new window
-    const printWindow = window.open(printUrl, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes,noopener=yes,noreferrer=yes');
+    window.open(`/transaction/printTransaction?RefNo=${data.refno}`, '_blank');
     
-    // dont focus on the new window
-    if (!printWindow) {
-      // Fallback if popup is blocked
-      window.alert('Please allow popups for this site to open the receipt in a new window.');
-    }
   };
 
   if (error) window.alert(`Error: ${error}`);

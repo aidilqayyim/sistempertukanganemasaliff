@@ -84,12 +84,20 @@ const BookingInvoice2 = () => {
   // Auto-trigger print dialog when component mounts and data is loaded
   useEffect(() => {
     if (bookingData && !loading) {
-      // Small timeout to ensure the component is fully rendered
       const timer = setTimeout(() => {
         handlePrint();
       }, 500);
-      
-      return () => clearTimeout(timer);
+
+      const handleAfterPrint = () => {
+        window.close();
+      };
+
+      window.addEventListener('afterprint', handleAfterPrint);
+
+      return () => {
+        clearTimeout(timer);
+        window.removeEventListener('afterprint', handleAfterPrint);
+      };
     }
   }, [bookingData, loading]);
 

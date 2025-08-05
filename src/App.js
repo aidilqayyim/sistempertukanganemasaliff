@@ -43,13 +43,13 @@ function App() {
           <Route path="/purchase/printPurchase" element={<PrintPurchase />}/>
           <Route path="/inventory/itemPopup" element={<ItemPopup />}/>
           <Route path="/finance/print" element={<PrintFinance />}/>
+          <Route path="/booking/bookingDetails/printBooking1" element={<BookingInvoice1 />}/>
+          <Route path="/booking/bookingDetails/printBooking2" element={<BookingInvoice2 />}/>
+          <Route path="/booking/bookingDetails/printBooking3" element={<BookingInvoice3 />}/>
           <Route element={<Layout />}>
             <Route path="/dashboard"element={<Homepage />}/>
             <Route path="/booking/bookingListing" element={<BookingListing />}/>
             <Route path="/booking/bookingDetails" element={<BookingDetails />} />
-            <Route path="/booking/bookingDetails/printBooking1" element={<BookingInvoice1 />}/>
-            <Route path="/booking/bookingDetails/printBooking2" element={<BookingInvoice2 />}/>
-            <Route path="/booking/bookingDetails/printBooking3" element={<BookingInvoice3 />}/>
             <Route path="/booking/bookingHistory" element={<BookingHistory />} />
             <Route path="/booking/addBooking" element={<AddBooking />}/>
             <Route path="/transaction/transactionListing" element={<TransactionListing />}/>

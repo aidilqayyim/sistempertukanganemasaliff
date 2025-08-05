@@ -8,12 +8,12 @@ const PrintPurchase = () => {
   const [goldPrice, setGoldPrice] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  
+
   const invoiceRef = useRef(null);
   const search = new URLSearchParams(useLocation().search);
   const purchaseNo = search.get("purchaseNo");
 
-  // Fetch purchase data from database
+  // Fetch data
   useEffect(() => {
     if (!purchaseNo) {
       setError('No purchase number provided');
@@ -23,7 +23,6 @@ const PrintPurchase = () => {
 
     const fetchPurchaseData = async () => {
       try {
-        // Fetch purchase data with inventory details
         const { data, error } = await supabase
           .from('purchase')
           .select('*, inventory(*)')
@@ -31,11 +30,8 @@ const PrintPurchase = () => {
           .limit(1)
           .single();
 
-        if (error) {
-          setError(error.message);
-        } else {
-          setPurchaseData(data);
-        }
+        if (error) setError(error.message);
+        else setPurchaseData(data);
       } catch (err) {
         setError('Error fetching purchase data');
       }
@@ -50,77 +46,75 @@ const PrintPurchase = () => {
           .limit(1)
           .single();
 
-        if (error) {
-          setError(error.message);
-        } else {
-          setGoldPrice(data.price);
-        }
+        if (error) setError(error.message);
+        else setGoldPrice(data.price);
       } catch (err) {
         setError('Error fetching gold price');
       }
     };
 
-    Promise.all([fetchPurchaseData(), fetchGoldPrice()])
-      .finally(() => setLoading(false));
+    Promise.all([fetchPurchaseData(), fetchGoldPrice()]).finally(() => setLoading(false));
   }, [purchaseNo]);
-  
-  // Function to handle print
+
+  // Print handler (same as in PrintTransaction)
   const handlePrint = () => {
     const printContents = invoiceRef.current.innerHTML;
     const originalContents = document.body.innerHTML;
-    
+
     const printStyles = `
-    @page {
+      @page {
         size: A5 landscape;
         margin: 0;
-    }
-    html, body {
+      }
+      html, body {
         margin: 0;
         padding: 5px 10px;
         height: 100%;
-    }
-    .print-container {
+      }
+      .print-container {
         width: 100%;
         height: 100%;
         display: flex;
         flex-direction: column;
-    }
+      }
     `;
-    
+
     document.body.innerHTML = `
       <style>${printStyles}</style>
       <div class="print-container">${printContents}</div>
     `;
-    
+
     window.print();
-    
-    // Restore original content after printing
     document.body.innerHTML = originalContents;
-    
-    // Reattach event handlers by forcing a re-render
     window.location.reload();
   };
 
-  // Auto-trigger print dialog when component mounts and data is loaded
+  // Trigger print after data is ready
   useEffect(() => {
     if (purchaseData && goldPrice && !loading) {
-      // Small timeout to ensure the component is fully rendered
-      const timer = setTimeout(() => {
+      const printTimeout = setTimeout(() => {
         handlePrint();
       }, 500);
-      
-      return () => clearTimeout(timer);
+
+      const handleAfterPrint = () => {
+        window.close();
+      };
+
+      window.addEventListener('afterprint', handleAfterPrint);
+
+      return () => {
+        clearTimeout(printTimeout);
+        window.removeEventListener('afterprint', handleAfterPrint);
+      };
     }
   }, [purchaseData, goldPrice, loading]);
 
-  // Format date function
   const formatDate = (dateString) => {
     if (!dateString) return '';
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-GB'); // DD/MM/YYYY format
+    return date.toLocaleDateString('en-GB');
   };
 
-  // Calculate gold price based on weight and current gold price
   const calculateGoldPrice = () => {
     if (!purchaseData?.inventory?.weight || !goldPrice) return '0.00';
     const weight = parseFloat(purchaseData.inventory.weight) || 0;
@@ -128,24 +122,18 @@ const PrintPurchase = () => {
     return (weight * price).toFixed(2);
   };
 
-  // Calculate total amount
   const calculateTotal = () => {
     if (!purchaseData?.inventory) return '0.00';
-    
     const goldAmount = parseFloat(calculateGoldPrice()) || 0;
     const workmanship = parseFloat(purchaseData.workmanship) || 0;
     const makingCharges = parseFloat(purchaseData.inventory.makingcharges) || 0;
-    
     return (goldAmount + workmanship + makingCharges).toFixed(2);
   };
 
-  // Show loading or error states
   if (loading) {
     return (
       <div className="bg-white w-full h-full flex justify-center items-center p-4">
-        <div className="text-center">
-          <p className="text-lg">Loading purchase data...</p>
-        </div>
+        <p className="text-lg">Loading purchase data...</p>
       </div>
     );
   }
@@ -153,18 +141,15 @@ const PrintPurchase = () => {
   if (error || !purchaseData) {
     return (
       <div className="bg-white w-full h-full flex justify-center items-center p-4">
-        <div className="text-center">
-          <p className="text-lg text-red-600">Error: {error || 'Purchase not found'}</p>
-        </div>
+        <p className="text-lg text-red-600">Error: {error || 'Purchase not found'}</p>
       </div>
     );
   }
 
   return (
     <div className="bg-white w-full h-full flex justify-center items-center p-2">
-      {/* A5 Landscape Container */}
       <div ref={invoiceRef} className="w-[210mm] min-h-[148mm] bg-white shadow-md rounded-md overflow-hidden flex flex-col">
-        {/* Invoice Header */}
+        {/* Header */}
         <div className="flex justify-between items-center p-2 border-b border-gray-200">
           <div className="flex items-center">
             <img src={logoImage} alt="Pertukangan Emas Aliff" className="h-12 mr-3" />
@@ -181,16 +166,16 @@ const PrintPurchase = () => {
           </div>
         </div>
 
-        {/* Invoice Body */}
+        {/* Body */}
         <div className="pb-2 pl-2 pr-2 flex-grow flex flex-col">
-          {/* Customer and Information Row */}
+          {/* Customer Info */}
           <div className="flex justify-between mb-0">
             <div className="w-1/2 pr-1">
               <div className="bg-gray-50 p-2 rounded-md">
                 <div className="flex mb-1">
                   <span className="text-xs font-medium text-gray-500 w-20">Customer:</span>
                   <span className="text-xs font-semibold">{purchaseData.customername.toUpperCase()}</span>
-                </div>                
+                </div>
                 <div className="flex mb-1">
                   <span className="text-xs font-medium text-gray-500 w-20">IC No:</span>
                   <span className="text-xs">{purchaseData.icno}</span>
@@ -209,47 +194,47 @@ const PrintPurchase = () => {
                 </div>
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Payment:</span>
-                  <span className="text-xs">{purchaseData.paymenttype.toUpperCase() || 'N/A'}</span>
+                  <span className="text-xs">{purchaseData.paymenttype?.toUpperCase() || 'N/A'}</span>
                 </div>
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Gold Rate:</span>
-                  <span className="text-xs">RM {goldPrice.toUpperCase()}/gram</span>
+                  <span className="text-xs">RM {goldPrice}/gram</span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Item Details */}
+          {/* Table */}
           <div className="mb-1">
             <div className="overflow-x-auto">
-                <table className="min-w-full bg-white border border-gray-200 table-fixed">
+              <table className="min-w-full bg-white border border-gray-200 table-fixed">
                 <thead>
-                    <tr className="bg-gray-100">
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Item Code</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left whitespace-normal break-words w-32">Description</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Weight (g)</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">RM/gram</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Gold Price</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Workmanship</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Total (RM)</th>
-                    </tr>
+                  <tr className="bg-gray-100">
+                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Item Code</th>
+                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left w-32">Description</th>
+                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Weight (g)</th>
+                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">RM/gram</th>
+                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Gold Price</th>
+                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Workmanship</th>
+                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Total (RM)</th>
+                  </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{purchaseData.inventory.itemid}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words w-32">{purchaseData.inventory.name}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{parseFloat(purchaseData.inventory.weight).toFixed(2)}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{goldPrice}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{calculateGoldPrice()}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{parseFloat(purchaseData.workmanship || 0).toFixed(2)}</td>
-                    <td className="py-1 px-2 text-xs font-bold border-t border-gray-200 whitespace-normal break-words">{calculateTotal()}</td>
-                    </tr>
+                  <tr>
+                    <td className="py-1 px-2 text-xs border-t border-gray-200">{purchaseData.inventory.itemid}</td>
+                    <td className="py-1 px-2 text-xs border-t border-gray-200">{purchaseData.inventory.name}</td>
+                    <td className="py-1 px-2 text-xs border-t border-gray-200">{parseFloat(purchaseData.inventory.weight).toFixed(2)}</td>
+                    <td className="py-1 px-2 text-xs border-t border-gray-200">{goldPrice}</td>
+                    <td className="py-1 px-2 text-xs border-t border-gray-200">{calculateGoldPrice()}</td>
+                    <td className="py-1 px-2 text-xs border-t border-gray-200">{parseFloat(purchaseData.workmanship || 0).toFixed(2)}</td>
+                    <td className="py-1 px-2 text-xs font-bold border-t border-gray-200">{calculateTotal()}</td>
+                  </tr>
                 </tbody>
-                </table>
+              </table>
             </div>
-           </div>
+          </div>
 
-          {/* Payment Summary */}
+          {/* Summary and Payment */}
           <div className="flex justify-end mb-0">
             <div className="w-1/3">
               <div className="bg-gray-50 p-2 rounded-md">
@@ -269,7 +254,6 @@ const PrintPurchase = () => {
             </div>
           </div>
 
-          {/* Payment Details */}
           <div className="flex justify-end">
             <div className="w-1/3">
               <div className="bg-blue-50 pb-2 pr-2 pl-2 rounded-md">
@@ -300,21 +284,16 @@ const PrintPurchase = () => {
             </div>
           </div>
 
-          {/* Footer with Terms */}
+          {/* Terms */}
           <div className="border-t border-gray-200 pt-2 mt-auto mb-1 text-[10.5px]">
-            <div className="mb-1">
-              <p className="font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
-              <p className="font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>
-            </div>
-            
-            <div>
-              <p className="font-semibold">TERMS AND CONDITION</p>
-              <ol className="list-decimal pl-5 pt-0 mb-0">
-                <li>SETIAP TEMPAHAN MESTILAH DITINGGALKAN CENGKERAM SEKURANG - KURANGNYA 30% DARIPADA JUMLAH HARGA.</li>
-                <li>HARGA AKAN MENGIKUT PASARAN SEMASA KECUALI CENGKEREMNYA MELEBIHI 75% DARIPADA HARGA.</li>
-                <li>SURAT INI HANYA SAH SEHINGGA 3 BULAN DARIPADA TARIKH BARANG TEMPAHAN YANG SIAP. SELEPAS ITU AKAN DIKIRA HILANG WANG CENGKERAM</li>
-              </ol>
-            </div>
+            <p className="font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
+            <p className="font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>
+            <p className="font-semibold mt-1">TERMS AND CONDITION</p>
+            <ol className="list-decimal pl-5 pt-0 mb-0">
+              <li>SETIAP TEMPAHAN MESTILAH DITINGGALKAN CENGKERAM SEKURANG - KURANGNYA 30% DARIPADA JUMLAH HARGA.</li>
+              <li>HARGA AKAN MENGIKUT PASARAN SEMASA KECUALI CENGKEREMNYA MELEBIHI 75% DARIPADA HARGA.</li>
+              <li>SURAT INI HANYA SAH SEHINGGA 3 BULAN DARIPADA TARIKH BARANG TEMPAHAN YANG SIAP.</li>
+            </ol>
           </div>
         </div>
       </div>
@@ -322,4 +301,4 @@ const PrintPurchase = () => {
   );
 };
 
-export default PrintPurchase
+export default PrintPurchase;

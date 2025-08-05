@@ -111,12 +111,20 @@ const PrintTransaction = () => {
   // Auto-trigger print dialog when component mounts and data is loaded
   useEffect(() => {
     if (transactionData && goldPrice && !loading) {
-      // Small timeout to ensure the component is fully rendered
-      const timer = setTimeout(() => {
+      const printTimeout = setTimeout(() => {
         handlePrint();
       }, 500);
-      
-      return () => clearTimeout(timer);
+
+      const afterPrint = () => {
+        window.close();
+      };
+
+      window.addEventListener('afterprint', afterPrint);
+
+      return () => {
+        clearTimeout(printTimeout);
+        window.removeEventListener('afterprint', afterPrint);
+      };
     }
   }, [transactionData, goldPrice, loading]);
 

@@ -355,7 +355,7 @@ const PaymentSummary = () => {
   // Handle Print Receipt button click - MODIFIED TO OPEN IN NEW WINDOW
   const handlePrintReceipt = () => {
     if (!data || !data.purchaseno) {
-      window.alert('Purchase data not loaded yet. Please wait and try again.');
+        window.alert('Purchase data not loaded yet. Please wait and try again.');
       return;
     }
 
@@ -393,18 +393,10 @@ const PaymentSummary = () => {
       dailyGoldRate: parseFloat(currentGoldPrice).toFixed(2) || '0.00'
     });
 
-    // Build the complete URL for the print page
-    const printUrl = `/purchase/printPurchase?purchaseNo=${data.purchaseno}`;
     
-    // Open the print page in a new window without blocking the main window
-    const printWindow = window.open(printUrl, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes,noopener=yes,noreferrer=yes');
-    
-    // Don't focus on the new window to keep the main window active
-    if (!printWindow) {
-      // Fallback if popup is blocked
-      window.alert('Please allow popups for this site to open the receipt in a new window.');
-    }
-  };
+      // Open the print page in a new window without blocking the main window
+      window.open(`/purchase/printPurchase?purchaseNo=${data.purchaseno}`, '_blank');
+    };
 
   if (error) window.alert(`Error: ${error}`);
   if (!data) return <div className='text-gray-600 text-sm p-6'>Loading purchase details</div>;
