@@ -126,7 +126,7 @@ const PrintFinance = () => {
     }, [data]);
 
   return (
-    <div className="print-container font-sans p-6">
+    <div className="print-finance print-container font-sans p-6">
       {/* Header */}
       <div className="text-center mt-4 mb-8">
         <h1 className="text-2xl font-bold">PERTUKANGAN EMAS ALIFF</h1>

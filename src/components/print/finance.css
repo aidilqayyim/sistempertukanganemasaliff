@@ -1,67 +1,67 @@
 @media print {
-  .print-container {
+  .print-finance.print-container {
     width: 210mm;
     min-height: 297mm;
     margin: 0 auto;
     page-break-after: auto;
   }
 
-  table {
+  .print-finance table {
     page-break-inside: auto;
     break-inside: auto;
   }
 
-  tr {
+  .print-finance tr {
     page-break-inside: avoid;
     break-inside: avoid;
   }
 
-  td, th {
+  .print-finance td,
+  .print-finance th {
     page-break-inside: avoid;
     break-inside: avoid;
   }
 
-  thead {
+  .print-finance thead {
     display: table-header-group;
   }
 
-  /* Add top space when table header appears on a new page */
-  thead::before {
+  .print-finance thead::before {
     content: '';
     display: block;
     height: 20px;
   }
 
-  tfoot {
+  .print-finance tfoot {
     display: table-footer-group;
   }
 
-  .table-wrapper {
+  .print-finance .table-wrapper {
     page-break-inside: auto;
     break-inside: auto;
   }
 
-  .break-inside-avoid {
+  .print-finance .break-inside-avoid {
     break-inside: avoid;
   }
 
-  .header-area {
+  .print-finance .header-area {
     page-break-after: avoid;
     break-after: avoid;
   }
 
-  .text-center {
+  .print-finance .text-center {
     page-break-after: avoid;
     break-after: avoid;
   }
 
-  .flex.justify-between {
+  .print-finance .flex.justify-between {
     page-break-after: avoid;
     break-after: avoid;
     margin-bottom: 10px;
   }
 
-  .text-right.text-sm.mt-4 {
+  .print-finance .text-right.text-sm.mt-4 {
     page-break-before: avoid;
     break-before: avoid;
   }
@@ -75,15 +75,15 @@
     page-break-before: auto;
   }
 
-  .mt-8 {
+  .print-finance .mt-8 {
     margin-top: 1rem !important;
   }
 
-  .mb-8 {
+  .print-finance .mb-8 {
     margin-bottom: 1rem !important;
   }
 
-  .mt-10 {
+  .print-finance .mt-10 {
     margin-top: 1.5rem !important;
   }
 }
