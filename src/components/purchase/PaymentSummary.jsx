@@ -352,12 +352,12 @@ const PaymentSummary = () => {
     }
   };
 
-  // Handle Print Receipt button click - UPDATED VERSION
+  // Handle Print Receipt button click - MODIFIED TO OPEN IN NEW WINDOW
   const handlePrintReceipt = () => {
-  if (!data || !data.purchaseno) {
-    window.alert('Purchase data not loaded yet. Please wait and try again.');
-    return;
-  }
+    if (!data || !data.purchaseno) {
+      window.alert('Purchase data not loaded yet. Please wait and try again.');
+      return;
+    }
 
     // Format date for display
     const formattedDate = data.date 
@@ -393,8 +393,17 @@ const PaymentSummary = () => {
       dailyGoldRate: parseFloat(currentGoldPrice).toFixed(2) || '0.00'
     });
 
-    // Navigate to print purchase page with all data as URL parameters
-    navigate(`/purchase/printPurchase?purchaseNo=${data.purchaseno}`);
+    // Build the complete URL for the print page
+    const printUrl = `/purchase/printPurchase?purchaseNo=${data.purchaseno}`;
+    
+    // Open the print page in a new window without blocking the main window
+    const printWindow = window.open(printUrl, '_blank', 'width=800,height=600,scrollbars=yes,resizable=yes,noopener=yes,noreferrer=yes');
+    
+    // Don't focus on the new window to keep the main window active
+    if (!printWindow) {
+      // Fallback if popup is blocked
+      window.alert('Please allow popups for this site to open the receipt in a new window.');
+    }
   };
 
   if (error) window.alert(`Error: ${error}`);
