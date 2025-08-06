@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { Search } from 'lucide-react';
 import PaymentSummary from './PaymentSummary';
@@ -11,9 +11,11 @@ const TransactionDetails = () => {
   const [editData, setEditData] = useState('');
   const [itemSearch, setItemSearch] = useState('');
   const [isEditMode, setIsEditMode] = useState(false);
-  
+
   const search = new URLSearchParams(useLocation().search);
   const refno = search.get("RefNo");
+
+  const navigate = useNavigate();
 
   // Fetch transaction data
   useEffect(() => {
@@ -33,8 +35,8 @@ const TransactionDetails = () => {
         setError(error.message);
       } else {
         setData(data);
-        setEditData(JSON.parse(JSON.stringify(data))); // Create a deep copy for editing
-        setItemSearch(data.inventory.itemid); // Initialize item search with current itemid
+        setEditData(JSON.parse(JSON.stringify(data)));
+        setItemSearch(data.inventory.itemid);
       }
       setLoading(false);
     };
@@ -59,13 +61,13 @@ const TransactionDetails = () => {
 
   const handleEditToggle = () => {
     if (isEditMode) {
-      // If we're exiting edit mode without saving, reset the form
       setEditData(JSON.parse(JSON.stringify(data)));
       setItemSearch(data.inventory.itemid);
     }
     setIsEditMode(!isEditMode);
   };
 
+  // Updated Save function with item change logic
   const handleSave = async () => {
     const {
       customername,
@@ -73,42 +75,219 @@ const TransactionDetails = () => {
       inventory,
       refno
     } = editData;
-  
-    // Check required fields
+
     if (!customername || !phoneno || !inventory?.itemid) {
       window.alert("Please fill in all required fields including item selection.");
       return;
     }
-  
+
     setLoading(true);
-  
-    const { error: transactionError } = await supabase
-      .from('transaction')
-      .update({
-        customername,
-        phoneno,
-        itemid: inventory.itemid
-      })
-      .eq('refno', refno);
-  
-    if (transactionError) {
-      setError(transactionError.message);
-    } else {
+
+    try {
+      // Check if the item has changed
+      const previousItemId = data.inventory.itemid;
+      const newItemId = inventory.itemid;
+      const itemHasChanged = previousItemId !== newItemId;
+
+      // Step 1: Handle previous item status if item changed
+      if (itemHasChanged) {
+        // Check if previous item is used elsewhere
+        const isPreviousItemUsed = await checkItemUsage(previousItemId, refno);
+        
+        if (!isPreviousItemUsed) {
+          // Previous item is not used elsewhere, change status to available
+          const { error: updatePreviousItemError } = await supabase
+            .from('inventory')
+            .update({ status: 'available' })
+            .eq('itemid', previousItemId);
+
+          if (updatePreviousItemError) {
+            setError(updatePreviousItemError.message);
+            setLoading(false);
+            return;
+          }
+        }
+
+        // Step 2: Handle new item status
+        const isNewItemUsed = await checkItemUsage(newItemId, refno);
+        
+        if (!isNewItemUsed) {
+          // New item is not used elsewhere, change status to reserved
+          const { error: updateNewItemError } = await supabase
+            .from('inventory')
+            .update({ status: 'reserved' })
+            .eq('itemid', newItemId);
+
+          if (updateNewItemError) {
+            setError(updateNewItemError.message);
+            setLoading(false);
+            return;
+          }
+        }
+      }
+
+      // Step 3: Update the transaction record
+      const { error: transactionError } = await supabase
+        .from('transaction')
+        .update({
+          customername,
+          phoneno,
+          itemid: inventory.itemid
+        })
+        .eq('refno', refno);
+
+      if (transactionError) {
+        setError(transactionError.message);
+        setLoading(false);
+        return;
+      }
+
+      // Step 4: Refresh transaction data
       const { data: updatedData, error: refreshError } = await supabase
         .from('transaction')
         .select('*, inventory(*)')
         .eq('refno', refno)
         .single();
-  
+
       if (refreshError) {
         setError(refreshError.message);
       } else {
         setData(updatedData);
         setEditData(JSON.parse(JSON.stringify(updatedData)));
         setIsEditMode(false);
+        
+        // Show appropriate success message
+        if (itemHasChanged) {
+          window.alert('Transaction updated successfully. Item statuses have been updated accordingly.');
+        } else {
+          window.alert('Transaction updated successfully.');
+        }
       }
+
+    } catch (error) {
+      setError(error.message);
+      window.alert(`Error updating transaction: ${error.message}`);
     }
-  
+
+    setLoading(false);
+    window.location.reload();
+  };
+
+// Helper function to check if itemid is used in other tables (for transaction)
+  const checkItemUsage = async (itemid, currentRefno) => {
+    try {
+      // Check in purchase table (exclude cancelled status)
+      const { data: purchaseData, error: purchaseError } = await supabase
+        .from('purchase')
+        .select('itemid, status')
+        .eq('itemid', itemid)
+        .neq('status', 'cancelled');
+      
+      if (purchaseError) throw purchaseError;
+      
+      // Check in transaction table (excluding current transaction and cancelled status)
+      const { data: transactionData, error: transactionError } = await supabase
+        .from('transaction')
+        .select('itemid, refno, status')
+        .eq('itemid', itemid)
+        .neq('refno', currentRefno)
+        .neq('status', 'cancelled');
+      
+      if (transactionError) throw transactionError;
+      
+      // Check in booking table (exclude cancelled status)
+      const { data: bookingData, error: bookingError } = await supabase
+        .from('booking')
+        .select('itemid, status')
+        .eq('itemid', itemid)
+        .neq('status', 'cancelled');
+      
+      if (bookingError) throw bookingError;
+      
+      // Return true if item is used in any other table/transaction (excluding cancelled)
+      return (
+        (purchaseData && purchaseData.length > 0) ||
+        (transactionData && transactionData.length > 0) ||
+        (bookingData && bookingData.length > 0)
+      );
+    } catch (error) {
+      console.error('Error checking item usage:', error);
+      throw error;
+    }
+  };
+
+  // Updated Cancel Transaction function with item usage check
+  const handleCancelTransaction = async () => {
+    const confirmCancel = window.confirm("Are you sure you want to cancel this transaction?");
+    if (!confirmCancel) return;
+
+    setLoading(true);
+
+    try {
+      const { refno, inventory } = data;
+
+      // Step 1: Update the transaction status to cancelled
+      const { error: cancelError } = await supabase
+        .from('transaction')
+        .update({ status: 'cancelled' })
+        .eq('refno', refno);
+
+      if (cancelError) {
+        setError(cancelError.message);
+        setLoading(false);
+        return;
+      }
+
+      // Step 2: Check if item is used elsewhere
+      const isItemUsed = await checkItemUsage(inventory.itemid, refno);
+      
+      let inventoryStatus = inventory.status; // Keep current status by default
+      
+      if (!isItemUsed) {
+        // Item is not used elsewhere, change status to available
+        inventoryStatus = 'available';
+        
+        const { error: updateInventoryError } = await supabase
+          .from('inventory')
+          .update({ status: inventoryStatus })
+          .eq('itemid', inventory.itemid);
+
+        if (updateInventoryError) {
+          setError(updateInventoryError.message);
+          setLoading(false);
+          return;
+        }
+      }
+
+      // Step 3: Refresh transaction data
+      const { data: updatedData, error: refreshError } = await supabase
+        .from('transaction')
+        .select('*, inventory(*)')
+        .eq('refno', refno)
+        .single();
+
+      if (refreshError) {
+        setError(refreshError.message);
+      } else {
+        setData(updatedData);
+        setEditData(JSON.parse(JSON.stringify(updatedData)));
+        setIsEditMode(false);
+        
+        const statusMessage = isItemUsed 
+          ? 'Transaction has been cancelled. Item status remains unchanged as it is used elsewhere.'
+          : 'Transaction has been cancelled and item is now available.';
+        
+        window.alert(statusMessage);
+
+        navigate('/transaction/transactionListing');
+        return;
+      }
+
+    } catch (error) {
+      setError(error.message);
+      window.alert(`Error cancelling transaction: ${error.message}`);
+    }
+
     setLoading(false);
     window.location.reload();
   };
@@ -116,7 +295,6 @@ const TransactionDetails = () => {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
 
-    // Determine if it's an inventory field
     if (name in editData.inventory) {
       setEditData(prev => ({
         ...prev,
@@ -135,25 +313,22 @@ const TransactionDetails = () => {
     );
   };
 
-  // Listen for selected item from popup
   useEffect(() => {
     const handleMessage = async (event) => {
       if (event.data?.selectedItem && isEditMode) {
         setItemSearch(event.data.selectedItem);
-          
-        // Fetch the inventory data for the selected item
+
         const { data: inventoryData, error } = await supabase
           .from('inventory')
           .select('*')
           .eq('itemid', event.data.selectedItem)
           .single();
-        
+
         if (error) {
           setError(error.message);
           return;
         }
-          
-        // Update the editData with the new inventory information
+
         setEditData(prev => ({
           ...prev,
           itemid: event.data.selectedItem,
@@ -161,7 +336,7 @@ const TransactionDetails = () => {
         }));
       }
     };
-      
+
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
   }, [isEditMode]);
@@ -169,7 +344,7 @@ const TransactionDetails = () => {
   if (error) window.alert(`Error: ${error}`);
   if (loading) return <div className='text-gray-600 text-sm p-6'>Loading...</div>;
   if (!data) return <div className='text-gray-600 text-sm p-6'>Loading transaction details</div>;
-  
+
   const formData = isEditMode ? editData : data;
 
   return (
@@ -182,11 +357,36 @@ const TransactionDetails = () => {
       <div className='bg-yellow-600 text-white py-3 px-4 flex justify-between items-center rounded-t-md'>
         <h1 className='font-semibold'>Transaction Information</h1>
         <div className='space-x-2'>
-          <button onClick={handleEditToggle} className='bg-gray-800 text-white px-4 py-1 rounded text-sm'>{isEditMode ? 'Cancel' : 'Settings'}</button>
-          {isEditMode ? (
-            <button onClick={handleSave} disabled={loading} className='bg-gray-800 text-white px-4 py-1 rounded text-sm'>{loading ? 'Saving...' : 'Save Changes'}</button>
-          ) : ('')}
-          </div>
+          {isEditMode && (
+            <>
+              {formData.status?.toLowerCase() === 'open' && (
+                <button
+                  onClick={handleCancelTransaction}
+                  disabled={loading}
+                  className='bg-red-600 hover:bg-red-700 text-white px-4 py-1 rounded text-sm'
+                >
+                  {loading ? 'Cancelling...' : 'Cancel Transaction'}
+                </button>
+              )}
+            </>
+          )}
+          <button
+            onClick={handleEditToggle}
+            disabled={formData.status?.toLowerCase() !== 'open'}
+            className={`px-4 py-1 rounded text-sm text-white bg-gray-800 ${
+              formData.status?.toLowerCase() !== 'open'
+                ? 'opacity-50 cursor-not-allowed'
+                : ''
+            }`}
+          >
+            {isEditMode ? 'Cancel' : 'Settings'}
+          </button>
+          {isEditMode && (
+            <button onClick={handleSave} disabled={loading} className='bg-gray-800 text-white px-4 py-1 rounded text-sm'>
+              {loading ? 'Saving...' : 'Save Changes'}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className='bg-white px-6 py-4 rounded-b-md shadow-sm mb-4 text-[13.5px]'>

@@ -90,7 +90,7 @@ const ItemDetails = () => {
   };
 
   const renderStatusOptions = (currentStatus) => {
-    const options = ['available', 'sold', 'cancelled'];
+    const options = ['available', 'sold', 'reserved'];
     return options
       .filter(status => status !== currentStatus.toLowerCase())
       .map((status) => (
@@ -126,8 +126,13 @@ useEffect(() => {
     const [purchaseRes, bookingRes, transactionRes] = await Promise.all([
       supabase.from('purchase').select('*').eq('itemid', itemid).order('purchaseno', { ascending: true }),
       supabase.from('booking').select('*').eq('itemid', itemid).order('bookno', { ascending: true }),
-      supabase.from('transaction').select('*').eq('itemid', [itemid]).order('refno', { ascending: true })
+      supabase.from('transaction').select('*').eq('itemid', itemid).order('refno', { ascending: true }),
     ]);
+
+    // ✅ DEBUGGING: Log each result here
+    console.log('Purchase Records:', purchaseRes.data);
+    console.log('Booking Records:', bookingRes.data);
+    console.log('Transaction Records:', transactionRes.data);
 
     if (purchaseRes.error || bookingRes.error || transactionRes.error) {
       setError(purchaseRes.error?.message || bookingRes.error?.message || transactionRes.error?.message);
@@ -186,6 +191,8 @@ const handleDelete = async () => {
 
   setLoading(false);
 };
+
+
 
   return (
     <div className="bg-gray-100 min-h-screen px-4 py-2">
@@ -423,7 +430,7 @@ const handleDelete = async () => {
                       </>
                     )}
 
-                    {relatedRecords.purchase.length > 0 && (
+                    {relatedRecords.transaction.length > 0 && (
                       <>
                         
                         <div className="font-medium text-gray-700 mt-2 mb-2 text-base">Transactions</div>

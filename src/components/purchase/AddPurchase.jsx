@@ -86,7 +86,7 @@ const AddPurchase = () => {
   };
 
   const openPopup = () => {
-    window.open('/inventory/itemPopup', 'ItemPopup', 'width=800,height=600,scrollbars=yes');
+    window.open('/inventory/itemPopup', 'ItemPopup', 'width=1100,height=600,scrollbars=yes');
   };
 
   const fetchStatusOptions = async () => {
@@ -103,38 +103,60 @@ const AddPurchase = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const localDate = form.date; // already in local time (e.g., "2025-06-02T16:00")
+    const localDate = form.date;
 
     const payload = {
       ...form,
       date: localDate,
     };
 
+    // Insert into purchase table
     const { data, error } = await supabase.from('purchase').insert([payload]);
 
     if (error) {
       alert('Insert failed: ' + error.message);
-    } else {
-      alert('Purchase added!');
-      setForm({
-        customername: '',
-        phoneno: '',
-        icno: '', // Reset ICNO field
-        date: getCurrentDateTimeLocal(),
-        employeecreated: userData.username,
-        itemid: '',
-        status: '',
-      });
-      setItemDetails({
-        name: '',
-        type: '',
-        purity: '',
-        weight: '0.00',
-        makingcharges: '0.00',
-        employeecreated: ''
-      });
-      navigate('/purchase/purchaseListing');
+      return;
     }
+
+    // Check current item status
+    const { data: itemData, error: itemError } = await supabase
+      .from('inventory')
+      .select('status')
+      .eq('itemid', form.itemid)
+      .single();
+
+    if (itemError) {
+      alert('Purchase added but failed to fetch item status: ' + itemError.message);
+    } else if (itemData?.status === 'available') {
+      // Update item status to "reserved"
+      const { error: updateError } = await supabase
+        .from('inventory')
+        .update({ status: 'reserved' })
+        .eq('itemid', form.itemid);
+    }
+
+    alert('Purchase added!');
+    // Reset form and item details
+    setForm({
+      customername: '',
+      phoneno: '',
+      icno: '',
+      date: getCurrentDateTimeLocal(),
+      employeecreated: userData.username,
+      itemid: '',
+      status: 'open',
+    });
+
+    setItemDetails({
+      name: '',
+      type: '',
+      purity: '',
+      weight: '0.00',
+      makingcharges: '0.00',
+      employeecreated: ''
+    });
+
+    navigate('/purchase/purchaseListing');
   };
 
   return (

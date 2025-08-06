@@ -82,7 +82,7 @@ const AddTransaction = () => {
     window.open(
       '/inventory/itemPopup',
       'ItemPopup',
-      'width=800,height=600,scrollbars=yes'
+      'width=1100,height=600,scrollbars=yes'
     );
   };
 
@@ -94,7 +94,7 @@ const AddTransaction = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const localDate = form.date; // already in local time (e.g., "2025-06-02T16:00")
+    const localDate = form.date;
 
     const transactionData = {
       ...form,
@@ -105,26 +105,45 @@ const AddTransaction = () => {
 
     if (error) {
       alert('Insert failed: ' + error.message);
-    } else {
-      alert('Transaction added!');
-      setForm({
-        customername: '',
-        phoneno: '',
-        date: getCurrentDateTimeLocal(),
-        employeecreated: userData.username,
-        itemid: '',
-      });
-      setItemDetails({
-        name: '',
-        type: '',
-        purity: '',
-        weight: '0.00',
-        makingcharges: '0.00',
-        employeecreated: ''
-      });
-
-      navigate('/transaction/transactionListing')
+      return;
     }
+
+    // After transaction insert, check item status
+    const { data: itemData, error: itemError } = await supabase
+      .from('inventory')
+      .select('status')
+      .eq('itemid', form.itemid)
+      .single();
+
+    if (itemError) {
+      alert('Transaction added but failed to fetch item status: ' + itemError.message);
+    } else if (itemData?.status === 'available') {
+      const { error: updateError } = await supabase
+        .from('inventory')
+        .update({ status: 'reserved' })
+        .eq('itemid', form.itemid);
+    }
+
+    alert('Transaction added!');
+    setForm({
+      customername: '',
+      phoneno: '',
+      date: getCurrentDateTimeLocal(),
+      employeecreated: userData.username,
+      itemid: '',
+      status: 'open',
+    });
+
+    setItemDetails({
+      name: '',
+      type: '',
+      purity: '',
+      weight: '0.00',
+      makingcharges: '0.00',
+      employeecreated: ''
+    });
+
+    navigate('/transaction/transactionListing');
   };
 
   return (

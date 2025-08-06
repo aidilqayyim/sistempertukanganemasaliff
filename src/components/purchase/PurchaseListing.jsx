@@ -238,6 +238,8 @@ const PurchaseHistory = () => {
                         ? 'bg-green-100 text-green-800'
                         : item.status === 'pending' 
                         ? 'bg-pink-100 text-pink-800'
+                        : item.status === 'cancelled'
+                        ? 'bg-red-100 text-red-600 '
                         : 'bg-yellow-100 text-yellow-800' 
                     }
                   >

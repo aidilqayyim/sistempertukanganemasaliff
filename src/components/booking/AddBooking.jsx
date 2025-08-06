@@ -87,34 +87,68 @@ const AddBooking = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setError('');
+
+    // Insert booking
     const { data, error } = await supabase.from('booking').insert([form]);
-    setLoading(false);
     
     if (error) {
+      setLoading(false);
       setError(error.message);
       window.alert('Insert failed: ' + error.message);
-    } else {
-      window.alert('Booking added!');
-      setForm({
-        customername: '',
-        phoneno: '',
-        pickupdate: '',
-        dropdate: '',
-        description: '',
-        notes: '',
-        employeecreated: userData.username,
-        status: 'In repair',
-        itemid: '',
-      });
-      setItemDetails({
-        name: '',
-        type: '',
-        purity: '',
-        weight: '0.00',
-        makingcharges: '0.00',
-        employeecreated: ''
-      });
+      return;
     }
+
+    // Check if item status is "available"
+    const { data: itemData, error: itemError } = await supabase
+      .from('inventory')
+      .select('status')
+      .eq('itemid', form.itemid)
+      .single();
+
+    if (itemError) {
+      setLoading(false);
+      setError(itemError.message);
+      window.alert('Insert succeeded but failed to check item status: ' + itemError.message);
+      return;
+    }
+
+    if (itemData?.status === 'available') {
+      // Update item status to Reserved
+      const { error: updateError } = await supabase
+        .from('inventory')
+        .update({ status: 'reserved' })
+        .eq('itemid', form.itemid);
+
+      if (updateError) {
+        setLoading(false);
+        return;
+      }
+    }
+
+    setLoading(false);
+    window.alert('Booking added!');
+
+    // Reset form and item details
+    setForm({
+      customername: '',
+      phoneno: '',
+      pickupdate: '',
+      dropdate: '',
+      description: '',
+      notes: '',
+      employeecreated: userData.username,
+      status: 'In repair',
+      itemid: '',
+    });
+    setItemDetails({
+      name: '',
+      type: '',
+      purity: '',
+      weight: '0.00',
+      makingcharges: '0.00',
+      employeecreated: ''
+    });
   };
 
   if (error) window.alert(`Error: ${error}`);

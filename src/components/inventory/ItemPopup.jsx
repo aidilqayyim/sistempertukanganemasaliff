@@ -83,6 +83,14 @@ const ItemPopup = () => {
       if (!confirmed) {
         return; // Don't proceed if user cancels
       }
+    } else if (itemStatus?.toLowerCase() === 'reserved') {
+      const confirmed = window.confirm(
+        'This item is already RESERVED. Are you sure you want to select it?'
+      );
+      if (!confirmed) {
+        return; // Don't proceed if user cancels
+      }
+
     }
     
     if (window.opener) {
@@ -109,7 +117,7 @@ const ItemPopup = () => {
         return 'text-green-600 font-semibold';
       case 'sold':
         return 'text-red-600 font-semibold';
-      case 'cancelled':
+      case 'reserved':
         return 'text-gray-500 font-semibold';
       default:
         return 'text-gray-700';
@@ -171,7 +179,7 @@ const ItemPopup = () => {
                   return (
                     <tr
                       key={item.itemid}
-                      className={`hover:bg-gray-200 duration-200 ${
+                      className={`hover:bg-gray-200 duration-200 uppercase ${
                         index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'
                       }`}
                     >

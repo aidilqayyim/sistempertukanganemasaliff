@@ -98,7 +98,7 @@ const BookingDetails = () => {
     window.open(
       '/inventory/itemPopup',
       'SearchPopup',
-      'width=800,height=600,resizable=yes,scrollbars=yes'
+      'width=1100,height=600,resizable=yes,scrollbars=yes'
     );
   };
 
@@ -123,23 +123,71 @@ const handleSave = async () => {
 
   setLoading(true);
 
-  const { error: bookingError } = await supabase
-    .from('booking')
-    .update({
-      customername,
-      phoneno,
-      pickupdate,
-      dropdate,
-      description,
-      notes,
-      status,
-      itemid: inventory.itemid
-    })
-    .eq('bookno', bookno);
+  try {
+    // Check if the item has changed
+    const previousItemId = data.inventory.itemid;
+    const newItemId = inventory.itemid;
+    const itemHasChanged = previousItemId !== newItemId;
 
-  if (bookingError) {
-    setError(bookingError.message);
-  } else {
+    // Step 1: Handle previous item status if item changed
+    if (itemHasChanged) {
+      // Check if previous item is used elsewhere
+      const isPreviousItemUsed = await checkItemUsage(previousItemId, bookno);
+      
+      if (!isPreviousItemUsed) {
+        // Previous item is not used elsewhere, change status to available
+        const { error: updatePreviousItemError } = await supabase
+          .from('inventory')
+          .update({ status: 'available' })
+          .eq('itemid', previousItemId);
+
+        if (updatePreviousItemError) {
+          setError(updatePreviousItemError.message);
+          setLoading(false);
+          return;
+        }
+      }
+
+      // Step 2: Handle new item status
+      const isNewItemUsed = await checkItemUsage(newItemId, bookno);
+      
+      if (!isNewItemUsed) {
+        // New item is not used elsewhere, change status to reserved
+        const { error: updateNewItemError } = await supabase
+          .from('inventory')
+          .update({ status: 'reserved' })
+          .eq('itemid', newItemId);
+
+        if (updateNewItemError) {
+          setError(updateNewItemError.message);
+          setLoading(false);
+          return;
+        }
+      }
+    }
+
+    // Step 3: Update the booking record
+    const { error: bookingError } = await supabase
+      .from('booking')
+      .update({
+        customername,
+        phoneno,
+        pickupdate,
+        dropdate,
+        description,
+        notes,
+        status,
+        itemid: inventory.itemid
+      })
+      .eq('bookno', bookno);
+
+    if (bookingError) {
+      setError(bookingError.message);
+      setLoading(false);
+      return;
+    }
+
+    // Step 4: Refresh booking data
     const { data: updatedData, error: refreshError } = await supabase
       .from('booking')
       .select('*, inventory(*)')
@@ -152,7 +200,17 @@ const handleSave = async () => {
       setData(updatedData);
       setEditData(JSON.parse(JSON.stringify(updatedData)));
       setIsEditMode(false);
+      
+      // Show appropriate success message
+      if (itemHasChanged) {
+        window.alert('Booking updated successfully. Item statuses have been updated accordingly.');
+      } else {
+        window.alert('Booking updated successfully.');
+      }
     }
+
+  } catch (error) {
+    setError(error.message);
   }
 
   setLoading(false);
@@ -209,6 +267,49 @@ const handleCompleteBooking = async () => {
   setLoading(false);
 };
 
+  // Helper function to check if itemid is used in other tables
+  const checkItemUsage = async (itemid, currentBookno) => {
+    try {
+      // Check in purchase table (exclude cancelled status)
+      const { data: purchaseData, error: purchaseError } = await supabase
+        .from('purchase')
+        .select('itemid, status')
+        .eq('itemid', itemid)
+        .neq('status', 'cancelled');
+      
+      if (purchaseError) throw purchaseError;
+      
+      // Check in transaction table (exclude cancelled status)
+      const { data: transactionData, error: transactionError } = await supabase
+        .from('transaction')
+        .select('itemid, status')
+        .eq('itemid', itemid)
+        .neq('status', 'cancelled');
+      
+      if (transactionError) throw transactionError;
+      
+      // Check in booking table (excluding current booking and cancelled status)
+      const { data: bookingData, error: bookingError } = await supabase
+        .from('booking')
+        .select('itemid, bookno, status')
+        .eq('itemid', itemid)
+        .neq('bookno', currentBookno)
+        .neq('status', 'cancelled');
+      
+      if (bookingError) throw bookingError;
+      
+      // Return true if item is used in any other table/booking (excluding cancelled)
+      return (
+        (purchaseData && purchaseData.length > 0) ||
+        (transactionData && transactionData.length > 0) ||
+        (bookingData && bookingData.length > 0)
+      );
+    } catch (error) {
+      console.error('Error checking item usage:', error);
+      throw error;
+    }
+  };
+
 const handleCancelBooking = async () => {
   const confirmed = window.confirm("Are you sure you want to cancel this booking?");
   if (!confirmed) return;
@@ -217,95 +318,132 @@ const handleCancelBooking = async () => {
 
   const { bookno, inventory } = formData;
 
-  // Step 1: Update the booking status
-  const { error: updateBookingError } = await supabase
-    .from('booking')
-    .update({ status: 'cancelled' })
-    .eq('bookno', bookno);
+  try {
+    // Step 1: Update the booking status
+    const { error: updateBookingError } = await supabase
+      .from('booking')
+      .update({ status: 'cancelled' })
+      .eq('bookno', bookno);
 
-  if (updateBookingError) {
-    setError(updateBookingError.message);
-    setLoading(false);
-    return;
-  }
+    if (updateBookingError) {
+      setError(updateBookingError.message);
+      setLoading(false);
+      return;
+    }
 
-  // Step 2: Update the inventory status to "cancelled"
-  const { error: updateInventoryError } = await supabase
-    .from('inventory')
-    .update({ status: 'cancelled' })
-    .eq('itemid', inventory.itemid);
+    // Step 2: Check if item is used elsewhere
+    const isItemUsed = await checkItemUsage(inventory.itemid, bookno);
+    
+    let inventoryStatus = inventory.status; // Keep current status by default
+    
+    if (!isItemUsed) {
+      // Item is not used elsewhere, change status to available
+      inventoryStatus = 'available';
+      
+      const { error: updateInventoryError } = await supabase
+        .from('inventory')
+        .update({ status: inventoryStatus })
+        .eq('itemid', inventory.itemid);
 
-  if (updateInventoryError) {
-    setError(updateInventoryError.message);
-    setLoading(false);
-    return;
-  }
+      if (updateInventoryError) {
+        setError(updateInventoryError.message);
+        setLoading(false);
+        return;
+      }
+    }
 
-  // Step 3: Refresh booking data
-  const { data: updatedData, error: refreshError } = await supabase
-    .from('booking')
-    .select('*, inventory(*)')
-    .eq('bookno', bookno)
-    .single();
+    // Step 3: Refresh booking data
+    const { data: updatedData, error: refreshError } = await supabase
+      .from('booking')
+      .select('*, inventory(*)')
+      .eq('bookno', bookno)
+      .single();
 
-  if (refreshError) {
-    setError(refreshError.message);
-  } else {
-    setData(updatedData);
-    setEditData(JSON.parse(JSON.stringify(updatedData)));
-    window.alert('Booking has been cancelled.');
-    navigate(-1);
+    if (refreshError) {
+      setError(refreshError.message);
+    } else {
+      setData(updatedData);
+      setEditData(JSON.parse(JSON.stringify(updatedData)));
+      
+      const statusMessage = isItemUsed 
+        ? 'Booking has been cancelled.'
+        : 'Booking has been cancelled and item is now available.';
+      
+      window.alert(statusMessage);
+      navigate(-1);
+    }
+
+  } catch (error) {
+    setError(error.message);
   }
 
   setLoading(false);
 };
 
-// NEW: Handle reopen booking function
+
 const handleReopenBooking = async () => {
-  const confirmed = window.confirm("Are you sure you want to reopen this completed booking? This will change the status back to 'in repair' and make the item available again.");
+  const confirmed = window.confirm("Are you sure you want to reopen this completed booking? This will change the status back to 'in repair'.");
   if (!confirmed) return;
 
   setLoading(true);
 
   const { bookno, inventory } = formData;
 
-  // Step 1: Update the booking status from 'completed' back to 'in repair'
-  const { error: updateBookingError } = await supabase
-    .from('booking')
-    .update({ status: 'in repair' })
-    .eq('bookno', bookno);
+  try {
+    // Step 1: Update the booking status from 'completed' back to 'in repair'
+    const { error: updateBookingError } = await supabase
+      .from('booking')
+      .update({ status: 'in repair' })
+      .eq('bookno', bookno);
 
-  if (updateBookingError) {
-    setError(updateBookingError.message);
-    setLoading(false);
-    return;
-  }
+    if (updateBookingError) {
+      setError(updateBookingError.message);
+      setLoading(false);
+      return;
+    }
 
-  // Step 2: Update the inventory status from 'sold' back to 'available'
-  const { error: updateInventoryError } = await supabase
-    .from('inventory')
-    .update({ status: 'available' })
-    .eq('itemid', inventory.itemid);
+    // Step 2: Check if item is used elsewhere
+    const isItemUsed = await checkItemUsage(inventory.itemid, bookno);
+    
+    let inventoryStatus = inventory.status; // Keep current status by default
+    
+    if (!isItemUsed) {
+      inventoryStatus = 'reserved';
+      
+      const { error: updateInventoryError } = await supabase
+        .from('inventory')
+        .update({ status: inventoryStatus })
+        .eq('itemid', inventory.itemid);
 
-  if (updateInventoryError) {
-    setError(updateInventoryError.message);
-    setLoading(false);
-    return;
-  }
+      if (updateInventoryError) {
+        setError(updateInventoryError.message);
+        setLoading(false);
+        return;
+      }
+    }
 
-  // Step 3: Refresh booking data
-  const { data: updatedData, error: refreshError } = await supabase
-    .from('booking')
-    .select('*, inventory(*)')
-    .eq('bookno', bookno)
-    .single();
+    // Step 3: Refresh booking data
+    const { data: updatedData, error: refreshError } = await supabase
+      .from('booking')
+      .select('*, inventory(*)')
+      .eq('bookno', bookno)
+      .single();
 
-  if (refreshError) {
-    setError(refreshError.message);
-  } else {
-    setData(updatedData);
-    setEditData(JSON.parse(JSON.stringify(updatedData)));
-    window.alert('Booking has been reopened and is now back in repair status.');
+    if (refreshError) {
+      setError(refreshError.message);
+    } else {
+      setData(updatedData);
+      setEditData(JSON.parse(JSON.stringify(updatedData)));
+      
+      const statusMessage = isItemUsed 
+        ? 'Booking has been reopened and is now back in repair status.'
+        : 'Booking has been reopened and is now back in repair status. Item is now reserved.';
+      
+      window.alert(statusMessage);
+    }
+
+  } catch (error) {
+    setError(error.message);
   }
 
   setLoading(false);
