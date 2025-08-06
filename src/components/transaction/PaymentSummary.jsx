@@ -285,6 +285,10 @@ const PaymentSummary = () => {
     setLoading(true);
     
     try {
+
+      // Get current timestamp for paymenttime
+        const currentTime = new Date().toTimeString().split(' ')[0];
+
       // Update transaction status to closed in Supabase
       const { error: transactionError } = await supabase
         .from('transaction')
@@ -295,6 +299,8 @@ const PaymentSummary = () => {
           cardamount: parseFloat(cardAmt) || 0,
           paymenttype: paymentType || 'cash',
           status: 'closed',
+          paymenttime: currentTime,  // Add paymenttime
+          total: parseFloat(total).toFixed(2) || 0  // Add total from input
         })
         .eq('refno', refno);
       
@@ -468,7 +474,11 @@ const PaymentSummary = () => {
     });
     
     // Open the print page in a new window
-    window.open(`/transaction/printTransaction?RefNo=${data.refno}`, '_blank');
+    const printWindow = window.open(`/transaction/printTransaction?RefNo=${data.refno}`, '_blank','noopener','noreferrer');
+    if (printWindow) {
+      printWindow.blur();
+      window.focus();
+    }
     
   };
 

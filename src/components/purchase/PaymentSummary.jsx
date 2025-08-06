@@ -285,6 +285,10 @@ const PaymentSummary = () => {
     setLoading(true);
     
     try {
+
+      // Get current time for paymenttime
+      const currentTime = new Date().toTimeString().split(' ')[0];
+
       // Update purchase status to closed in Supabase
       const { error: purchaseError } = await supabase
         .from('purchase')
@@ -295,6 +299,8 @@ const PaymentSummary = () => {
           cardamount: parseFloat(cardAmt) || 0,
           paymenttype: paymentType || 'cash',
           status: 'closed',
+          paymenttime: currentTime, //add paymenttime
+          total: parseFloat(total).toFixed(2)|| 0 //add total from input
         })
         .eq('purchaseno', purchaseno);
       
@@ -469,7 +475,11 @@ const PaymentSummary = () => {
 
     
       // Open the print page in a new window without blocking the main window
-      window.open(`/purchase/printPurchase?purchaseNo=${data.purchaseno}`, '_blank');
+      const printWindow = window.open(`/purchase/printPurchase?purchaseNo=${data.purchaseno}`, '_blank','noopener','noreferrer');
+      if (printWindow) {
+        printWindow.blur();
+        window.focus();
+      }
     };
 
   if (error) window.alert(`Error: ${error}`);
