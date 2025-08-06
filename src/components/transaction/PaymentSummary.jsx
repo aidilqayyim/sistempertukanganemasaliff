@@ -253,8 +253,33 @@ const PaymentSummary = () => {
     setInputsModified(false);
   };
 
-  // Handle Accept Payment button click
+  // Calculate credit amount
+  const calculateCreditAmount = () => {
+    const totalPayments = parseFloat(cashAmt || 0) + 
+                        parseFloat(qrAmt || 0) + 
+                        parseFloat(cardAmt || 0);
+    const totalAmount = parseFloat(total || 0);
+    const diff = totalPayments - totalAmount;
+    return diff !== 0 ? (diff > 0 ? `+${diff.toFixed(2)}` : diff.toFixed(2)) : '0.00';
+  };
+
+  // Handle Accept Payment button click - WITH CREDIT VALIDATION
   const handleAcceptPayment = async () => {
+    // Check if there's a credit amount
+    const creditAmount = calculateCreditAmount();
+    const creditValue = parseFloat(creditAmount);
+    
+    // If credit amount is not zero, show confirmation dialog
+    if (creditValue !== 0) {
+      const creditDisplay = creditValue > 0 ? `+RM${Math.abs(creditValue).toFixed(2)}` : `-RM${Math.abs(creditValue).toFixed(2)}`;
+      const message = `There is a credit amount of ${creditDisplay}. Do you still want to accept payment?`;
+      
+      const confirmAccept = window.confirm(message);
+      if (!confirmAccept) {
+        return; // User cancelled, don't proceed
+      }
+    }
+    
     setLoading(true);
     
     // Update transaction status to pending in Supabase
@@ -489,16 +514,6 @@ const PaymentSummary = () => {
   const isPaymentDisabled = transactionStatus === 'closed';
   const isInputDisabled = transactionStatus === 'closed' || transactionStatus === 'cancelled' || transactionStatus === 'pending';
   const isRecalculateDisabled = transactionStatus === 'closed' || transactionStatus === 'cancelled' || transactionStatus === 'pending';
-
-  // Calculate credit amount
-  const calculateCreditAmount = () => {
-    const totalPayments = parseFloat(cashAmt || 0) + 
-                        parseFloat(qrAmt || 0) + 
-                        parseFloat(cardAmt || 0);
-    const totalAmount = parseFloat(total || 0);
-    const diff = totalPayments - totalAmount;
-    return diff !== 0 ? (diff > 0 ? `+${diff.toFixed(2)}` : diff.toFixed(2)) : '0.00';
-  };
 
   // Button state logic
   const isAcceptPaymentEnabled = !saveEnabled && transactionStatus === 'open';
