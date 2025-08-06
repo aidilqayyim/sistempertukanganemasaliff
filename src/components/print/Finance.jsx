@@ -5,22 +5,18 @@ import { ChevronDown } from 'lucide-react';
 const Finance = () => {
   const getTodayMidnightLocal = () => {
     const now = new Date();
-    now.setHours(0, 0, 0, 0); // 00:00:00 local time
-
+    now.setHours(0, 0, 0, 0);
     const pad = (num) => String(num).padStart(2, '0');
-
     const yyyy = now.getFullYear();
     const mm = pad(now.getMonth() + 1);
     const dd = pad(now.getDate());
     const hh = pad(now.getHours());
     const min = pad(now.getMinutes());
-
     return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
   };
 
   const [error, setError] = useState(null);
   const [data, setData] = useState([]);
-
   const [loading, setLoading] = useState(false);
 
   const [customername, setCustomername] = useState('');
@@ -28,7 +24,7 @@ const Finance = () => {
   const [dateto, setDateto] = useState('');
   const [type, setType] = useState('all');
   const [paymenttype, setPaymenttype] = useState('');
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(['closed']); // ✅ default to "closed"
   const [createdby, setCreatedby] = useState('');
 
   const [employees, setEmployees] = useState([]);
@@ -50,12 +46,21 @@ const Finance = () => {
     fetchEmployeeData();
   }, []);
 
+  const handleStatusChange = (e) => {
+    const value = e.target.value;
+    if (e.target.checked) {
+      setStatus((prev) => [...prev, value]);
+    } else {
+      setStatus((prev) => prev.filter((item) => item !== value));
+    }
+  };
+
   const handleSearch = async (e) => {
     e.preventDefault();
     setError(null);
     setData([]);
     setHasSearched(false);
-    setLoading(true)
+    setLoading(true);
 
     try {
       const filters = (query) => {
@@ -75,8 +80,8 @@ const Finance = () => {
         if (paymenttype && paymenttype !== '' && paymenttype !== 'all') {
           query = query.eq('paymenttype', paymenttype);
         }
-        if (status && status !== '' && status !== 'all') {
-          query = query.eq('status', status);
+        if (status.length > 0) {
+          query = query.in('status', status); // ✅ changed
         }
         if (createdby.trim() !== '') {
           query = query.eq('employeecreated', createdby);
@@ -85,20 +90,16 @@ const Finance = () => {
       };
 
       const fetchTable = async (table) => {
-        let query = supabase
-          .from(table)
-          .select(`
-            *,
-            inventory:itemid ( name )
-          `);
+        let query = supabase.from(table).select(`*, inventory:itemid ( name )`);
         query = filters(query);
-        const { data, error } = await query.order('date', { ascending: false });
+        const { data, error } = await query
+          .order('date', { ascending: false })         // primary sort
+          .order('paymenttime', { ascending: false }); // secondary sort
         if (error) throw error;
         return data || [];
       };
 
       let results = [];
-
       if (type === 'all') {
         const [transactionData, purchaseData] = await Promise.all([
           fetchTable('transaction'),
@@ -116,7 +117,7 @@ const Finance = () => {
       setData(results);
       setHasSearched(true);
       setCurrentPage(1);
-      setLoading(false)
+      setLoading(false);
     } catch (err) {
       console.error('Search error:', err);
       setError(err.message);
@@ -130,7 +131,7 @@ const Finance = () => {
     setDateto('');
     setType('all');
     setPaymenttype('');
-    setStatus('');
+    setStatus(['closed']); // ✅ default again
     setCreatedby('');
     setData([]);
     setHasSearched(false);
@@ -155,7 +156,7 @@ const Finance = () => {
     const ampm = h >= 12 ? 'PM' : 'AM';
     const hour12 = h % 12 || 12;
     const hourFormatted = hour12.toString().padStart(2, '0');
-    return `${hourFormatted}:${minute}:${second} ${ampm}`;  
+    return `${hourFormatted}:${minute}:${second} ${ampm}`;
   }
 
   const totalPages = Math.ceil(data.length / itemsPerPage);
@@ -171,10 +172,9 @@ const Finance = () => {
       dateto,
       type,
       paymenttype,
-      status,
-      createdby
+      createdby,
+      status: status.join(','), // ✅ pass array as comma-separated string
     });
-
     window.open(`/finance/print?${params.toString()}`, '_blank');
   };
 
@@ -255,22 +255,22 @@ const Finance = () => {
               </div>
             </div>
 
-            {/* Status */}
+            {/* ✅ Status Checkboxes */}
             <div className="flex flex-row space-x-10 items-center">
               <label className="w-32 font-semibold text-gray-600 mb-1">Status</label>
-              <div className="flex w-auto items-center">
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                  className="appearance-none border w-80 h-auto border-gray-300 rounded px-3 py-2 pr-8 focus:outline-none text-xs bg-gray-50"
-                >
-                  <option value="">[PLEASE SELECT]</option>
-                  <option value="all">ALL</option>
-                  <option value="open">OPEN</option>
-                  <option value="closed">CLOSED</option>
-                  <option value="pending">PENDING</option>
-                </select>
-                <ChevronDown size={18} className="pointer-events-none -ml-7 bg-transparent" />
+              <div className="grid grid-cols-2 gap-x-4 text-xs text-gray-700">
+                {['closed', 'pending', 'open', 'cancelled'].map((s) => (
+                  <label key={s} className="inline-flex items-center space-x-2 uppercase">
+                    <input
+                      type="checkbox"
+                      value={s}
+                      checked={status.includes(s)}
+                      onChange={handleStatusChange}
+                      className="h-4 w-4 text-yellow-600 border-gray-300 focus:ring-yellow-500"
+                    />
+                    <span>{s}</span>
+                  </label>
+                ))}
               </div>
             </div>
 
@@ -296,19 +296,8 @@ const Finance = () => {
           </div>
 
           <div className="flex space-x-2 justify-end pr-10 pb-6">
-            <button
-              type="submit"
-              className="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm"
-            >
-              Search
-            </button>
-            <button
-              type="button"
-              onClick={handleReset}
-              className="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 transition duration-200 text-sm"
-            >
-              Reset
-            </button>
+            <button type="submit" className="bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm">Search</button>
+            <button type="button" onClick={handleReset} className="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600 transition duration-200 text-sm">Reset</button>
           </div>
         </form>
       </section>

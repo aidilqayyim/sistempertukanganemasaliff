@@ -12,11 +12,18 @@ const PrintFinance = () => {
   const dateto = queryParams.get('dateto') || '';
   const type = queryParams.get('type') || 'all';
   const paymenttype = queryParams.get('paymenttype') || '';
-  const status = queryParams.get('status') || '';
+  const statusRaw = queryParams.get('status') || '';
+  const status = statusRaw ? statusRaw.split(',') : []; // ✅ convert to array
   const createdby = queryParams.get('createdby') || '';
 
   const [data, setData] = useState([]);
   const [error, setError] = useState(null);
+
+  const formatStatus = (statuses) => {
+    if (!statuses || statuses.length === 0) return '-';
+    return statuses.map((s) => s.toUpperCase()).join(', ');
+  };
+
 
   const getCurrentDate = () => {
     const today = new Date();
@@ -64,7 +71,7 @@ const PrintFinance = () => {
             if (dateto) query = query.lte('date', dateto);
           }
           if (paymenttype && paymenttype !== 'all') query = query.eq('paymenttype', paymenttype);
-          if (status && status !== 'all') query = query.eq('status', status);
+          if (status.length > 0) query = query.in('status', status); // ✅ use .in() for array
           if (createdby.trim() !== '') query = query.eq('employeecreated', createdby);
           return query;
         };
@@ -72,7 +79,9 @@ const PrintFinance = () => {
         const fetchTable = async (table) => {
           let query = supabase.from(table).select(`*, inventory:itemid ( name )`);
           query = filters(query);
-          const { data, error } = await query.order('date', { ascending: false });
+          const { data, error } = await query
+            .order('date', { ascending: false })         // primary sort by date
+            .order('paymenttime', { ascending: false }); // secondary sort by time
           if (error) throw error;
           return data || [];
         };
@@ -100,30 +109,30 @@ const PrintFinance = () => {
     };
 
     fetchData();
-  }, [customername, datefrom, dateto, type, paymenttype, status, createdby]);
+  }, [customername, datefrom, dateto, type, paymenttype, statusRaw, createdby]);
 
   const grandTotal = data.reduce((sum, item) => sum + parseFloat(item.total || 0), 0).toFixed(2);
 
   useEffect(() => {
-    if (data.length === 0) return; // wait for data
+    if (data.length === 0) return;
 
     const printTimeout = setTimeout(() => {
-        requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
         window.print();
-        });
-    }, 500); // delay to ensure DOM is painted
+      });
+    }, 500);
 
     const afterPrint = () => {
-        window.close(); // optional: close tab after printing
+      window.close();
     };
 
     window.addEventListener('afterprint', afterPrint);
 
     return () => {
-        clearTimeout(printTimeout);
-        window.removeEventListener('afterprint', afterPrint);
+      clearTimeout(printTimeout);
+      window.removeEventListener('afterprint', afterPrint);
     };
-    }, [data]);
+  }, [data]);
 
   return (
     <div className="print-finance print-container font-sans p-6">
@@ -137,6 +146,7 @@ const PrintFinance = () => {
         <div>
           <p><span className="font-semibold">Date from:</span> <span className="uppercase">{formatDateTimeMY(datefrom)}</span></p>
           <p><span className="font-semibold">Date to:</span> <span className="uppercase">{formatDateTimeMY(dateto) || formatDateTimeMY(datefrom)}</span></p>
+          <p><span className="font-semibold">Status:</span> <span className="uppercase">{formatStatus(status)}</span></p>
         </div>
         <div>
           <p>Print Date: {getCurrentDate()}</p>
@@ -148,7 +158,7 @@ const PrintFinance = () => {
       <div className="table-wrapper print-table mb-0">
         <table className="w-full text-xs border-collapse">
           <thead>
-            <tr className="border-y-2 border-black">
+            <tr className="border-y-[1.5px] border-black">
               <th className="text-left py-2 px-1">No.</th>
               <th className="text-left py-2 px-1">ID</th>
               <th className="text-left py-2 px-1">Customer Name</th>

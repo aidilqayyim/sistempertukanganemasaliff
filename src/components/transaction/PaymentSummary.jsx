@@ -336,101 +336,155 @@ const PaymentSummary = () => {
     }
   };
 
-  // Helper function to check if itemid is used in other tables (for transaction)
-  const checkItemUsage = async (itemid, currentRefno) => {
-    try {
-      // Check in purchase table (exclude cancelled status)
-      const { data: purchaseData, error: purchaseError } = await supabase
-        .from('purchase')
-        .select('itemid, status')
-        .eq('itemid', itemid)
-        .neq('status', 'cancelled');
-      
-      if (purchaseError) throw purchaseError;
-      
-      // Check in transaction table (excluding current transaction and cancelled status)
-      const { data: transactionData, error: transactionError } = await supabase
-        .from('transaction')
-        .select('itemid, refno, status')
-        .eq('itemid', itemid)
-        .neq('refno', currentRefno)
-        .neq('status', 'cancelled');
-      
-      if (transactionError) throw transactionError;
-      
-      // Check in booking table (exclude cancelled status)
-      const { data: bookingData, error: bookingError } = await supabase
-        .from('booking')
-        .select('itemid, status')
-        .eq('itemid', itemid)
-        .neq('status', 'cancelled');
-      
-      if (bookingError) throw bookingError;
-      
-      // Return true if item is used in any other table/transaction (excluding cancelled)
-      return (
-        (purchaseData && purchaseData.length > 0) ||
-        (transactionData && transactionData.length > 0) ||
-        (bookingData && bookingData.length > 0)
-      );
-    } catch (error) {
-      console.error('Error checking item usage:', error);
-      throw error;
-    }
-  };
-
-  // Updated Handle Open Payment button click
-  const handleOpenPayment = async () => {
-    setLoading(true);
+// Enhanced helper function to check item usage and handle status logic
+const checkItemUsageAndStatus = async (itemid, currentRefno) => {
+  try {
+    // Check in purchase table (exclude cancelled status)
+    const { data: purchaseData, error: purchaseError } = await supabase
+      .from('purchase')
+      .select('itemid, status')
+      .eq('itemid', itemid)
+      .neq('status', 'cancelled');
     
-    try {
-      // Update transaction status to open in Supabase
-      const { error: transactionError } = await supabase
-        .from('transaction')
-        .update({
-          status: 'open'
-        })
-        .eq('refno', refno);
-      
-      if (transactionError) {
-        throw transactionError;
-      }
+    if (purchaseError) throw purchaseError;
+    
+    // Check in transaction table (excluding current transaction and cancelled status)
+    const { data: transactionData, error: transactionError } = await supabase
+      .from('transaction')
+      .select('itemid, refno, status')
+      .eq('itemid', itemid)
+      .neq('refno', currentRefno)
+      .neq('status', 'cancelled');
+    
+    if (transactionError) throw transactionError;
+    
+    // Check in booking table (exclude cancelled status)
+    const { data: bookingData, error: bookingError } = await supabase
+      .from('booking')
+      .select('itemid, status')
+      .eq('itemid', itemid)
+      .neq('status', 'cancelled');
+    
+    if (bookingError) throw bookingError;
+    
+    // Check if item is used in any other table/transaction (excluding cancelled)
+    const isUsed = (
+      (purchaseData && purchaseData.length > 0) ||
+      (transactionData && transactionData.length > 0) ||
+      (bookingData && bookingData.length > 0)
+    );
 
-      // Check if itemid is used in other tables and update item status accordingly
-      if (data?.inventory?.itemid) {
-        const isItemUsedElsewhere = await checkItemUsage(data.inventory.itemid, refno);
-        
-        if (!isItemUsedElsewhere) {
-          // Item is not used elsewhere, update status to 'reserved'
-          const { error: inventoryError } = await supabase
-            .from('inventory')
-            .update({ status: 'reserved' })
-            .eq('itemid', data.inventory.itemid);
-          
-          if (inventoryError) {
-            console.error('Error updating inventory status:', inventoryError);
-            // Still show success message but log the inventory error
-            window.alert(`Transaction reopened successfully, but there was an issue updating item status: ${inventoryError.message}`);
-          } else {
-            window.alert('Transaction reopened for payment! Item status updated to RESERVED.');
-          }
-        } else {
-          // Item is used elsewhere, keep current status
-          window.alert('Transaction reopened for payment! Item status remains unchanged as it is used in other transactions.');
+    // UPDATED LOGIC: Check if all usages have "open" OR "pending" status
+    const allStatuses = [
+      ...(purchaseData || []).map(item => item.status),
+      ...(transactionData || []).map(item => item.status),
+      ...(bookingData || []).map(item => item.status)
+    ];
+
+    const allStatusesAreOpenOrPending = allStatuses.length > 0 && 
+      allStatuses.every(status => {
+        const lowerStatus = status.toLowerCase();
+        return lowerStatus === 'open' || lowerStatus === 'pending';
+      });
+
+    return {
+      isUsed,
+      allStatusesAreOpenOrPending,
+      statusCounts: {
+        purchase: purchaseData?.length || 0,
+        transaction: transactionData?.length || 0,
+        booking: bookingData?.length || 0
+      }
+    };
+  } catch (error) {
+    console.error('Error checking item usage:', error);
+    throw error;
+  }
+};
+
+// Enhanced function to update inventory status based on usage
+const updateInventoryStatus = async (itemid, targetStatus, currentRefno) => {
+  try {
+    const usageInfo = await checkItemUsageAndStatus(itemid, currentRefno);
+    
+    let finalStatus = targetStatus;
+    
+    // If all other usages are "open" OR "pending", set status to "reserved"
+    if (usageInfo.allStatusesAreOpenOrPending) {
+      finalStatus = 'reserved';
+    } else if (!usageInfo.isUsed && targetStatus === 'reserved') {
+      // Item not used elsewhere, can set to reserved
+      finalStatus = 'reserved';
+    } else if (usageInfo.isUsed) {
+      // Item is used elsewhere, don't change status
+      return { success: true, statusChanged: false, finalStatus: null };
+    }
+
+    const { error: updateError } = await supabase
+      .from('inventory')
+      .update({ status: finalStatus })
+      .eq('itemid', itemid);
+
+    if (updateError) throw updateError;
+
+    return { 
+      success: true, 
+      statusChanged: true, 
+      finalStatus,
+      reason: usageInfo.allStatusesAreOpenOrPending ? 'All related records have open or pending status' : 'Normal status update'
+    };
+
+  } catch (error) {
+    console.error('Error updating inventory status:', error);
+    throw error;
+  }
+};
+
+// Updated Handle Open Payment button click with enhanced logic
+const handleOpenPayment = async () => {
+  setLoading(true);
+  
+  try {
+    // Update transaction status to open in Supabase
+    const { error: transactionError } = await supabase
+      .from('transaction')
+      .update({
+        status: 'open'
+      })
+      .eq('refno', refno);
+    
+    if (transactionError) {
+      throw transactionError;
+    }
+
+    // Update inventory status based on usage with enhanced logic
+    if (data?.inventory?.itemid) {
+      const result = await updateInventoryStatus(data.inventory.itemid, 'reserved', refno);
+      
+      let statusMessage = 'Transaction reopened for payment!';
+      if (result.statusChanged) {
+        statusMessage += ` Item status updated to ${result.finalStatus.toUpperCase()}.`;
+        if (result.reason) {
+          statusMessage += ` (${result.reason})`;
         }
       } else {
-        window.alert('Transaction reopened for payment!');
+        statusMessage += ' Item status remains unchanged as it is used elsewhere.';
       }
       
-      window.location.reload();
-      
-    } catch (error) {
-      setError(error.message);
-      window.alert(`Error reopening transaction: ${error.message}`);
-    } finally {
-      setLoading(false);
+      window.alert(statusMessage);
+    } else {
+      window.alert('Transaction reopened for payment!');
     }
-  };
+    
+    window.location.reload();
+    
+  } catch (error) {
+    setError(error.message);
+    window.alert(`Error reopening transaction: ${error.message}`);
+  } finally {
+    setLoading(false);
+  }
+};
 
   // Handle Print Receipt button click - MODIFIED TO OPEN IN NEW WINDOW
   const handlePrintReceipt = () => {
@@ -503,7 +557,7 @@ const PaymentSummary = () => {
   // Button state logic
   const isAcceptPaymentEnabled = !saveEnabled && transactionStatus === 'open';
   const isOpenPaymentEnabled = transactionStatus === 'closed' || transactionStatus === 'pending';
-  const isCompleteEnabled = transactionStatus === 'open' || transactionStatus === 'pending';
+  const isCompleteEnabled = transactionStatus === 'pending';
   const isSaveDisabled = !saveEnabled || isPaymentDisabled || transactionStatus === 'cancelled' || transactionStatus === 'pending';
   
 
