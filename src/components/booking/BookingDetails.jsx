@@ -516,12 +516,12 @@ const handlePrintCompletionReceipt = () => {
         <div>
           <button 
             onClick={handleEditToggle}
-            className="bg-gray-800 text-white px-4 py-1 rounded text-sm"
+            className="bg-gray-800 hover:bg-gray-900 duration-100 text-white px-4 py-1 rounded text-sm"
           >
             {isEditMode ? 'Cancel' : 'Settings'}
           </button>
           {isEditMode ? (
-              <button onClick={handleSave} disabled={loading} className='bg-gray-800 text-white px-4 py-1 rounded text-sm ml-2'>{loading ? 'Saving...' : 'Save Changes'}</button>
+              <button onClick={handleSave} disabled={loading} className='bg-gray-800 hover:bg-gray-900 duration-100 text-white px-4 py-1 rounded text-sm ml-2'>{loading ? 'Saving...' : 'Save Changes'}</button>
             ) : ('')}
         </div>
       </div>

@@ -583,14 +583,14 @@ const handleOpenPayment = async () => {
             <h1 className='font-semibold text-sm'>Payment Summary</h1>
             <div className='space-x-2'>
                 <button 
-                  className={`bg-gray-800 text-white px-3 py-1 rounded text-sm ${isRecalculateDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`bg-gray-800 hover:bg-gray-900 duration-100 text-white px-3 py-1 rounded text-sm ${isRecalculateDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                   onClick={handleRecalculate}
                   disabled={isRecalculateDisabled}
                 >
                   Calculate
                 </button>
                 <button 
-                  className={`bg-gray-800 text-white px-3 py-1 rounded text-sm ${!isOpenPaymentEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`bg-gray-800 hover:bg-gray-900 duration-100 text-white px-3 py-1 rounded text-sm ${!isOpenPaymentEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                   onClick={handleOpenPayment}
                   disabled={!isOpenPaymentEnabled}
                 >
@@ -766,21 +766,21 @@ const handleOpenPayment = async () => {
         <div className='bg-gray-100 border-t px-6 py-3 flex justify-between rounded-b-md shadow-md'>
             <div className='space-x-3'>
                 <button 
-                    className={`bg-gray-800 text-white px-4 py-2 rounded ${!isAcceptPaymentEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    className={`bg-gray-800 hover:bg-gray-900 duration-100 text-white px-4 py-2 rounded ${!isAcceptPaymentEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                     onClick={handleAcceptPayment}
                     disabled={!isAcceptPaymentEnabled}
                 >
                     Accept Payment
                 </button>
                 <button 
-                    className={`bg-gray-800 text-white px-4 py-2 rounded ${isSaveDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    className={`bg-gray-800 hover:bg-gray-900 duration-100 text-white px-4 py-2 rounded ${isSaveDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                     onClick={handleSave}
                     disabled={isSaveDisabled}
                 >
                     Save
                 </button>
                 <button 
-                    className={`bg-gray-800 text-white px-4 py-2 rounded ${!isOpenPaymentEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    className={`bg-gray-800 hover:bg-gray-900 duration-100 text-white px-4 py-2 rounded ${!isOpenPaymentEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                     onClick={handlePrintReceipt}
                     disabled={!isOpenPaymentEnabled}
                 >
@@ -789,7 +789,7 @@ const handleOpenPayment = async () => {
             </div>
             <div>
                 <button 
-                    className={`bg-gray-800 text-white px-5 py-2 rounded ${!isCompleteEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    className={`bg-gray-800 hover:bg-gray-900 duration-100 text-white px-5 py-2 rounded ${!isCompleteEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                     onClick={handleComplete}
                     disabled={!isCompleteEnabled}
                 >

@@ -363,7 +363,7 @@ const TransactionDetails = () => {
                 <button
                   onClick={handleCancelTransaction}
                   disabled={loading}
-                  className='bg-red-600 hover:bg-red-700 text-white px-4 py-1 rounded text-sm'
+                  className='bg-red-600 hover:bg-red-800 duration-100 text-white px-4 py-1 rounded text-sm'
                 >
                   {loading ? 'Cancelling...' : 'Cancel Transaction'}
                 </button>
@@ -373,7 +373,7 @@ const TransactionDetails = () => {
           <button
             onClick={handleEditToggle}
             disabled={formData.status?.toLowerCase() !== 'open'}
-            className={`px-4 py-1 rounded text-sm text-white bg-gray-800 ${
+            className={`px-4 py-1 rounded text-sm text-white bg-gray-800 hover:bg-gray-900 duration-100 ${
               formData.status?.toLowerCase() !== 'open'
                 ? 'opacity-50 cursor-not-allowed'
                 : ''
@@ -382,7 +382,7 @@ const TransactionDetails = () => {
             {isEditMode ? 'Cancel' : 'Settings'}
           </button>
           {isEditMode && (
-            <button onClick={handleSave} disabled={loading} className='bg-gray-800 text-white px-4 py-1 rounded text-sm'>
+            <button onClick={handleSave} disabled={loading} className='bg-gray-800 hover:bg-gray-900 duration-100 text-white px-4 py-1 rounded text-sm'>
               {loading ? 'Saving...' : 'Save Changes'}
             </button>
           )}

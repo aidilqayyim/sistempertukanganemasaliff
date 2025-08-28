@@ -359,14 +359,14 @@ const PurchaseDetails = () => {
             <button
               onClick={handleCancelPurchase}
               disabled={loading}
-              className='bg-red-600 text-white px-4 py-1 rounded text-sm'
+              className='bg-red-600 hover:bg-red-800 text-white px-4 py-1 rounded text-sm duration-100'
             >
               {loading ? 'Cancelling...' : 'Cancel Purchase'}
             </button>
           )}
           <button
             onClick={handleEditToggle}
-            className={`px-4 py-1 rounded text-sm text-white bg-gray-800 ${
+            className={`px-4 py-1 rounded text-sm text-white bg-gray-800 duration hover:bg-gray-900 duration-100 ${
               formData.status?.toLowerCase() !== 'open'
                 ? 'opacity-50 cursor-not-allowed'
                 : ''
@@ -379,7 +379,7 @@ const PurchaseDetails = () => {
             <button
               onClick={handleSave}
               disabled={loading}
-              className='bg-gray-800 text-white px-4 py-1 rounded text-sm'
+              className='bg-gray-800 text-white px-4 py-1 rounded text-sm duration-100 hover:bg-gray-900'
             >
               {loading ? 'Saving...' : 'Save Changes'}
             </button>
