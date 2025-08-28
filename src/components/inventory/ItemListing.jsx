@@ -172,6 +172,7 @@ const ItemListing = () => {
                   <option value="available">AVAILABLE</option>
                   <option value="sold">SOLD</option>
                   <option value="cancelled">CANCELLED</option>
+                  <option value="lost">LOST</option>
                 </select>
                 <ChevronDown size={18} className="pointer-events-none absolute top-2.5 right-2 text-gray-500" />
               </div>
@@ -222,7 +223,7 @@ const ItemListing = () => {
                   return (
                     <tr
                       key={item.itemid}
-                      className={`text-sm hover:bg-gray-200 duration-200 ${index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'}`}
+                      className={`text-sm hover:bg-gray-200 duration-200 ${item.status === 'lost' ? 'bg-red-100 text-red-600 hover:bg-red-200 duration-200' : ''} ${index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'} `}
                     >
                       <td className="p-2 border text-center">
                         <Link to={`/inventory/itemDetails?ItemID=${item.itemid}`} className="text-blue-500 hover:text-blue-700 underline uppercase">

@@ -150,49 +150,120 @@ useEffect(() => {
   fetchRelatedRecords();
 }, [itemid]);
 
-const handleDelete = async () => {
-  if (!itemid) return;
+
+const handleMarkAsLost = async () => {
+  const confirmed = window.confirm("Are you sure you want to mark this item as lost?");
+  if (!confirmed) return;
 
   setLoading(true);
 
-  const [purchaseCheck, bookingCheck, transactionCheck] = await Promise.all([
-    supabase.from('purchase').select('itemid').eq('itemid', itemid),
-    supabase.from('booking').select('itemid').eq('itemid', itemid),
-    supabase.from('transaction').select('itemid').eq('itemid', itemid)
-  ]);
+  try {
+    // Step 1: Update the booking status from 'completed' back to 'in repair'
+    const { error: updateBookingError } = await supabase
+      .from('inventory')
+      .update({ status: 'lost' })
+      .eq('itemid', itemid);
 
-  if (
-    (purchaseCheck.data && purchaseCheck.data.length > 0) ||
-    (bookingCheck.data && bookingCheck.data.length > 0) ||
-    (transactionCheck.data && transactionCheck.data.length > 0)
-  ) {
-    setLoading(false);
-    window.alert("Cannot delete this item. It is referenced in other records (purchase, booking, or transaction).");
-    return;
-  }
+    if (updateBookingError) {
+      setError(updateBookingError.message);
+      setLoading(false);
+      return;
+    } else {
+      window.alert('Item has been marked as LOST.');
+      navigate(-1);
+    }
 
-  const confirmed = window.confirm("Are you sure you want to delete this item from the inventory?");
-  if (!confirmed) {
-    setLoading(false);
-    return;
-  }
-
-  const { error: deleteError } = await supabase
-    .from('inventory')
-    .delete()
-    .eq('itemid', itemid);
-
-  if (deleteError) {
-    setError(deleteError.message);
-  } else {
-    window.alert("Item successfully deleted.");
-    navigate("/inventory/itemListing");
+  } catch (error) {
+    setError(error.message);
   }
 
   setLoading(false);
 };
 
+const handleMarkAsFound = async () => {
+  const confirmed = window.confirm("Are you sure you want to mark this item as found?");
+  if (!confirmed) return;
 
+  setLoading(true);
+
+  try {
+    // First, check all related records to determine the appropriate status
+    const [purchaseRes, bookingRes, transactionRes] = await Promise.all([
+      supabase.from('purchase').select('status').eq('itemid', itemid),
+      supabase.from('booking').select('status').eq('itemid', itemid),
+      supabase.from('transaction').select('status').eq('itemid', itemid),
+    ]);
+
+    if (purchaseRes.error || bookingRes.error || transactionRes.error) {
+      setError(purchaseRes.error?.message || bookingRes.error?.message || transactionRes.error?.message);
+      setLoading(false);
+      return;
+    }
+
+    // Combine all related records
+    const allRelatedRecords = [
+      ...(purchaseRes.data || []),
+      ...(bookingRes.data || []),
+      ...(transactionRes.data || [])
+    ];
+
+    let newStatus = 'available'; // Default status
+
+    if (allRelatedRecords.length > 0) {
+      // Check if any record has pending or open status
+      const hasPendingOrOpen = allRelatedRecords.some(record => 
+        record.status.toLowerCase() === 'pending' || record.status.toLowerCase() === 'open'
+      );
+
+      // Check if any record has closed status
+      const hasClosed = allRelatedRecords.some(record => 
+        record.status.toLowerCase() === 'closed'
+      );
+
+      if (hasPendingOrOpen) {
+        newStatus = 'reserved';
+      } else if (hasClosed) {
+        newStatus = 'sold';
+      }
+      // If neither pending/open nor closed, it remains 'available'
+    }
+
+    // Update the inventory status
+    const { error: updateError } = await supabase
+      .from('inventory')
+      .update({ status: newStatus })
+      .eq('itemid', itemid);
+
+    if (updateError) {
+      setError(updateError.message);
+      setLoading(false);
+      return;
+    } else {
+      window.alert(`Item has been marked as found and status updated to ${newStatus.toUpperCase()}.`);
+      
+      // Refresh the data to reflect changes
+      const { data: updatedData, error: refreshError } = await supabase
+        .from('inventory')
+        .select('*')
+        .eq('itemid', itemid)
+        .single();
+
+      if (refreshError) {
+        setError(refreshError.message);
+      } else {
+        setData(updatedData);
+        setEditData({ ...updatedData });
+      }
+      
+      navigate(-1);
+    }
+
+  } catch (error) {
+    setError(error.message);
+  }
+
+  setLoading(false);
+};
 
   return (
     <div className="bg-gray-100 min-h-screen px-4 py-2">
@@ -206,19 +277,24 @@ const handleDelete = async () => {
           <div className="bg-yellow-600 text-white py-3 px-4 flex justify-between items-center rounded-t-md">
             <h2 className="font-semibold">Item Information</h2>
             <div>
-              {isEditMode && (
+              {editData.status.toLowerCase() !== 'lost' ? (
                 <button
-                  onClick={handleDelete}
-                  disabled={loading}
-                  className="bg-red-600 text-white px-4 py-1 rounded text-sm mr-2"
+                  onClick={handleMarkAsLost}
+                  className="bg-red-600 hover:bg-red-800 text-white px-4 py-1 rounded text-sm mr-2 duration-100"
                 >
-                  {loading ? 'Deleting...' : 'Delete'}
+                  Mark as Lost
                 </button>
-                
+              ) : (
+                <button
+                  onClick={handleMarkAsFound}
+                  className="bg-green-700 hover:bg-green-900 duration-100 text-white px-4 py-1 rounded text-sm mr-2"
+                >
+                  Mark as Found
+                </button>
               )}
               <button
                 onClick={handleEditToggle}
-                className="bg-gray-800 text-white px-4 py-1 rounded text-sm"
+                className="bg-gray-800 hover:bg-gray-900 duration-100 text-white px-4 py-1 rounded text-sm"
               >
                 {isEditMode ? 'Cancel' : 'Settings'}
               </button>
@@ -226,7 +302,7 @@ const handleDelete = async () => {
                 <button
                   onClick={handleSave}
                   disabled={loading}
-                  className="bg-gray-800 text-white px-4 py-1 rounded text-sm ml-2"
+                  className="bg-gray-800 hover:bg-gray-900 duration-100 text-white px-4 py-1 rounded text-sm ml-2"
                 >
                   {loading ? 'Saving...' : 'Save Changes'}
                 </button>
