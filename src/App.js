@@ -1,5 +1,6 @@
 import React from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import ProtectedRoute from "../src/context/ProtectedRoute";
 import PrintBooking from "./components/booking/PrintBooking-1";
 import PrintBooking2 from "./components/booking/PrintBooking-2";
 import PrintBooking3 from "./components/booking/PrintBooking-3";
@@ -8,7 +9,6 @@ import PrintPurchase from "./components/purchase/PrintPurchase";
 import Homepage from "./components/homepage";
 import '../src/index.css'
 import Layout from "./components/Layout";
-import SetPrice from "./components/SetPrice";
 import BookingListing from "./components/booking/BookingListing";
 import AddBooking from "./components/booking/AddBooking";
 import TransactionListing from "./components/transaction/TransactionListing";
@@ -36,6 +36,8 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<LogIn />} />
+
+          
           <Route path="/booking/printBooking-1" element={<PrintBooking />} />
           <Route path="/booking/printBooking-2" element={<PrintBooking2 />}/>
           <Route path="/booking/printBooking-3" element={<PrintBooking3 />}/>
@@ -47,22 +49,22 @@ function App() {
           <Route path="/booking/bookingDetails/printBooking2" element={<BookingInvoice2 />}/>
           <Route path="/booking/bookingDetails/printBooking3" element={<BookingInvoice3 />}/>
           <Route element={<Layout />}>
-            <Route path="/dashboard"element={<Homepage />}/>
-            <Route path="/booking/bookingListing" element={<BookingListing />}/>
-            <Route path="/booking/bookingDetails" element={<BookingDetails />} />
-            <Route path="/booking/bookingHistory" element={<BookingHistory />} />
-            <Route path="/booking/addBooking" element={<AddBooking />}/>
-            <Route path="/transaction/transactionListing" element={<TransactionListing />}/>
-            <Route path="/transaction/transactionDetails" element={<TransactionDetails />}/>
-            <Route path="/transaction/addTransaction" element={<AddTransaction />}/>
-            <Route path="/purchase/purchaseListing" element={<PurchaseListing />}/>
-            <Route path="/purchase/purchaseDetails" element={<PurchaseDetails />}/>
-            <Route path="/purchase/addPurchase" element={<AddPurchase/>}/>
-            <Route path="/inventory/itemListing" element={<ItemListing />}/>
-            <Route path="/inventory/itemDetails" element={<ItemDetails />}/>
-            <Route path="/inventory/addItem" element={<AddItem />}/>
-            <Route path="/finance" element={<Finance />}/>
-            <Route path="/employee/employeeListing" element={<EmployeeListing />} />
+            <Route path="/dashboard"element={<ProtectedRoute><Homepage /></ProtectedRoute>}/>
+            <Route path="/booking/bookingListing" element={<ProtectedRoute><BookingListing /></ProtectedRoute>}/>
+            <Route path="/booking/bookingDetails" element={<ProtectedRoute><BookingDetails /></ProtectedRoute>} />
+            <Route path="/booking/bookingHistory" element={<ProtectedRoute><BookingHistory /></ProtectedRoute>} />
+            <Route path="/booking/addBooking" element={<ProtectedRoute><AddBooking /></ProtectedRoute>}/>
+            <Route path="/transaction/transactionListing" element={<ProtectedRoute><TransactionListing /></ProtectedRoute>}/>
+            <Route path="/transaction/transactionDetails" element={<ProtectedRoute><TransactionDetails /></ProtectedRoute>}/>
+            <Route path="/transaction/addTransaction" element={<ProtectedRoute><AddTransaction /></ProtectedRoute>}/>
+            <Route path="/purchase/purchaseListing" element={<ProtectedRoute><PurchaseListing /></ProtectedRoute>}/>
+            <Route path="/purchase/purchaseDetails" element={<ProtectedRoute><PurchaseDetails /></ProtectedRoute>}/>
+            <Route path="/purchase/addPurchase" element={<ProtectedRoute><AddPurchase/></ProtectedRoute>}/>
+            <Route path="/inventory/itemListing" element={<ProtectedRoute><ItemListing /></ProtectedRoute>}/>
+            <Route path="/inventory/itemDetails" element={<ProtectedRoute><ItemDetails /></ProtectedRoute>}/>
+            <Route path="/inventory/addItem" element={<ProtectedRoute><AddItem /></ProtectedRoute>}/>
+            <Route path="/finance" element={<ProtectedRoute><Finance /></ProtectedRoute>}/>
+            <Route path="/employee/employeeListing" element={<ProtectedRoute><EmployeeListing /></ProtectedRoute>} />
           </Route>
         </Routes>
       </BrowserRouter>

@@ -1,10 +1,12 @@
 import { createContext, useEffect, useState, useContext } from "react";
+import { useIdleTimer } from "react-idle-timer";
 import { supabase } from "../supabaseClient";
 
 const AuthContext = createContext();
 
 export const AuthContextProvider = ({ children }) => {
   const [userData, setUserData] = useState(null);
+  const [loading, setLoading] = useState(true); // Add loading state
 
   // Load user from localStorage on mount
   useEffect(() => {
@@ -12,7 +14,23 @@ export const AuthContextProvider = ({ children }) => {
     if (storedUser) {
       setUserData(JSON.parse(storedUser));
     }
+    setLoading(false); // Set loading to false after initialization
   }, []);
+
+  // Idle timer callback
+  const handleOnIdle = () => {
+    if (userData) {
+      signOut();
+      alert("You have been signed out due to inactivity.");
+    }
+  };
+
+  // Initialize the idle timer
+  useIdleTimer({
+    timeout: 30 * 60 * 1000, // Time out after 30 minutes
+    onIdle: handleOnIdle,
+    debounce: 500
+  });
 
   // Sign up (insert into 'employee' table)
   const signUpNewUser = async (username, password, role) => {
@@ -101,13 +119,15 @@ export const AuthContextProvider = ({ children }) => {
         signInUser,
         signOut,
         setNewPrice,
-        userData
+        userData,
+        loading
       }}
     >
       {children}
     </AuthContext.Provider>
   );
 };
+
 
 export const UserAuth = () => {
   return useContext(AuthContext);
