@@ -9,14 +9,10 @@ const PaymentSummary = () => {
   const [data, setData] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [editData, setEditData] = useState('');
-  const [itemSearch, setItemSearch] = useState('');
-  const [isEditMode, setIsEditMode] = useState(false);
   
   // Payment Summary state
   const [currentGoldPrice, setCurrentGoldPrice] = useState('');
   const [workmanshipPrice, setWorkmanshipPrice] = useState(0);
-  const [makingCharges, setMakingCharges] = useState('');
   const [total, setTotal] = useState(0);
   const [cashAmt, setCashAmt] = useState(0);
   const [qrAmt, setQrAmt] = useState(0);
@@ -26,7 +22,6 @@ const PaymentSummary = () => {
   // Simplified state for managing payment actions
   const [saveEnabled, setSaveEnabled] = useState(true);
   const [transactionStatus, setTransactionStatus] = useState('open');
-  const [inputsModified, setInputsModified] = useState(false);
 
   const search = new URLSearchParams(useLocation().search);
   const purchaseno = search.get("purchaseNo");
@@ -49,9 +44,6 @@ const PaymentSummary = () => {
         setError(error.message);
       } else {
         setData(data);
-        setEditData(JSON.parse(JSON.stringify(data))); // Create a deep copy for editing
-        setItemSearch(data.inventory.itemid); // Initialize item search with current itemid
-        setMakingCharges(data.inventory.makingcharges);
         
         // Set payment type from data
         if (data.paymenttype) {
@@ -143,7 +135,6 @@ const PaymentSummary = () => {
     setTotal(calcTotal.toFixed(2));
     
     // Mark as modified to enable the save button
-    setInputsModified(true);
     setSaveEnabled(true);
   };
 
@@ -182,7 +173,6 @@ const PaymentSummary = () => {
     }
     
     // Mark as modified to enable the save button
-    setInputsModified(true);
     setSaveEnabled(true);
   };
 
@@ -210,7 +200,6 @@ const PaymentSummary = () => {
     }
     
     // Mark as modified
-    setInputsModified(true);
     setSaveEnabled(true);
   };
 
@@ -223,7 +212,6 @@ const PaymentSummary = () => {
       setter(val);
       
       // Mark inputs as modified to enable save button
-      setInputsModified(true);
       setSaveEnabled(true);
     }
   };
@@ -237,7 +225,6 @@ const PaymentSummary = () => {
       setWorkmanshipPrice(val);
       
       // Mark inputs as modified
-      setInputsModified(true);
       setSaveEnabled(true);
     }
   };
@@ -250,7 +237,6 @@ const PaymentSummary = () => {
   // Handle Save button click
   const handleSave = () => {
     setSaveEnabled(false);
-    setInputsModified(false);
   };
 
   // Calculate credit amount
@@ -518,53 +504,18 @@ const PaymentSummary = () => {
       return;
     }
 
-    // Format date for display
-    const formattedDate = data.date 
-      ? new Date(data.date).toLocaleDateString('en-GB', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric'
-        })
-      : new Date().toLocaleDateString('en-GB', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric'
-        });
-
-    // Calculate gold price (weight * price per gram)
-    const goldPrice = (parseFloat(data.inventory.weight) * parseFloat(currentGoldPrice)).toFixed(2);
-    
-    // Prepare URL parameters with all purchase data
-    const params = new URLSearchParams({
-      referenceNumber: data.purchaseno || '',
-      date: formattedDate,
-      customerName: data.customername || '',
-      itemType: data.inventory.type || '',
-      itemCode: data.inventory.itemid || '',
-      itemDescription: data.inventory.name || '',
-      weight: parseFloat(data.inventory.weight).toFixed(2) || '0.00',
-      pricePerGram: parseFloat(currentGoldPrice).toFixed(2) || '0.00',
-      goldPrice: goldPrice,
-      workmanship: parseFloat(workmanshipPrice).toFixed(2) || '0.00',
-      total: parseFloat(total).toFixed(2) || '0.00',
-      salesperson: data.employeecreated || '',
-      paymentType: paymentType ? paymentType.charAt(0).toUpperCase() + paymentType.slice(1) : 'Cash',
-      dailyGoldRate: parseFloat(currentGoldPrice).toFixed(2) || '0.00'
-    });
-
-    
-      // Open the print page in a new window without blocking the main window
-      const printWindow = window.open(`/purchase/printPurchase?purchaseNo=${data.purchaseno}`, '_blank','noopener','noreferrer');
-      if (printWindow) {
-        printWindow.blur();
-        window.focus();
-      }
-    };
+    // Open the print page in a new window without blocking the main window
+    const printWindow = window.open(`/purchase/printPurchase?purchaseNo=${data.purchaseno}`, '_blank','noopener','noreferrer');
+    if (printWindow) {
+      printWindow.blur();
+      window.focus();
+    }
+  };
 
   if (error) window.alert(`Error: ${error}`);
   if (!data) return <div className='text-gray-600 text-sm p-6'>Loading purchase details</div>;
   
-  const formData = isEditMode ? editData : data;
+  const formData = data;
   const isPaymentDisabled = transactionStatus === 'closed';
   const isInputDisabled = transactionStatus === 'closed' || transactionStatus === 'cancelled' || transactionStatus === 'pending';
   const isRecalculateDisabled = transactionStatus === 'closed' || transactionStatus === 'cancelled' || transactionStatus === 'pending';

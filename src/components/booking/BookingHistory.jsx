@@ -5,8 +5,6 @@ import { Search, ChevronDown } from 'lucide-react';
 
 const BookingHistory = () => {
   const [data, setData] = useState([]);
-  const [error, setError] = useState(null);
-
   const [loading, setLoading] = useState(false);
 
   const [customerName, setCustomerName] = useState('');
@@ -31,7 +29,6 @@ const BookingHistory = () => {
         if (error) throw error;
         setData(data || []);
       } catch (err) {
-        setError(err.message);
         window.alert(`Error: ${err.message}`);
       } finally {
         setLoading(false); // Set loading to false after fetching
@@ -84,7 +81,6 @@ const BookingHistory = () => {
       if (error) throw error;
       setData(filteredData || []);
     } catch (err) {
-      setError(err.message);
       window.alert(`Error: ${err.message}`);
     } finally {
       setLoading(false); // Set loading to false after fetching

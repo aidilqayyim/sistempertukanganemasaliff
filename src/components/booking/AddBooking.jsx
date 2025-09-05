@@ -89,8 +89,15 @@ const AddBooking = () => {
     setLoading(true);
     setError('');
 
+    // Ensure item ID is selected
+    if (!form.itemid) {
+      setLoading(false);
+      window.alert('Please select an item before submitting the booking.');
+      return;
+    }
+
     // Insert booking
-    const { data, error } = await supabase.from('booking').insert([form]);
+    const { error } = await supabase.from('booking').insert([form]);
     
     if (error) {
       setLoading(false);
@@ -180,6 +187,7 @@ const AddBooking = () => {
                   name="customername"
                   value={form.customername}
                   onChange={handleChange}
+                  maxLength={50}
                   required
                   className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
                 />
@@ -192,6 +200,7 @@ const AddBooking = () => {
                   name="phoneno"
                   value={form.phoneno}
                   onChange={handleChange}
+                  maxLength={15}
                   required
                   className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
                 />
@@ -203,6 +212,7 @@ const AddBooking = () => {
                   name="description"
                   value={form.description}
                   onChange={handleChange}
+                  maxLength={100}
                   className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
                 />
               </div>
@@ -264,6 +274,7 @@ const AddBooking = () => {
               name="notes"
               value={form.notes}
               onChange={handleChange}
+              maxLength={100}
               className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none h-20 uppercase"
             />
           </div>
@@ -285,6 +296,7 @@ const AddBooking = () => {
                   name="itemid"
                   value={form.itemid}
                   readOnly
+                  required
                   className="border border-gray-300 rounded-l px-3 py-2 w-full bg-white focus:outline-none uppercase"
                 />
                 <button 

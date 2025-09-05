@@ -13,7 +13,7 @@ const PrintFinance = () => {
   const type = queryParams.get('type') || 'all';
   const paymenttype = queryParams.get('paymenttype') || '';
   const statusRaw = queryParams.get('status') || '';
-  const status = statusRaw ? statusRaw.split(',') : []; // ✅ convert to array
+  const status = React.useMemo(() => (statusRaw ? statusRaw.split(',') : []), [statusRaw]);
   const createdby = queryParams.get('createdby') || '';
 
   const [data, setData] = useState([]);
@@ -109,7 +109,7 @@ const PrintFinance = () => {
     };
 
     fetchData();
-  }, [customername, datefrom, dateto, type, paymenttype, statusRaw, createdby]);
+  }, [customername, datefrom, dateto, type, paymenttype, statusRaw, status, createdby]);
 
   const grandTotal = data.reduce((sum, item) => sum + parseFloat(item.total || 0), 0).toFixed(2);
 

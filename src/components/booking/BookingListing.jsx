@@ -5,7 +5,6 @@ import { Search } from 'lucide-react';
 
 const BookingListing = () => {
   const [data, setData] = useState([]);
-  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const [customerName, setCustomerName] = useState('');
@@ -30,7 +29,6 @@ const BookingListing = () => {
         if (error) throw error;
         setData(data || []);
       } catch (err) {
-        setError(err.message);
         window.alert(`Error: ${err.message}`);
       } finally {
         setLoading(false);
@@ -80,7 +78,6 @@ const BookingListing = () => {
       if (error) throw error;
       setData(filteredData || []);
     } catch (err) {
-      setError(err.message);
       window.alert(`Error: ${err.message}`);
     } finally {
       setLoading(false);

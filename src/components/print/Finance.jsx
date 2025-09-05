@@ -15,7 +15,6 @@ const Finance = () => {
     return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
   };
 
-  const [error, setError] = useState(null);
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -57,7 +56,6 @@ const Finance = () => {
 
   const handleSearch = async (e) => {
     e.preventDefault();
-    setError(null);
     setData([]);
     setHasSearched(false);
     setLoading(true);
@@ -120,7 +118,6 @@ const Finance = () => {
       setLoading(false);
     } catch (err) {
       console.error('Search error:', err);
-      setError(err.message);
       window.alert(`Error: ${err.message}`);
     }
   };
@@ -175,7 +172,7 @@ const Finance = () => {
       createdby,
       status: status.join(','), // ✅ pass array as comma-separated string
     });
-    window.open(`/finance/print?${params.toString()}`, '_blank');
+    window.open(`/finance/print?${params.toString()}`, '_blank','noopener','noreferrer');
   };
 
   return (

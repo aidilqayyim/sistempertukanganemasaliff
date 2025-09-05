@@ -63,7 +63,7 @@ const AddItem = () => {
       status: form.status,
     };
 
-    const { data, error } = await supabase.from('inventory').insert([payload]);
+    const { error } = await supabase.from('inventory').insert([payload]);
 
     if (error) {
       alert('Insert failed: ' + error.message);

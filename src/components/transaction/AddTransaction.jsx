@@ -101,7 +101,7 @@ const AddTransaction = () => {
       date: localDate,
     };
 
-    const { data, error } = await supabase.from('transaction').insert([transactionData]);
+    const { error } = await supabase.from('transaction').insert([transactionData]);
 
     if (error) {
       alert('Insert failed: ' + error.message);
@@ -118,7 +118,7 @@ const AddTransaction = () => {
     if (itemError) {
       alert('Transaction added but failed to fetch item status: ' + itemError.message);
     } else if (itemData?.status === 'available') {
-      const { error: updateError } = await supabase
+      await supabase
         .from('inventory')
         .update({ status: 'reserved' })
         .eq('itemid', form.itemid);

@@ -3,15 +3,17 @@ import { supabase } from '../../supabaseClient';
 
 const ItemPopup = () => {
   const [data, setData] = useState([]);
-  const [error, setError] = useState(null);
   const [item, setItem] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [showAllItems, setShowAllItems] = useState(false);
   const itemsPerPage = 10;
 
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
     const fetchData = async () => {
       try {
+        setLoading(true);
         let query = supabase.from('inventory').select('*');
         
         // Filter to show only available items if checkbox is not checked
@@ -23,8 +25,9 @@ const ItemPopup = () => {
         if (error) throw error;
         setData(data || []);
       } catch (err) {
-        setError(err.message);
         window.alert(`Error: ${err.message}`);
+      } finally {
+        setLoading(false);
       }
     };
     fetchData();
@@ -34,6 +37,7 @@ const ItemPopup = () => {
   useEffect(() => {
     const delayDebounce = setTimeout(async () => {
       try {
+        setLoading(true);
         let query = supabase.from('inventory').select('*');
         
         if (item.trim() === '') {
@@ -54,8 +58,9 @@ const ItemPopup = () => {
         setData(data || []);
         setCurrentPage(1); // Reset to first page after search
       } catch (err) {
-        setError(err.message);
         window.alert(`Error: ${err.message}`);
+      } finally {
+        setLoading(false);
       }
     }, 300); // 300ms debounce
 
@@ -172,7 +177,13 @@ const ItemPopup = () => {
               </tr>
             </thead>
             <tbody className="text-gray-600 text-xs">
-              {currentData.length > 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan="8" className="p-4 text-center text-gray-500 text-xs">
+                    Loading...
+                  </td>
+                </tr>
+              ) : currentData.length > 0 ? (
                 currentData.map((item, index) => {
                   const formattedWeight = parseFloat(item.weight).toFixed(2);
                   const formattedMakingCharges = parseFloat(item.makingcharges).toFixed(2);

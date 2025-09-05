@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
-import { Search, ChevronDown } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const BookingDetails = () => {
@@ -10,7 +10,6 @@ const BookingDetails = () => {
   const [isEditMode, setIsEditMode] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [itemSearch, setItemSearch] = useState('');
 
   const search = new URLSearchParams(useLocation().search);
   const bookno = search.get("bookingNo");
@@ -33,7 +32,6 @@ const BookingDetails = () => {
       else {
         setData(data);
         setEditData(JSON.parse(JSON.stringify(data))); // Create a deep copy for editing
-        setItemSearch(data.inventory.itemid); // Initialize item search with current itemid
       }
       setLoading(false);
     };
@@ -45,7 +43,6 @@ const BookingDetails = () => {
   useEffect(() => {
     const handleMessage = async (event) => {
       if (event.data?.selectedItem && isEditMode) {
-        setItemSearch(event.data.selectedItem);
         
         // Fetch the inventory data for the selected item
         const { data: inventoryData, error } = await supabase
@@ -76,7 +73,6 @@ const BookingDetails = () => {
     if (isEditMode) {
       // If we're exiting edit mode without saving, reset the form
       setEditData(JSON.parse(JSON.stringify(data)));
-      setItemSearch(data.inventory.itemid);
     }
     setIsEditMode(!isEditMode);
   };
@@ -164,12 +160,6 @@ const BookingDetails = () => {
     }
   };
 
-  // Legacy function for backward compatibility
-  const checkItemUsage = async (itemid, currentBookno) => {
-    const result = await checkItemUsageAndStatus(itemid, currentBookno);
-    return result.isUsed;
-  };
-
   // Enhanced function to update inventory status based on usage
   const updateInventoryStatus = async (itemid, targetStatus, currentBookno) => {
     try {
@@ -238,10 +228,10 @@ const handleSave = async () => {
     // Step 1: Handle previous item status if item changed
     if (itemHasChanged) {
       // Update previous item status
-      const previousResult = await updateInventoryStatus(previousItemId, 'available', bookno);
+      await updateInventoryStatus(previousItemId, 'available', bookno);
       
       // Update new item status
-      const newResult = await updateInventoryStatus(newItemId, 'reserved', bookno);
+      await updateInventoryStatus(newItemId, 'reserved', bookno);
     }
 
     // Step 2: Update the booking record
@@ -469,7 +459,7 @@ const handlePrintCustomerReceipt = () => {
   }
   
   // Open the print page in a new window without blocking the main window
-  window.open(`/booking/bookingDetails/printBooking1?bookingNo=${bookno}`, '_blank');
+  window.open(`/booking/bookingDetails/printBooking1?bookingNo=${bookno}`, '_blank','noopener','noreferrer');
   
 };
 
@@ -480,7 +470,7 @@ const handlePrintStoreReceipt = () => {
   }
   
   // Open the print page in a new window without blocking the main window
-  window.open(`/booking/bookingDetails/printBooking2?bookingNo=${bookno}`, '_blank');
+  window.open(`/booking/bookingDetails/printBooking2?bookingNo=${bookno}`, '_blank','noopener','noreferrer');
   };
 
 const handlePrintCompletionReceipt = () => {
@@ -490,7 +480,7 @@ const handlePrintCompletionReceipt = () => {
   }
   
   // Open the print page in a new window without blocking the main window
-  window.open(`/booking/bookingDetails/printBooking3?bookingNo=${bookno}`, '_blank');
+  window.open(`/booking/bookingDetails/printBooking3?bookingNo=${bookno}`, '_blank','noopener','noreferrer');
   
 };
 
@@ -513,10 +503,23 @@ const handlePrintCompletionReceipt = () => {
       {/* Main Information Panel */}
       <div className="bg-yellow-600 text-white py-3 px-4 flex justify-between items-center rounded-t-md">
         <h2 className="font-semibold">Booking Information</h2>
-        <div>
+        <div className='space-x-2'>
+          {isEditMode ? (
+            <button
+              onClick={handleCancelBooking}
+                className='bg-red-600 hover:bg-red-800 duration-100 text-white px-4 py-1 rounded text-sm'
+              >
+                {loading ? 'Cancelling...' : 'Cancel Booking'}
+            </button>
+          ) : ('')}
           <button 
             onClick={handleEditToggle}
-            className="bg-gray-800 hover:bg-gray-900 duration-100 text-white px-4 py-1 rounded text-sm"
+            className={`px-4 py-1 rounded text-sm text-white bg-gray-800 hover:bg-gray-900 duration-100 ${
+              formData.status?.toLowerCase() !== 'in repair'
+                ? 'opacity-50 cursor-not-allowed'
+                : ''
+            }`}
+            disabled={['cancelled', 'completed'].includes(formData.status.toLowerCase())}
           >
             {isEditMode ? 'Cancel' : 'Settings'}
           </button>
@@ -539,6 +542,7 @@ const handlePrintCompletionReceipt = () => {
                 value={formData.customername}
                 onChange={(e) => handleInputChange(e)}
                 readOnly={!isEditMode}
+                maxLength={50}
                 className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase" }
                 required
               />
@@ -547,11 +551,12 @@ const handlePrintCompletionReceipt = () => {
             <div className="mb-3">
               <label className="block text-gray-600 mb-1">Tel. No</label>
               <input
-                type="number"
+                type="text"
                 name="phoneno"
                 value={formData.phoneno}
                 onChange={(e) => handleInputChange(e)}
                 readOnly={!isEditMode}
+                maxLength={15}
                 className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase" }
                 required
               />
@@ -564,6 +569,7 @@ const handlePrintCompletionReceipt = () => {
                 value={formData.description}
                 onChange={(e) => handleInputChange(e)}
                 readOnly={!isEditMode}
+                maxLength={100}
                 className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase" }
               />
             </div>
@@ -611,33 +617,12 @@ const handlePrintCompletionReceipt = () => {
             
             <div className="mb-0">
               <label className="block text-gray-600 mb-1">Status</label>
-              {isEditMode ? (
-                formData.status.toLowerCase() === 'in repair' ? (
-                  <select
-                    name="status"
-                    value={formData.status}
-                    onChange={(e) => handleInputChange(e)}
-                    className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
-                  >
-                    <option value="in repair">IN REPAIR</option>
-                    <option value="cancelled">CANCELLED</option>
-                  </select>
-                ) : (
-                  <input
-                    type="text"
-                    value={formData.status}
-                    readOnly
-                    className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
-                  />
-                )
-              ) : (
                 <input
                   type="text"
                   value={formData.status}
                   readOnly
                   className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
                 />
-              )}
               <label className="block text-gray-600 mb-1 mt-3">Created By</label>
                 <input
                   type="text"
@@ -656,6 +641,7 @@ const handlePrintCompletionReceipt = () => {
             value={formData.notes}
             onChange={(e) => handleInputChange(e)}
             readOnly={!isEditMode}
+            maxLength={100}
             className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none h-20 uppercase" : "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none bg-gray-50 h-20 uppercase" }
           />
         </div>
@@ -798,12 +784,6 @@ const handlePrintCompletionReceipt = () => {
           {/* Buttons for "in repair" status */}
           {formData.status.toLowerCase() === 'in repair' && (
             <>
-              <button
-                onClick={handleCancelBooking}
-                className="bg-red-500 text-white px-3 py-2 rounded hover:bg-red-800 transition duration-200 text-sm mr-3"
-              >
-                Cancel Booking
-              </button>
               <button
                 onClick={handleCompleteBooking}
                 className="bg-gray-700 text-white px-3 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm"

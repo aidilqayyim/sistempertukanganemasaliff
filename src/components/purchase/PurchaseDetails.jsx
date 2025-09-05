@@ -9,7 +9,6 @@ const PurchaseDetails = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [editData, setEditData] = useState('');
-  const [itemSearch, setItemSearch] = useState('');
   const [isEditMode, setIsEditMode] = useState(false);
 
   const search = new URLSearchParams(useLocation().search);
@@ -35,7 +34,6 @@ const PurchaseDetails = () => {
       } else {
         setData(data);
         setEditData(JSON.parse(JSON.stringify(data)));
-        setItemSearch(data.inventory.itemid);
       }
       setLoading(false);
     };
@@ -60,7 +58,6 @@ const PurchaseDetails = () => {
   const handleEditToggle = () => {
     if (isEditMode) {
       setEditData(JSON.parse(JSON.stringify(data)));
-      setItemSearch(data.inventory.itemid);
     }
     setIsEditMode(!isEditMode);
   };
@@ -314,7 +311,6 @@ const PurchaseDetails = () => {
   useEffect(() => {
     const handleMessage = async (event) => {
       if (event.data?.selectedItem && isEditMode) {
-        setItemSearch(event.data.selectedItem);
 
         const { data: inventoryData, error } = await supabase
           .from('inventory')

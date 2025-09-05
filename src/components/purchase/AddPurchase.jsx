@@ -43,12 +43,6 @@ const AddPurchase = () => {
     employeecreated: ''
   });
 
-  const [statusOptions, setStatusOptions] = useState([]);
-
-  useEffect(() => {
-    fetchStatusOptions();
-  }, []);
-
   useEffect(() => {
     if (userData?.username) {
       setForm(prev => ({ ...prev, employeecreated: userData.username }));
@@ -89,12 +83,6 @@ const AddPurchase = () => {
     window.open('/inventory/itemPopup', 'ItemPopup', 'width=1100,height=600,scrollbars=yes');
   };
 
-  const fetchStatusOptions = async () => {
-    const { data, error } = await supabase.from('purchase_status').select('name');
-    if (!error && data) {
-      setStatusOptions(data.map(item => item.name));
-    }
-  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -111,7 +99,7 @@ const AddPurchase = () => {
     };
 
     // Insert into purchase table
-    const { data, error } = await supabase.from('purchase').insert([payload]);
+    const { error } = await supabase.from('purchase').insert([payload]);
 
     if (error) {
       alert('Insert failed: ' + error.message);
@@ -129,7 +117,7 @@ const AddPurchase = () => {
       alert('Purchase added but failed to fetch item status: ' + itemError.message);
     } else if (itemData?.status === 'available') {
       // Update item status to "reserved"
-      const { error: updateError } = await supabase
+      await supabase
         .from('inventory')
         .update({ status: 'reserved' })
         .eq('itemid', form.itemid);

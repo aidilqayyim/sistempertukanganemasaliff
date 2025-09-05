@@ -7,7 +7,6 @@ const LogIn = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false)
 
-  const [loading, setLoading] = useState("")
   const { signInUser } = UserAuth();
   const navigate = useNavigate();
 
@@ -30,9 +29,8 @@ const LogIn = () => {
       return;
     }
 
-    setLoading(true)
 
-    try{
+    try {
         const result = await signInUser(username, password)
 
         if (result.success) {
@@ -44,8 +42,6 @@ const LogIn = () => {
         }
     } catch (error) {
         window.alert("an error occured");
-    } finally {
-        setLoading(false);
     }
   };
   

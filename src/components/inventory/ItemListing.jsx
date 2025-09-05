@@ -5,7 +5,6 @@ import { ChevronDown } from 'lucide-react';
 
 const ItemListing = () => {
   const [data, setData] = useState([]);
-  const [error, setError] = useState(null);
 
   const [loading, setLoading] = useState(true);
 
@@ -33,7 +32,6 @@ const ItemListing = () => {
         if (error) throw error;
         setData(data || []);
       } catch (err) {
-        setError(err.message);
         window.alert(`Error: ${err.message}`);
       } finally {
         setLoading(false);
@@ -60,7 +58,6 @@ const ItemListing = () => {
       if (error) throw error;
       setData(filteredData || []);
     } catch (err) {
-      setError(err.message);
       window.alert(`Error: ${err.message}`);
     } finally {
       setLoading(false);
@@ -81,7 +78,6 @@ const ItemListing = () => {
       .order('datecreated', { ascending: false })
       .then(({ data, error }) => {
         if (error) {
-          setError(error.message);
           window.alert(`Error: ${error.message}`);
         } else {
           setData(data || []);
