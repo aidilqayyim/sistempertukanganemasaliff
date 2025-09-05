@@ -15,50 +15,63 @@ const TransactionHistory = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 20;
 
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
     fetchData();
   }, []);
 
   const fetchData = async () => {
-    const { data, error } = await supabase
-      .from('transaction')
-      .select('*, inventory(name, itemid)')
-      .order('refno', { ascending: false });
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('transaction')
+        .select('*, inventory(name, itemid)')
+        .order('refno', { ascending: false });
 
-    if (error) {
-      alert(error.message);
-    } else {
-      setData(data || []);
+        if (error) throw error;
+        setData(data || []);
+    } catch (err) {
+        alert(err.message);
+        window.alert(`Error: ${err.message}`);
+    } finally {
+        setLoading(false); // Set loading to false after fetching
     }
   };
 
   const handleSearch = async (e) => {
     e.preventDefault();
-    let query = supabase.from('transaction').select('*, inventory(*)');
 
-    if (customerName) query = query.ilike('customername', `%${customerName}%`);
-    if (refNo) query = query.ilike('refno', `%${refNo}%`);
-    if (paymenttype) query = query.ilike('paymenttype', `%${paymenttype}%`);
-    if (itemSearch) query = query.ilike('inventory.name', `%${itemSearch}%`);
-    if (status) query = query.ilike('status', `%${status}%`);
-    if (fromDate) {
-      const fromISO = new Date(fromDate).toISOString();
-      query = query.gte('date', fromISO);
-    }
-    if (toDate) {
-      const toEndOfDay = new Date(toDate);
-      toEndOfDay.setHours(23, 59, 59, 999);
-      const toISO = toEndOfDay.toISOString();
-      query = query.lte('date', toISO);
-    }
+    try {
+      setLoading(true);
+      let query = supabase.from('transaction').select('*, inventory(*)');
+
+      if (customerName) query = query.ilike('customername', `%${customerName}%`);
+      if (refNo) query = query.ilike('refno', `%${refNo}%`);
+      if (paymenttype) query = query.ilike('paymenttype', `%${paymenttype}%`);
+      if (itemSearch) query = query.ilike('inventory.name', `%${itemSearch}%`);
+      if (status) query = query.ilike('status', `%${status}%`);
+      if (fromDate) {
+        const fromISO = new Date(fromDate).toISOString();
+        query = query.gte('date', fromISO);
+      }
+      if (toDate) {
+        const toEndOfDay = new Date(toDate);
+        toEndOfDay.setHours(23, 59, 59, 999);
+        const toISO = toEndOfDay.toISOString();
+        query = query.lte('date', toISO);
+      }
+      
+      const { data: filteredData, error } = await query.order('refno', { ascending: false });
     
-    const { data: filteredData, error } = await query.order('refno', { ascending: false });
-
-    if (error) {
-      alert(error.message);
-    } else {
+      if (error) throw error;
       setData(filteredData || []);
       setCurrentPage(1);
+    } catch (err) {
+      alert(err.message);
+      window.alert(`Error: ${err.message}`);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -229,7 +242,13 @@ const TransactionHistory = () => {
               </tr>
             </thead>
             <tbody className="text-gray-600 text-[13.5px]">
-              {currentData.length > 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan="8" className="p-4 text-center text-gray-500">
+                    Loading...
+                  </td>
+                </tr>
+              ) : currentData.length > 0 ? (
                 currentData.map((item, index) => (
                   <tr
                     key={item.refno}

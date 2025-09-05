@@ -7,6 +7,8 @@ const ItemListing = () => {
   const [data, setData] = useState([]);
   const [error, setError] = useState(null);
 
+  const [loading, setLoading] = useState(true);
+
   // ✅ Added states for filters
   const [itemId, setItemId] = useState('');
   const [itemName, setItemName] = useState('');
@@ -21,6 +23,7 @@ const ItemListing = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        setLoading(true);
         const { data, error } = await supabase
           .from('inventory')
           .select('*')
@@ -32,6 +35,8 @@ const ItemListing = () => {
       } catch (err) {
         setError(err.message);
         window.alert(`Error: ${err.message}`);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -41,6 +46,7 @@ const ItemListing = () => {
   const handleSearch = async (e) => {
     e.preventDefault();
     try {
+      setLoading(true);
       let query = supabase.from('inventory').select('*');
 
       if (itemId.trim() !== '') query = query.ilike('itemid', `%${itemId}%`);
@@ -56,6 +62,8 @@ const ItemListing = () => {
     } catch (err) {
       setError(err.message);
       window.alert(`Error: ${err.message}`);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -216,7 +224,13 @@ const ItemListing = () => {
               </tr>
             </thead>
             <tbody className="text-gray-600">
-              {currentData.length > 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan="8" className="p-4 text-center text-gray-500">
+                    Loading...
+                  </td>
+                </tr>
+              ) : currentData.length > 0 ? (
                 currentData.map((item, index) => {
                   const formattedWeight = parseFloat(item.weight).toFixed(2);
                   const formattedMakingCharges = parseFloat(item.makingcharges).toFixed(2);

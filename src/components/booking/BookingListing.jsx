@@ -6,6 +6,7 @@ import { Search } from 'lucide-react';
 const BookingListing = () => {
   const [data, setData] = useState([]);
   const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
 
   const [customerName, setCustomerName] = useState('');
   const [dropDate, setDropDate] = useState('');
@@ -19,6 +20,7 @@ const BookingListing = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        setLoading(true);
         const { data, error } = await supabase
           .from('booking')
           .select('*, inventory(*)')
@@ -30,6 +32,8 @@ const BookingListing = () => {
       } catch (err) {
         setError(err.message);
         window.alert(`Error: ${err.message}`);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -51,6 +55,7 @@ const BookingListing = () => {
    e.preventDefault();
 
     try {
+      setLoading(true);
       let query = supabase.from('booking').select('*, inventory(*)').ilike('status','In repair');
 
       // Apply filters only if input is filled
@@ -77,6 +82,8 @@ const BookingListing = () => {
     } catch (err) {
       setError(err.message);
       window.alert(`Error: ${err.message}`);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -213,7 +220,13 @@ const BookingListing = () => {
               </tr>
             </thead>
             <tbody className="text-gray-600">
-              {currentData.length > 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan="8" className="p-4 text-center text-gray-500">
+                    Loading...
+                  </td>
+                </tr>
+              ) : currentData.length > 0 ? (
                 currentData.map((item, index) => (
                   <tr 
                     key={item.bookno} 

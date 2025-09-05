@@ -7,6 +7,8 @@ const BookingHistory = () => {
   const [data, setData] = useState([]);
   const [error, setError] = useState(null);
 
+  const [loading, setLoading] = useState(false);
+
   const [customerName, setCustomerName] = useState('');
   const [dropDate, setDropDate] = useState('');
   const [bookingId, setBookingId] = useState('');
@@ -20,6 +22,7 @@ const BookingHistory = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        setLoading(true); // Set loading to true before fetching
         const { data, error } = await supabase
           .from('booking')
           .select('*, inventory(*)')
@@ -30,6 +33,8 @@ const BookingHistory = () => {
       } catch (err) {
         setError(err.message);
         window.alert(`Error: ${err.message}`);
+      } finally {
+        setLoading(false); // Set loading to false after fetching
       }
     };
 
@@ -51,6 +56,7 @@ const BookingHistory = () => {
    e.preventDefault();
 
     try {
+      setLoading(true); // Set loading to true before fetching
       let query = supabase.from('booking').select('*, inventory(*)');
 
       // Apply filters only if input is filled
@@ -80,6 +86,8 @@ const BookingHistory = () => {
     } catch (err) {
       setError(err.message);
       window.alert(`Error: ${err.message}`);
+    } finally {
+      setLoading(false); // Set loading to false after fetching
     }
   };
 
@@ -238,7 +246,13 @@ const BookingHistory = () => {
               </tr>
             </thead>
             <tbody className="text-gray-600">
-              {currentData.length > 0 ? (
+              {loading ? ( // Check loading first
+                <tr>
+                  <td colSpan="8" className="p-4 text-center text-gray-500">
+                    Loading...
+                  </td>
+                </tr>
+              ) : currentData.length > 0 ? (
                 currentData.map((item, index) => (
                   <tr 
                     key={item.bookno} 
