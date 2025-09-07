@@ -37,6 +37,8 @@ const EmployeeListing = () => {
   const handleSignUp = async (e) => {
     e.preventDefault();
     if (!username || !password || !confirmPassword || !role) return alert('Please fill in all fields.');
+    if (username.length > 20) return alert('Username cannot exceed 20 characters.');
+    if (password.length > 60) return alert('Password cannot exceed 60 characters.');
     if (password.length < 6) return alert('Password must be at least 6 characters.');
     if (!passwordsMatch) return alert("Passwords don't match.");
     if (!window.confirm(`Are you sure you want to add ${username} as ${role}?`)) return;
@@ -152,21 +154,39 @@ const EmployeeListing = () => {
               label: 'Username',
               type: 'text',
               value: username,
-              onChange: setUsername,
-              id: 'username'
+              onChange: (value) => {
+                if (value.length > 20) {
+                  alert('Username cannot exceed 20 characters.');
+                  return;
+                }
+                setUsername(value);
+              },
+              id: 'username',
             }, {
               label: 'Password',
               type: 'password',
               value: password,
-              onChange: setPassword,
-              id: 'password'
+              onChange: (value) => {
+                if (value.length > 60) {
+                  alert('Password cannot exceed 60 characters.');
+                  return;
+                }
+                setPassword(value);
+              },
+              id: 'password',
             }, {
               label: 'Confirm Password',
               type: 'password',
               value: confirmPassword,
-              onChange: setConfirmPassword,
-              id: 'confirm-password'
-            }].map(({ label, type, value, onChange, id }, idx) => (
+              onChange: (value) => {
+                if (value.length > 60) {
+                  alert('Password cannot exceed 60 characters.');
+                  return;
+                }
+                setConfirmPassword(value);
+              },
+              id: 'confirm-password',
+            }].map(({ label, type, value, onChange, id, maxLength }, idx) => (
               <div key={idx} className="flex items-center space-x-10 text-sm">
                 <label htmlFor={id} className="w-40 text-gray-600">{label} :</label>
                 <input
@@ -174,6 +194,7 @@ const EmployeeListing = () => {
                   type={type}
                   value={value}
                   onChange={(e) => onChange(e.target.value)}
+                  maxLength={maxLength}
                   className="border border-gray-300 rounded px-3 py-2 w-64 focus:outline-none focus:ring-2 focus:ring-yellow-500"
                 />
               </div>

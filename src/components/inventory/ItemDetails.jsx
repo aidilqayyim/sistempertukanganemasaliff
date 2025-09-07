@@ -78,8 +78,15 @@ const ItemDetails = () => {
       return;
     }
 
-    // Format weight and making charges
-    const formattedWeight = parseFloat(weight).toFixed(4);
+    // Format weight based on decimal places
+    const weightNum = parseFloat(weight);
+    const decimalPlaces = (weightNum.toString().split('.')[1] || '').length;
+    const formattedWeight = decimalPlaces <= 2 
+      ? weightNum.toFixed(2) 
+      : decimalPlaces > 4 
+        ? weightNum.toFixed(4) 
+        : weightNum.toFixed(decimalPlaces);
+    
     const formattedMakingCharges = parseFloat(makingcharges).toFixed(2);
 
     setLoading(true);
@@ -294,20 +301,6 @@ const handleMarkAsFound = async () => {
   setLoading(false);
 };
 
-  // Add this helper function
-  const formatWeight = (weight) => {
-    if (!weight) return '0.00';
-    
-    const numWeight = parseFloat(weight);
-    const decimalPlaces = (numWeight.toString().split('.')[1] || '').length;
-    
-    if (decimalPlaces <= 2) {
-      return numWeight.toFixed(2);
-    }
-    
-    return numWeight.toString();
-  };
-
   return (
     <div className="bg-gray-100 min-h-screen px-4 py-2">
       {data ? (
@@ -357,91 +350,105 @@ const handleMarkAsFound = async () => {
           <div className="bg-white px-6 py-4 rounded-b-md shadow-sm mb-4 text-[13.5px]">
             <div className="grid grid-cols-2 gap-x-6 gap-y-2">
               {/* Left */}
-              <div>
-                <div className="mb-3">
-                  <label className="block text-gray-600 mb-1">Item Name</label>
-                  <input
-                    name="name"
-                    type="text"
-                    value={editData.name}
-                    onChange={handleInputChange}
-                    readOnly={!isEditMode}
-                    required
-                    maxLength={30}
-                    className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
-                  />
-                </div>
+                      <div>
+                        <div className="mb-3">
+                        <label className="block text-gray-600 mb-1">Item Name</label>
+                        <input
+                          name="name"
+                          type="text"
+                          value={editData.name}
+                          onChange={handleInputChange}
+                          readOnly={!isEditMode}
+                          required
+                          maxLength={30}
+                          className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
+                        />
+                        </div>
 
-                <div className="mb-3">
-                  <label className="block text-gray-600 mb-1">Weight (g)</label>
-                  <input
-                    name="weight"
-                    type="number"
-                    value={formatWeight(editData.weight)}
-                    onChange={handleInputChange}
-                    readOnly={!isEditMode}
-                    required
-                    step="0.0001"
-                    min="0"
-                    max="999999.9999"
-                    className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
-                  />
-                </div>
+                          <div className="mb-3">
+                          <label className="block text-gray-600 mb-1">Weight (g)</label>
+                          {isEditMode ? (
+                            <input
+                            name="weight"
+                            type="number"
+                            value={editData.weight}
+                            onChange={handleInputChange}
+                            required
+                            className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
+                            />
+                          ) : (
+                            <input
+                            name="weight"
+                            type="text"
+                            value={parseFloat(editData.weight).toFixed(
+                              Math.max(2, (editData.weight.toString().split('.')[1] || '').length)
+                            )}
+                            readOnly
+                            className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
+                            />
+                          )}
+                          </div>
 
-                <div className="mb-0">
-                  <label className="block text-gray-600 mb-1">Purity</label>
-                  <input
-                    name="purity"
-                    type="text"
-                    value={editData.purity}
-                    onChange={handleInputChange}
-                    readOnly={!isEditMode}
-                    required
-                    maxLength={10}
-                    className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
-                  />
-                </div>
+                          <div className="mb-0">
+                          <label className="block text-gray-600 mb-1">Purity</label>
+                          <input
+                          name="purity"
+                          type="text"
+                          value={editData.purity}
+                          onChange={handleInputChange}
+                          readOnly={!isEditMode}
+                          required
+                          maxLength={10}
+                          className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
+                          />
+                          </div>
 
-                <div className="mb-0 mt-3">
-                  <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
-                  <input
-                    name="makingcharges"
-                    type="number"
-                    value={Number(editData.makingcharges).toFixed(2)}
-                    onChange={handleInputChange}
-                    readOnly={!isEditMode}
-                    required
-                    step="0.01"
-                    min="0"
-                    max="999999.99"
-                    className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
-                  />
-                </div>
+                          <div className="mb-0 mt-3">
+                          <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
+                          {isEditMode ? (
+                          <input
+                          name="makingcharges"
+                          type="number"
+                          value={Number(editData.makingcharges)}
+                          onChange={handleInputChange}
+                          required
+                          className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
+                          />
+                          ) : (
+                          <input
+                          name="makingcharges"
+                          type="number"
+                          value={Number(editData.makingcharges).toFixed(2)}
+                          readOnly
+                          className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
+                          />
+                          )}
+                          </div>
 
-                <div className="mb-0 mt-3">
-                  <label className="block text-gray-600 mb-1">Type</label>
-                  {isEditMode ? (
-                    <select
-                      name="type"
-                      value={editData.type}
-                      onChange={handleInputChange}
-                      className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
-                    >
-                      <option value={editData.type}>{editData.type.toUpperCase()}</option>
-                      {renderTypeOptions(editData.type)}
-                    </select>
-                  ) : (
-                    <input
-                      type="text"
-                      value={editData.type}
-                      readOnly
-                      className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
-                    />
-                  )}
-                </div>
-              </div>
+                          <div className="mb-0 mt-3">
+                          <label className="block text-gray-600 mb-1">Type</label>
+                          {isEditMode ? (
+                          <select
+                            name="type"
+                            value={editData.type}
+                            onChange={handleInputChange}
+                            className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+                          >
+                            <option value={editData.type}>{editData.type.toUpperCase()}</option>
+                            {renderTypeOptions(editData.type)}
+                          </select>
+                          ) : (
+                          <input
+                            type="text"
+                            value={editData.type}
+                            readOnly
+                            className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                          />
+                          )}
+                          </div>
+                          </div>
 
-              {/* Right */}
+                          {/* Right */}
               <div>
                 <div className="mb-3">
                   <label className="block text-gray-600 mb-1">Item ID</label>

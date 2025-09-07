@@ -44,19 +44,6 @@ const AddItem = () => {
     }
   }, [userData]);
 
-  const formatWeight = (weight) => {
-    if (!weight) return '';
-    
-    const numWeight = parseFloat(weight);
-    const decimalPlaces = (numWeight.toString().split('.')[1] || '').length;
-    
-    if (decimalPlaces <= 2) {
-      return numWeight.toFixed(2);
-    }
-    
-    return numWeight.toString();
-  };
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     
@@ -82,11 +69,19 @@ const AddItem = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    const weightNum = parseFloat(form.weight || 0);
+    const decimalPlaces = (weightNum.toString().split('.')[1] || '').length;
+    const formattedWeight = decimalPlaces <= 2 
+      ? weightNum.toFixed(2) 
+      : decimalPlaces > 4 
+        ? weightNum.toFixed(4) 
+        : weightNum.toFixed(decimalPlaces);
+
     const payload = {
       name: form.name,
-      weight: parseFloat(form.weight || 0).toFixed(4),
+      weight: formattedWeight,
       purity: form.purity,
-      makingcharges: form.makingcharges === '' ? 0.00 : parseFloat(form.makingcharges).toFixed(2),      
+      makingcharges: form.makingcharges === '' ? '0.00' : parseFloat(form.makingcharges).toFixed(2),      
       type: form.type,
       datecreated: form.datecreatedISO,
       employeecreated: form.employeecreated,
@@ -146,14 +141,11 @@ const AddItem = () => {
                 <label className="block text-gray-600 mb-1">Weight (g)</label>
                 <input
                   name="weight"
-                  type="number"
-                  value={form.weight ? formatWeight(form.weight) : ''}
+                  type="text"
+                  value={form.weight}
                   onChange={handleChange}
                   className='border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase'
                   required
-                  step="0.0001"
-                  min="0"
-                  max="999999.9999"
                 />
               </div>
 
@@ -172,14 +164,11 @@ const AddItem = () => {
               <div className="mb-0 mt-3">
                 <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
                 <input
-                  type="number"
+                  type="text"
                   name="makingcharges"
-                  value={form.makingcharges ? Number(form.makingcharges).toFixed(2) : ''}
+                  value={form.makingcharges}
                   onChange={handleChange}
                   className='border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase'
-                  step="0.01"
-                  min="0"
-                  max="999999.99"
                 />
               </div>
 
