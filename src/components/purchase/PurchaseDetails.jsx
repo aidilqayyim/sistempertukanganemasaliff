@@ -394,6 +394,7 @@ const PurchaseDetails = () => {
                 value={formData.customername}
                 onChange={(e) => handleInputChange(e)}
                 readOnly={!isEditMode}
+                maxLength={50}
                 className={isEditMode ? "border border-gray-300 px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase rounded"}
               />
             </div>
@@ -406,6 +407,7 @@ const PurchaseDetails = () => {
                 value={formData.icno || ''}
                 onChange={(e) => handleInputChange(e)}
                 readOnly={!isEditMode}
+                maxLength={20}
                 className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase rounded"}
               />
             </div>
@@ -414,11 +416,12 @@ const PurchaseDetails = () => {
             <div className='mb-3'>
               <label className='block text-gray-600 mb-1'>Tel. No</label>
               <input 
-                type='number'
+                type='text'
                 name='phoneno'
                 value={formData.phoneno}
                 onChange={(e) => handleInputChange(e)}
                 readOnly={!isEditMode}
+                maxLength={15}
                 className={isEditMode ? "border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase" : "border border-gray-300 px-3 py-2 w-full focus:outline-none bg-gray-50 uppercase rounded"}
               />
             </div>

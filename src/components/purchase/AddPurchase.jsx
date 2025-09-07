@@ -93,6 +93,12 @@ const AddPurchase = () => {
     e.preventDefault();
     const localDate = form.date;
 
+    // Ensure item ID is selected
+    if (!form.itemid) {
+      window.alert('Please select an item before submitting the booking.');
+      return;
+    }
+
     const payload = {
       ...form,
       date: localDate,
@@ -170,6 +176,7 @@ const AddPurchase = () => {
                   value={form.customername}
                   onChange={handleChange}
                   required
+                  maxLength={50}
                   className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
                 />
               </div>
@@ -182,6 +189,7 @@ const AddPurchase = () => {
                   value={form.icno}
                   onChange={handleChange}
                   required
+                  maxLength={20}
                   className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
                 />
               </div>
@@ -195,6 +203,7 @@ const AddPurchase = () => {
                   value={form.phoneno}
                   onChange={handleChange}
                   required
+                  maxLength={15}
                   className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
                 />
               </div>

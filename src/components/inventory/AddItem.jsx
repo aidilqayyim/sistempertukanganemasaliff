@@ -44,8 +44,38 @@ const AddItem = () => {
     }
   }, [userData]);
 
+  const formatWeight = (weight) => {
+    if (!weight) return '';
+    
+    const numWeight = parseFloat(weight);
+    const decimalPlaces = (numWeight.toString().split('.')[1] || '').length;
+    
+    if (decimalPlaces <= 2) {
+      return numWeight.toFixed(2);
+    }
+    
+    return numWeight.toString();
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
+    
+    if (name === 'makingcharges') {
+      const numValue = parseFloat(value);
+      if (numValue > 999999.99) {
+        window.alert("Making charges cannot exceed 999,999.99");
+        return;
+      }
+    }
+
+    if (name === 'weight') {
+      const numValue = parseFloat(value);
+      if (numValue > 999999.9999) {
+        window.alert("Weight cannot exceed 999,999.9999g");
+        return;
+      }
+    }
+
     setForm(prev => ({ ...prev, [name]: value }));
   };
 
@@ -54,11 +84,11 @@ const AddItem = () => {
 
     const payload = {
       name: form.name,
-      weight: form.weight,
+      weight: parseFloat(form.weight || 0).toFixed(4),
       purity: form.purity,
-      makingcharges: form.makingcharges === '' ? 0.00 : parseFloat(form.makingcharges),      
+      makingcharges: form.makingcharges === '' ? 0.00 : parseFloat(form.makingcharges).toFixed(2),      
       type: form.type,
-      datecreated: form.datecreatedISO, // store only ISO
+      datecreated: form.datecreatedISO,
       employeecreated: form.employeecreated,
       status: form.status,
     };
@@ -108,6 +138,7 @@ const AddItem = () => {
                   onChange={handleChange}
                   className='border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase'
                   required
+                  maxLength={30}
                 />
               </div>
 
@@ -116,10 +147,13 @@ const AddItem = () => {
                 <input
                   name="weight"
                   type="number"
-                  value={form.weight}
+                  value={form.weight ? formatWeight(form.weight) : ''}
                   onChange={handleChange}
                   className='border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase'
                   required
+                  step="0.0001"
+                  min="0"
+                  max="999999.9999"
                 />
               </div>
 
@@ -131,6 +165,7 @@ const AddItem = () => {
                   onChange={handleChange}
                   className='border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase'
                   required
+                  maxLength={10}                
                 />
               </div>
 
@@ -139,9 +174,12 @@ const AddItem = () => {
                 <input
                   type="number"
                   name="makingcharges"
-                  value={form.makingcharges}
+                  value={form.makingcharges ? Number(form.makingcharges).toFixed(2) : ''}
                   onChange={handleChange}
                   className='border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase'
+                  step="0.01"
+                  min="0"
+                  max="999999.99"
                 />
               </div>
 

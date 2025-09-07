@@ -47,6 +47,23 @@ const ItemDetails = () => {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
+    
+    if (name === 'makingcharges') {
+      const numValue = parseFloat(value);
+      if (numValue > 999999.99) {
+        window.alert("Making charges cannot exceed 999,999.99");
+        return;
+      }
+    }
+
+    if (name === 'weight') {
+      const numValue = parseFloat(value);
+      if (numValue > 999999.9999) {
+        window.alert("Weight cannot exceed 999,999.9999g");
+        return;
+      }
+    }
+    
     setEditData(prev => ({
       ...prev,
       [name]: value,
@@ -61,11 +78,23 @@ const ItemDetails = () => {
       return;
     }
 
+    // Format weight and making charges
+    const formattedWeight = parseFloat(weight).toFixed(4);
+    const formattedMakingCharges = parseFloat(makingcharges).toFixed(2);
+
     setLoading(true);
 
     const { error: updateError } = await supabase
       .from('inventory')
-      .update({ name, weight, purity, makingcharges, datecreated, type, status })
+      .update({ 
+        name, 
+        weight: formattedWeight, 
+        purity, 
+        makingcharges: formattedMakingCharges, 
+        datecreated, 
+        type, 
+        status 
+      })
       .eq('itemid', itemid);
 
     if (updateError) {
@@ -265,6 +294,20 @@ const handleMarkAsFound = async () => {
   setLoading(false);
 };
 
+  // Add this helper function
+  const formatWeight = (weight) => {
+    if (!weight) return '0.00';
+    
+    const numWeight = parseFloat(weight);
+    const decimalPlaces = (numWeight.toString().split('.')[1] || '').length;
+    
+    if (decimalPlaces <= 2) {
+      return numWeight.toFixed(2);
+    }
+    
+    return numWeight.toString();
+  };
+
   return (
     <div className="bg-gray-100 min-h-screen px-4 py-2">
       {data ? (
@@ -323,6 +366,8 @@ const handleMarkAsFound = async () => {
                     value={editData.name}
                     onChange={handleInputChange}
                     readOnly={!isEditMode}
+                    required
+                    maxLength={30}
                     className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
                   />
                 </div>
@@ -332,9 +377,13 @@ const handleMarkAsFound = async () => {
                   <input
                     name="weight"
                     type="number"
-                    value={editData.weight}
+                    value={formatWeight(editData.weight)}
                     onChange={handleInputChange}
                     readOnly={!isEditMode}
+                    required
+                    step="0.0001"
+                    min="0"
+                    max="999999.9999"
                     className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
                   />
                 </div>
@@ -343,9 +392,12 @@ const handleMarkAsFound = async () => {
                   <label className="block text-gray-600 mb-1">Purity</label>
                   <input
                     name="purity"
+                    type="text"
                     value={editData.purity}
                     onChange={handleInputChange}
                     readOnly={!isEditMode}
+                    required
+                    maxLength={10}
                     className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
                   />
                 </div>
@@ -354,9 +406,14 @@ const handleMarkAsFound = async () => {
                   <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
                   <input
                     name="makingcharges"
-                    value={editData.makingcharges}
+                    type="number"
+                    value={Number(editData.makingcharges).toFixed(2)}
                     onChange={handleInputChange}
                     readOnly={!isEditMode}
+                    required
+                    step="0.01"
+                    min="0"
+                    max="999999.99"
                     className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
                   />
                 </div>
