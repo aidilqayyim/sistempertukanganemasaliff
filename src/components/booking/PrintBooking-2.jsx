@@ -154,7 +154,7 @@ const BookingInvoice2 = () => {
       {/* A5 Landscape Container */}
       <div ref={invoiceRef} className="w-[210mm] min-h-[148mm] bg-white shadow-md rounded-md overflow-hidden flex flex-col">
         {/* Invoice Header */}
-        <div className="flex justify-between items-center p-4 border-b border-gray-200">
+        <div className="flex justify-between items-center p-2 border-b border-gray-200">
           <div className="flex items-center">
             {/* Logo */}
             <img src={logoImage} alt="Pertukangan Emas Aliff" className="h-12 mr-3" />
@@ -170,12 +170,12 @@ const BookingInvoice2 = () => {
         </div>
 
         {/* Invoice Body */}
-        <div className="p-5 flex-grow flex flex-col">
+        <div className="pt-2 pb-2 pl-2 pr-2 flex-grow flex flex-col">
           {/* Customer and Date Information */}
-          <div className="flex justify-between mb-4">
+          <div className="flex justify-between mb-1">
             <div className="w-1/2">
               <h3 className="text-sm font-semibold text-gray-600 mb-1">Customer Details</h3>
-              <div className="bg-gray-50 p-3 rounded-md">
+              <div className="bg-gray-50 p-2 rounded-md">
                 <div className="flex mb-1">
                   <span className="text-xs font-medium text-gray-500 w-24">Name:</span>
                   <span className="text-sm font-semibold">{invoiceData.customer.name.toUpperCase()}</span>
@@ -188,7 +188,7 @@ const BookingInvoice2 = () => {
             </div>
             <div className="w-1/2 pl-4">
               <h3 className="text-sm font-semibold text-gray-600 mb-1">Invoice Information</h3>
-              <div className="bg-gray-50 p-3 rounded-md">
+              <div className="bg-gray-50 p-2 rounded-md">
                 <div className="flex justify-between mb-1">
                   <span className="text-xs text-gray-500">Invoice Date:</span>
                   <span className="text-xs">{invoiceData.dates.invoice}</span>
@@ -202,26 +202,28 @@ const BookingInvoice2 = () => {
           </div>
 
           {/* Item Details */}
-          <div className="mb-4">
+          <div className="mb-2">
             <h3 className="text-sm font-semibold text-gray-600 mb-2">Item Details</h3>
             <div className="overflow-x-auto">
               <table className="min-w-full bg-white border border-gray-200 p-2 flex-grow">
                 <thead>
                   <tr className="bg-gray-100">
-                    <th className="py-1 px-3 text-xs font-medium text-gray-600 text-left">Item Code</th>
-                    <th className="py-1 px-3 text-xs font-medium text-gray-600 text-left">Description</th>
-                    <th className="py-1 px-3 text-xs font-medium text-gray-600 text-left">Drop Date</th>
-                    <th className="py-1 px-3 text-xs font-medium text-gray-600 text-left">Pickup Date</th>
-                    <th className="py-1 px-3 text-xs font-medium text-gray-600 text-left">Status</th>
+                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Item Code</th>
+                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Item Name</th>
+                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Description</th>
+                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Drop Date</th>
+                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Pickup Date</th>
+                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Status</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td className="py-1 px-3 text-sm border-t border-gray-200">{invoiceData.item.code}</td>
-                    <td className="py-1 px-3 text-sm border-t border-gray-200">{invoiceData.item.description.toUpperCase()}</td>
-                    <td className="py-1 px-3 text-sm border-t border-gray-200">{invoiceData.dates.drop}</td>
-                    <td className="py-1 px-3 text-sm border-t border-gray-200">{invoiceData.dates.pickup}</td>
-                    <td className="py-1 px-3 text-sm border-t border-gray-200">
+                    <td className="py-1 px-2 text-sm border-t border-gray-200">{invoiceData.item.code}</td>
+                    <td className="py-1 px-2 text-sm border-t border-gray-200">{(bookingData.inventory?.name || '').toUpperCase()}</td>
+                    <td className="py-1 px-2 text-sm border-t border-gray-200">{invoiceData.item.description.toUpperCase()}</td>
+                    <td className="py-1 px-2 text-sm border-t border-gray-200">{invoiceData.dates.drop}</td>
+                    <td className="py-1 px-2 text-sm border-t border-gray-200">{invoiceData.dates.pickup}</td>
+                    <td className="py-1 px-2 text-sm border-t border-gray-200">
                       <span className="text-yellow-800 px-2 py-1 rounded-full text-xs font-medium">
                         IN REPAIR
                       </span>
@@ -233,7 +235,7 @@ const BookingInvoice2 = () => {
           </div>
 
           {/* Notes */}
-          <div className="mb-4">
+          <div className="mb-1">
             <h3 className="text-sm font-semibold text-gray-600 mb-1">Notes</h3>
             <div className="bg-gray-50 p-2 rounded-md">
               <p className="text-sm">{invoiceData.item.notes.toUpperCase()}</p>
@@ -241,16 +243,16 @@ const BookingInvoice2 = () => {
           </div>
 
           {/* Footer with Terms */}
-          <div className="border-t border-gray-200 pt-3 mt-auto mb-2">
+          <div className="border-t border-gray-200 pt-2 mt-auto mb-1 text-[10.5px]">
           {/* Added company address, SSM number and terms */}
             <div className="mb-1">
-              <p className="text-xs font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
-              <p className="text-xs font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>
+              <p className="font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
+              <p className="font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>
             </div>
             
             <div>
-              <p className="text-xs font-semibold">TERMS AND CONDITION</p>
-              <ol className="text-xs list-decimal pl-5 pt-0 mb-0">
+              <p className="font-semibold">TERMS AND CONDITION</p>
+              <ol className="list-decimal pl-5 pt-0 mb-0">
                 <li>SETIAP TEMPAHAN MESTILAH DITINGGALKAN CENGKERAM SEKURANG - KURANGNYA 30% DARIPADA JUMLAH HARGA.</li>
                 <li>HARGA AKAN MENGIKUT PASARAN SEMASA KECUALI CENGKEREMNYA MELEBIHI 75% DARIPADA HARGA.</li>
                 <li>SURAT INI HANYA SAH SEHINGGA 3 BULAN DARIPADA TARIKH BARANG TEMPAHAN YANG SIAP. SELEPAS ITU AKAN DIKIRA HILANG WANG CENGKERAM</li>
