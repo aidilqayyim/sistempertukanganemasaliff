@@ -378,34 +378,44 @@ const checkItemUsageAndStatus = async (itemid, currentRefno) => {
     
     if (bookingError) throw bookingError;
     
-    // Check if item is used in any other table/transaction (excluding cancelled)
-    const isUsed = (
-      (purchaseData && purchaseData.length > 0) ||
-      (transactionData && transactionData.length > 0) ||
-      (bookingData && bookingData.length > 0)
-    );
-
-    // UPDATED LOGIC: Check if all usages have "open" OR "pending" status
+    // Collect all statuses
     const allStatuses = [
       ...(purchaseData || []).map(item => item.status),
       ...(transactionData || []).map(item => item.status),
       ...(bookingData || []).map(item => item.status)
     ];
 
-    const allStatusesAreOpenOrPending = allStatuses.length > 0 && 
-      allStatuses.every(status => {
-        const lowerStatus = status.toLowerCase();
-        return lowerStatus === 'open' || lowerStatus === 'pending';
-      });
+    // Check different status conditions
+    const hasCompletedStatus = allStatuses.some(status => 
+      status.toLowerCase() === 'closed' || status.toLowerCase() === 'completed'
+    );
+
+    const allStatusesAreCancelled = allStatuses.length > 0 && 
+      allStatuses.every(status => status.toLowerCase() === 'cancelled');
+
+    const hasOpenOrPendingStatus = allStatuses.some(status => {
+      const lowerStatus = status.toLowerCase();
+      return lowerStatus === 'open' || lowerStatus === 'pending' || lowerStatus === 'repair';
+    });
+
+    // Check if item is used in any table
+    const isUsed = (
+      (purchaseData && purchaseData.length > 0) ||
+      (transactionData && transactionData.length > 0) ||
+      (bookingData && bookingData.length > 0)
+    );
 
     return {
       isUsed,
-      allStatusesAreOpenOrPending,
+      hasCompletedStatus,
+      allStatusesAreCancelled,
+      hasOpenOrPendingStatus,
       statusCounts: {
         purchase: purchaseData?.length || 0,
         transaction: transactionData?.length || 0,
         booking: bookingData?.length || 0
-      }
+      },
+      allStatuses
     };
   } catch (error) {
     console.error('Error checking item usage:', error);
@@ -419,16 +429,30 @@ const updateInventoryStatus = async (itemid, targetStatus, currentRefno) => {
     const usageInfo = await checkItemUsageAndStatus(itemid, currentRefno);
     
     let finalStatus = targetStatus;
+    let reason = '';
     
-    // If all other usages are "open" OR "pending", set status to "reserved"
-    if (usageInfo.allStatusesAreOpenOrPending) {
+    // Logic for determining final status:
+    // 1. If all statuses are cancelled only -> available
+    // 2. If any status is completed/closed -> sold
+    // 3. If any status is open/pending/repair -> reserved
+    
+    if (usageInfo.allStatusesAreCancelled) {
+      finalStatus = 'available';
+      reason = 'All related records are cancelled';
+    } else if (usageInfo.hasCompletedStatus) {
+      finalStatus = 'sold';
+      reason = 'Item has completed/closed status in other records';
+    } else if (usageInfo.hasOpenOrPendingStatus) {
       finalStatus = 'reserved';
-    } else if (!usageInfo.isUsed && targetStatus === 'reserved') {
-      // Item not used elsewhere, can set to reserved
+      reason = 'Item has open/pending/repair status in other records';
+    } else if (!usageInfo.isUsed) {
+      // Item not used elsewhere, use target status
+      finalStatus = targetStatus;
+      reason = 'Item not used in other records';
+    } else {
+      // Item is used but status unclear, keep as reserved to be safe
       finalStatus = 'reserved';
-    } else if (usageInfo.isUsed) {
-      // Item is used elsewhere, don't change status
-      return { success: true, statusChanged: false, finalStatus: null };
+      reason = 'Item is used elsewhere, setting as reserved for safety';
     }
 
     const { error: updateError } = await supabase
@@ -442,7 +466,7 @@ const updateInventoryStatus = async (itemid, targetStatus, currentRefno) => {
       success: true, 
       statusChanged: true, 
       finalStatus,
-      reason: usageInfo.allStatusesAreOpenOrPending ? 'All related records have open or pending status' : 'Normal status update'
+      reason
     };
 
   } catch (error) {

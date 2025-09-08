@@ -7,6 +7,7 @@ import { UserAuth } from '../../context/AuthContext';
 const AddTransaction = () => {
   const navigate = useNavigate();
   const { userData } = UserAuth();
+  const [loading, setLoading] = useState(false);
 
   const getCurrentDateTimeLocal = () => {
     const now = new Date();
@@ -93,64 +94,70 @@ const AddTransaction = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
 
-        // Ensure item ID is selected
-    if (!form.itemid) {
-      window.alert('Please select an item before submitting the booking.');
-      return;
-    }
+    try {
+      // Ensure item ID is selected
+      if (!form.itemid) {
+        window.alert('Please select an item before submitting the booking.');
+        return;
+      }
 
+      const localDate = form.date;
 
-    const localDate = form.date;
+      const transactionData = {
+        ...form,
+        date: localDate,
+      };
 
-    const transactionData = {
-      ...form,
-      date: localDate,
-    };
+      const { error } = await supabase.from('transaction').insert([transactionData]);
 
-    const { error } = await supabase.from('transaction').insert([transactionData]);
+      if (error) {
+        alert('Insert failed: ' + error.message);
+        return;
+      }
 
-    if (error) {
-      alert('Insert failed: ' + error.message);
-      return;
-    }
-
-    // After transaction insert, check item status
-    const { data: itemData, error: itemError } = await supabase
-      .from('inventory')
-      .select('status')
-      .eq('itemid', form.itemid)
-      .single();
-
-    if (itemError) {
-      alert('Transaction added but failed to fetch item status: ' + itemError.message);
-    } else if (itemData?.status === 'available') {
-      await supabase
+      // After transaction insert, check item status
+      const { data: itemData, error: itemError } = await supabase
         .from('inventory')
-        .update({ status: 'reserved' })
-        .eq('itemid', form.itemid);
+        .select('status')
+        .eq('itemid', form.itemid)
+        .single();
+
+      if (itemError) {
+        alert('Transaction added but failed to fetch item status: ' + itemError.message);
+      } else if (itemData?.status === 'available') {
+        await supabase
+          .from('inventory')
+          .update({ status: 'reserved' })
+          .eq('itemid', form.itemid);
+      }
+
+      alert('Transaction added!');
+      setForm({
+        customername: '',
+        phoneno: '',
+        date: getCurrentDateTimeLocal(),
+        employeecreated: userData.username,
+        itemid: '',
+        status: 'open',
+      });
+
+      setItemDetails({
+        name: '',
+        type: '',
+        purity: '',
+        weight: '0.00',
+        makingcharges: '0.00',
+        employeecreated: ''
+      });
+
+      navigate('/transaction/transactionListing');
+    } catch (error) {
+      alert('An error occurred while adding the transaction');
+    } finally {
+      setLoading(false);
     }
-
-    alert('Transaction added!');
-    setForm({
-      customername: '',
-      phoneno: '',
-      date: getCurrentDateTimeLocal(),
-      employeecreated: userData.username,
-      itemid: '',
-      status: 'open',
-    });
-
-    setItemDetails({
-      name: '',
-      type: '',
-      purity: '',
-      weight: '0.00',
-      makingcharges: '0.00',
-      employeecreated: ''
-    });
-
-    navigate('/transaction/transactionListing');
   };
 
   return (
@@ -315,9 +322,10 @@ const AddTransaction = () => {
         <div className="flex justify-end space-x-4">
           <button
             type="submit"
-            className="bg-gray-700 text-white px-6 py-2 rounded hover:bg-gray-800 transition duration-200"
+            disabled={loading}
+            className="bg-gray-700 text-white px-6 py-2 rounded hover:bg-gray-800 transition duration-200 disabled:bg-gray-400"
           >
-            Add Transaction
+            {loading ? 'Adding...' : 'Add Transaction'}
           </button>
         </div>
       </form>

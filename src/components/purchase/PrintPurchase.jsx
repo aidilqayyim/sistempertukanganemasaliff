@@ -130,6 +130,20 @@ const PrintPurchase = () => {
     return (goldAmount + workmanship + makingCharges).toFixed(2);
   };
 
+  const calculatePaymentTotal = () => {
+    const cashAmount = parseFloat(purchaseData?.cashamount || 0);
+    const qrAmount = parseFloat(purchaseData?.qramount || 0);
+    const cardAmount = parseFloat(purchaseData?.cardamount || 0);
+    return (cashAmount + qrAmount + cardAmount).toFixed(2);
+  };
+
+  const calculateCreditBalance = () => {
+    const totalAmount = parseFloat(calculateTotal());
+    const paymentTotal = parseFloat(calculatePaymentTotal());
+    const credit = paymentTotal - totalAmount;
+    return credit.toFixed(2);
+  };
+
   if (loading) {
     return (
       <div className="bg-white w-full h-full flex justify-center items-center p-4">
@@ -278,8 +292,16 @@ const PrintPurchase = () => {
                 )}
                 <div className="flex justify-between font-bold">
                   <span className="text-xs text-gray-700">TOTAL:</span>
-                  <span className="text-sm text-[#059669]">RM {calculateTotal()}</span>
+                  <span className="text-sm text-[#059669]">RM {calculatePaymentTotal()}</span>
                 </div>
+                {parseFloat(calculateCreditBalance()) !== 0 && (
+                  <div className="flex justify-between mt-1 pt-1 border-t border-gray-300">
+                    <span className="text-xs text-gray-600">Credit Balance:</span>
+                    <span className={`text-xs ${parseFloat(calculateCreditBalance()) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      {parseFloat(calculateCreditBalance()) > 0 ? '+' : ''}RM {calculateCreditBalance()}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>

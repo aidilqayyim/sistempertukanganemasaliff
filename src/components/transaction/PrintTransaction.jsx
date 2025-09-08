@@ -187,6 +187,20 @@ const PrintTransaction = () => {
     cardamount: parseFloat(transactionData.cardamount || 0).toFixed(2),
   };
 
+  const calculatePaymentTotal = () => {
+    const cashAmount = parseFloat(invoiceData.cashamount || 0);
+    const qrAmount = parseFloat(invoiceData.qramount || 0);
+    const cardAmount = parseFloat(invoiceData.cardamount || 0);
+    return (cashAmount + qrAmount + cardAmount).toFixed(2);
+  };
+
+  const calculateCreditBalance = () => {
+    const totalAmount = parseFloat(invoiceData.total);
+    const paymentTotal = parseFloat(calculatePaymentTotal());
+    const credit = paymentTotal - totalAmount;
+    return credit.toFixed(2);
+  };
+
   return (
     <div className="bg-white w-full h-full flex justify-center items-center p-2">
       {/* A5 Landscape Container */}
@@ -211,7 +225,7 @@ const PrintTransaction = () => {
         {/* Invoice Body - With flex-grow to push footer to bottom */}
         <div className="pb-2 pl-2 pr-2 flex-grow flex flex-col">
           {/* Customer and Information Row - Combined and compacted */}
-          <div className="flex justify-between mb-2">
+          <div className="flex justify-between mb-0">
             <div className="w-1/2 pr-1">
               <div className="bg-gray-50 p-2 rounded-md">
                 <div className="flex mb-1">
@@ -236,14 +250,14 @@ const PrintTransaction = () => {
                 </div>
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Gold Rate:</span>
-                  <span className="text-xs">RM {invoiceData.dailyGoldRate.toUpperCase()}/gram</span>
+                  <span className="text-xs">RM {invoiceData.dailyGoldRate}/gram</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Item Details - Reduced vertical spacing */}
-          <div className="mb-2">
+          <div className="mb-1">
             <div className="overflow-x-auto">
                 <table className="min-w-full bg-white border border-gray-200 table-fixed">
                 <thead>
@@ -317,8 +331,16 @@ const PrintTransaction = () => {
                 )}
                 <div className="flex justify-between font-bold">
                   <span className="text-xs text-gray-700">TOTAL:</span>
-                  <span className="text-sm text-[#059669]">RM {invoiceData.total}</span>
+                  <span className="text-sm text-[#059669]">RM {calculatePaymentTotal()}</span>
                 </div>
+                {parseFloat(calculateCreditBalance()) !== 0 && (
+                  <div className="flex justify-between mt-1 pt-1 border-t border-gray-300">
+                    <span className="text-xs text-gray-600">Credit Balance:</span>
+                    <span className={`text-xs ${parseFloat(calculateCreditBalance()) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      {parseFloat(calculateCreditBalance()) > 0 ? '+' : ''}RM {calculateCreditBalance()}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>

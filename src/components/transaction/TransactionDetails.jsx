@@ -306,7 +306,7 @@ const TransactionDetails = () => {
     window.open(
       '/inventory/itemPopup',
       'SearchPopup',
-      'width=800,height=600,resizable=yes,scrollbars=yes'
+      'width=1100,height=600,resizable=yes,scrollbars=yes'
     );
   };
 

@@ -75,7 +75,7 @@ const AddBooking = () => {
     window.open(
       '/inventory/itemPopup',
       'ItemPopup',
-      'width=800,height=600,scrollbars=yes'
+      'width=1100,height=600,scrollbars=yes'
     );
   };
 

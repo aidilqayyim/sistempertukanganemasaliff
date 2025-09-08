@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 const AddPurchase = () => {
   const { userData } = UserAuth();
   const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
 
   const getCurrentDateTimeLocal = () => {
     const now = new Date();
@@ -91,66 +92,74 @@ const AddPurchase = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const localDate = form.date;
+    setLoading(true);
+    
+    try {
+      const localDate = form.date;
 
-    // Ensure item ID is selected
-    if (!form.itemid) {
-      window.alert('Please select an item before submitting the booking.');
-      return;
-    }
+      // Ensure item ID is selected
+      if (!form.itemid) {
+        window.alert('Please select an item before submitting the booking.');
+        return;
+      }
 
-    const payload = {
-      ...form,
-      date: localDate,
-    };
+      const payload = {
+        ...form,
+        date: localDate,
+      };
 
-    // Insert into purchase table
-    const { error } = await supabase.from('purchase').insert([payload]);
+      // Insert into purchase table
+      const { error } = await supabase.from('purchase').insert([payload]);
 
-    if (error) {
-      alert('Insert failed: ' + error.message);
-      return;
-    }
+      if (error) {
+        alert('Insert failed: ' + error.message);
+        return;
+      }
 
-    // Check current item status
-    const { data: itemData, error: itemError } = await supabase
-      .from('inventory')
-      .select('status')
-      .eq('itemid', form.itemid)
-      .single();
-
-    if (itemError) {
-      alert('Purchase added but failed to fetch item status: ' + itemError.message);
-    } else if (itemData?.status === 'available') {
-      // Update item status to "reserved"
-      await supabase
+      // Check current item status
+      const { data: itemData, error: itemError } = await supabase
         .from('inventory')
-        .update({ status: 'reserved' })
-        .eq('itemid', form.itemid);
+        .select('status')
+        .eq('itemid', form.itemid)
+        .single();
+
+      if (itemError) {
+        alert('Purchase added but failed to fetch item status: ' + itemError.message);
+      } else if (itemData?.status === 'available') {
+        // Update item status to "reserved"
+        await supabase
+          .from('inventory')
+          .update({ status: 'reserved' })
+          .eq('itemid', form.itemid);
+      }
+
+      alert('Purchase added!');
+      // Reset form and item details
+      setForm({
+        customername: '',
+        phoneno: '',
+        icno: '',
+        date: getCurrentDateTimeLocal(),
+        employeecreated: userData.username,
+        itemid: '',
+        status: 'open',
+      });
+
+      setItemDetails({
+        name: '',
+        type: '',
+        purity: '',
+        weight: '0.00',
+        makingcharges: '0.00',
+        employeecreated: ''
+      });
+
+      navigate('/purchase/purchaseListing');
+    } catch (error) {
+      alert('An error occurred while adding the purchase');
+    } finally {
+      setLoading(false);
     }
-
-    alert('Purchase added!');
-    // Reset form and item details
-    setForm({
-      customername: '',
-      phoneno: '',
-      icno: '',
-      date: getCurrentDateTimeLocal(),
-      employeecreated: userData.username,
-      itemid: '',
-      status: 'open',
-    });
-
-    setItemDetails({
-      name: '',
-      type: '',
-      purity: '',
-      weight: '0.00',
-      makingcharges: '0.00',
-      employeecreated: ''
-    });
-
-    navigate('/purchase/purchaseListing');
   };
 
   return (
@@ -330,9 +339,10 @@ const AddPurchase = () => {
         <div className="flex justify-end space-x-4">
           <button
             type="submit"
-            className="bg-gray-700 text-white px-6 py-2 rounded hover:bg-gray-800 transition duration-200"
+            disabled={loading}
+            className="bg-gray-700 text-white px-6 py-2 rounded hover:bg-gray-800 transition duration-200 disabled:bg-gray-400"
           >
-            Add Purchase
+            {loading ? 'Adding...' : 'Add Purchase'}
           </button>
         </div>
       </form>
