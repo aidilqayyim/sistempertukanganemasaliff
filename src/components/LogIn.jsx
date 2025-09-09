@@ -7,6 +7,8 @@ const LogIn = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false)
 
+  const [loading, setLoading] = useState(false);
+
   const { signInUser } = UserAuth();
   const navigate = useNavigate();
 
@@ -29,19 +31,21 @@ const LogIn = () => {
       return;
     }
 
-
+    setLoading(true);
     try {
-        const result = await signInUser(username, password)
+      const result = await signInUser(username, password)
 
-        if (result.success) {
-            setUsername('');
-            setPassword('');
-            navigate('/dashboard')
-        } else {
-            window.alert(result.message);
-        }
+      if (result.success) {
+        setUsername('');
+        setPassword('');
+        navigate('/dashboard')
+      } else {
+        window.alert(result.message);
+      }
     } catch (error) {
-        window.alert("an error occured");
+      window.alert("an error occured");
+    } finally {
+      setLoading(false);
     }
   };
   
@@ -96,9 +100,10 @@ const LogIn = () => {
             <div className="pt-3">
               <button onClick={handleSignIn}
                 type="submit"
-                className="w-full rounded-md bg-yellow-700 py-3 text-sm font-medium text-white hover:bg-yellow-900 duration-200 flex items-center justify-center"
+                disabled={loading}
+                className="w-full rounded-md bg-yellow-700 py-3 text-sm font-medium text-white hover:bg-yellow-900 duration-200 flex items-center justify-center disabled:bg-gray-400"
               >
-                <span>LOG IN</span>
+                  {loading ? 'Logging In...' : 'Log In'}
               </button>
             </div>
           </form>
