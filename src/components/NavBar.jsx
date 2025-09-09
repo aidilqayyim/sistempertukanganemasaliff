@@ -180,7 +180,7 @@ const NavBar = () => {
             </NavLink>
 
             { userData ? (
-                userData.role === 'Admin' ? (
+                userData.role.toLowerCase() === 'admin' ? (
                   <NavLink to="/employee/employeeListing" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
                     <UsersRound size={18} className="mr-3 " />
                     <span>Employees</span>

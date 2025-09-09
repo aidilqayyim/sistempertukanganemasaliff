@@ -66,7 +66,7 @@ const PaymentSummary = () => {
         const work = parseFloat(data.workmanship) || 0;
         const mc = parseFloat(data.inventory.makingcharges) || 0;
         
-        const calcTotal = w * gold + work + mc;
+        const calcTotal = (w * gold) + work + mc;
         setTotal(calcTotal.toFixed(2));
         
         // Set transaction status
@@ -630,14 +630,14 @@ const handleOpenPayment = async () => {
                                 id="weight"
                                 name="weight"
                                 type="text"
-                                value={parseFloat(formData.inventory.weight).toFixed(2)}
+                                value={parseFloat(formData.inventory.weight)}
                                 readOnly
                                 className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
                             />
                         </div>
 
                         {/* Payment Type Select */}
-                        <div className="mb-3 relative flex w-full text-gray-700 justify-between items-center">
+                        <div className="mb-3 relative flex w-[90%] text-gray-700 justify-between items-center">
                             <label className="mb-1">Payment Type</label>
                             <select
                                 value={paymentType || (formData.paymenttype ? formData.paymenttype.toLowerCase() : '')}

@@ -63,34 +63,34 @@ export const AuthContextProvider = ({ children }) => {
   };
 
 
-  // Sign in (custom auth logic)
-  const signInUser = async (username, password) => {
-    try {
-      const { data: user, error } = await supabase
-        .from('employee')
-        .select('*')
-        .eq('username', username)
-        .single();
+// Sign in (custom auth logic)
+const signInUser = async (username, password) => {
+  try {
+    const { data: user, error } = await supabase
+      .from('employee')
+      .select('*')
+      .eq('username', username.trim())   // safer match
+      .maybeSingle();                    // safer than .single()
 
-      if (error) {
-        console.error("Error fetching user:", error);
-        return { success: false, message: "Error fetching user" };
-      }
-
-      if (!user || user.password !== password) {
-        return { success: false, message: "Invalid username or password." };
-      }
-
-      // Save session to state and localStorage
-      setUserData(user);
-      localStorage.setItem("user", JSON.stringify(user));
-
-      return { success: true, message: "Login successful", user };
-    } catch (err) {
-      console.error("Unexpected error:", err);
-      return { success: false, message: "Unexpected error occurred" };
+    if (error) {
+      console.error("Error fetching user:", error);
+      return { success: false, message: "Error fetching user" };
     }
-  };
+
+    if (!user || user.password !== password) {
+      return { success: false, message: "Invalid username or password." };
+    }
+
+    // Save session to state and localStorage
+    setUserData(user);
+    localStorage.setItem("user", JSON.stringify(user));
+
+    return { success: true, message: "Login successful", user };
+  } catch (err) {
+    console.error("Unexpected error:", err);
+    return { success: false, message: "Unexpected error occurred" };
+  }
+};
 
   // Sign out
   const signOut = () => {

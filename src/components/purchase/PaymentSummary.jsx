@@ -629,7 +629,7 @@ const PaymentSummary = () => {
                                 id="weight"
                                 name="weight"
                                 type="text"
-                                value={parseFloat(formData.inventory.weight).toFixed(2)}
+                                value={parseFloat(formData.inventory.weight)}
                                 readOnly
                                 className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
                             />
