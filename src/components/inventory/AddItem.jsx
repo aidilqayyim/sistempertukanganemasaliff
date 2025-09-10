@@ -185,7 +185,7 @@ const AddItem = () => {
                   <option value="emas">emas</option>
                   <option value="perak">perak</option>
                   <option value="suasa">suasa</option>
-
+                  <option value="gold second">gold second</option> {/* Added option */}
                 </select>
               </div>
             </div>
