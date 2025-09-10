@@ -129,18 +129,29 @@ const BookingDetails = () => {
       
       if (bookingError) throw bookingError;
       
+      // Check in installments table (exclude cancelled status)
+      const { data: installmentData, error: installmentError } = await supabase
+        .from('installments')
+        .select('itemid, status')
+        .eq('itemid', itemid)
+        .neq('status', 'cancelled');
+      
+      if (installmentError) throw installmentError;
+      
       // Check if item is used in any other table/booking (excluding cancelled)
       const isUsed = (
         (purchaseData && purchaseData.length > 0) ||
         (transactionData && transactionData.length > 0) ||
-        (bookingData && bookingData.length > 0)
+        (bookingData && bookingData.length > 0) ||
+        (installmentData && installmentData.length > 0)
       );
 
       // NEW LOGIC: Check if all usages have "open" status
       const allStatuses = [
         ...(purchaseData || []).map(item => item.status),
         ...(transactionData || []).map(item => item.status),
-        ...(bookingData || []).map(item => item.status)
+        ...(bookingData || []).map(item => item.status),
+        ...(installmentData || []).map(item => item.status)
       ];
 
       const allStatusesAreOpen = allStatuses.length > 0 && allStatuses.every(status => status.toLowerCase() === 'open');
@@ -151,7 +162,8 @@ const BookingDetails = () => {
         statusCounts: {
           purchase: purchaseData?.length || 0,
           transaction: transactionData?.length || 0,
-          booking: bookingData?.length || 0
+          booking: bookingData?.length || 0,
+          installments: installmentData?.length || 0
         }
       };
     } catch (error) {
@@ -786,7 +798,10 @@ const handlePrintCompletionReceipt = () => {
             <>
               <button
                 onClick={handleCompleteBooking}
-                className="bg-gray-700 text-white px-3 py-2 rounded hover:bg-gray-800 transition duration-200 text-sm"
+                disabled={isEditMode}
+                className={`bg-gray-700 text-white px-3 py-2 rounded transition duration-200 text-sm ${
+                  isEditMode ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-800'
+                }`}
               >
                 Complete Booking
               </button>

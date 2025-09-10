@@ -24,6 +24,50 @@ const PrintFinance = () => {
     return statuses.map((s) => s.toUpperCase()).join(', ');
   };
 
+  const calculateAmountAndCredit = (item) => {
+    const amount = parseFloat(item.cashamount || 0) + parseFloat(item.qramount || 0) + parseFloat(item.cardamount || 0);
+    const total = parseFloat(item.total || 0);
+    const credit = amount - total;
+    return { amount, credit };
+  };
+
+  const getPaymentTypes = (item) => {
+    const paymentTypes = [];
+    const paymentMethods = [];
+    
+    // Always add the original payment type if it exists
+    if (item.paymenttype) {
+      paymentTypes.push(item.paymenttype.toUpperCase());
+    }
+    
+    // Add actual payment methods used (only if they're different from the original paymenttype)
+    if (parseFloat(item.cashamount || 0) > 0) {
+      if (item.paymenttype?.toLowerCase() !== 'cash') {
+        paymentMethods.push('CASH');
+      }
+    }
+    if (parseFloat(item.qramount || 0) > 0) {
+      if (!['qr', 'qr transfer'].includes(item.paymenttype?.toLowerCase())) {
+        paymentMethods.push('QR TRANSFER');
+      }
+    }
+    if (parseFloat(item.cardamount || 0) > 0) {
+      if (item.paymenttype?.toLowerCase() !== 'card') {
+        paymentMethods.push('CARD');
+      }
+    }
+    
+    // Combine payment type and additional methods
+    const allPaymentInfo = [...paymentTypes, ...paymentMethods];
+    
+    return allPaymentInfo.length > 0 ? allPaymentInfo.join(', ') : '-';
+  };
+
+  const formatCredit = (credit) => {
+    if (credit === 0) return '0.00';
+    return credit > 0 ? `+${credit.toFixed(2)}` : credit.toFixed(2);
+  };
+
 
   const getCurrentDate = () => {
     const today = new Date();
@@ -111,7 +155,13 @@ const PrintFinance = () => {
     fetchData();
   }, [customername, datefrom, dateto, type, paymenttype, statusRaw, status, createdby]);
 
-  const grandTotal = data.reduce((sum, item) => sum + parseFloat(item.total || 0), 0).toFixed(2);
+  // Calculate total amounts and credits
+  const totals = data.reduce((acc, item) => {
+    const { amount, credit } = calculateAmountAndCredit(item);
+    acc.totalAmount += amount;
+    acc.totalCredit += credit;
+    return acc;
+  }, { totalAmount: 0, totalCredit: 0 });
 
   useEffect(() => {
     if (data.length === 0) return;
@@ -156,42 +206,48 @@ const PrintFinance = () => {
 
       {/* Table */}
       <div className="table-wrapper print-table mb-0">
-        <table className="w-full text-xs border-collapse">
+        <table className="w-full text-xs border-collapse table-fixed">
           <thead>
             <tr className="border-y-[1.5px] border-black">
-              <th className="text-left py-2 px-1">No.</th>
-              <th className="text-left py-2 px-1">ID</th>
-              <th className="text-left py-2 px-1">Customer Name</th>
-              <th className="text-left py-2 px-1">Item</th>
-              <th className="text-left py-2 px-1">Payment Type</th>
-              <th className="text-left py-2 px-1">Date Created</th>
-              <th className="text-left py-2 px-1">Time Pay</th>
-              <th className="text-left py-2 px-1">Amount</th>
+              <th className="text-left py-2 px-1 w-8 break-words">No.</th>
+              <th className="text-left py-2 px-1 w-20 break-words">ID</th>
+              <th className="text-left py-2 px-1 w-24 break-words">Customer Name</th>
+              <th className="text-left py-2 px-1 w-20 break-words">Item</th>
+              <th className="text-left py-2 px-1 w-24 break-words">Payment Type</th>
+              <th className="text-left py-2 px-1 w-20 break-words">Date Created</th>
+              <th className="text-left py-2 px-1 w-16 break-words">Time Pay</th>
+              <th className="text-left py-2 px-1 w-16 break-words">Amount</th>
+              <th className="text-left py-2 px-1 w-16 break-words">Credit</th>
             </tr>
           </thead>
           <tbody>
-            {data.map((item, index) => (
-              <tr
-                key={index}
-                className="break-inside-avoid uppercase border-b border-gray-300 align-top"
-              >
-                <td className="px-1 py-2">{index + 1}</td>
-                <td className="px-1 py-2">{item.refno || item.purchaseno || ''}</td>
-                <td className="px-1 py-2">{item.customername}</td>
-                <td className="px-1 py-2">{item.inventory?.name}</td>
-                <td className="px-1 py-2">{item.paymenttype}</td>
-                <td className="px-1 py-2">{formatDateTimeMY(item.date)}</td>
-                <td className="px-1 py-2">{item.paymenttime}</td>
-                <td className="px-1 py-2">{item.total}</td>
-              </tr>
-            ))}
+            {data.map((item, index) => {
+              const { amount, credit } = calculateAmountAndCredit(item);
+              return (
+                <tr
+                  key={index}
+                  className="break-inside-avoid uppercase border-b border-gray-300 align-top"
+                >
+                  <td className="px-1 py-2 break-words max-w-0">{index + 1}</td>
+                  <td className="px-1 py-2 break-words max-w-0">{item.refno || item.purchaseno || ''}</td>
+                  <td className="px-1 py-2 break-words max-w-0">{item.customername}</td>
+                  <td className="px-1 py-2 break-words max-w-0">{item.inventory?.name}</td>
+                  <td className="px-1 py-2 break-words max-w-0">{getPaymentTypes(item)}</td>
+                  <td className="px-1 py-2 break-words max-w-0">{formatDateTimeMY(item.date)}</td>
+                  <td className="px-1 py-2 break-words max-w-0">{item.paymenttime}</td>
+                  <td className="px-1 py-2 break-words max-w-0">{amount.toFixed(2)}</td>
+                  <td className="px-1 py-2 break-words max-w-0">{formatCredit(credit)}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
       {/* Footer Total */}
       <div className="text-right text-sm mt-4 border-t-2 pt-2 font-semibold">
-        Total (RM): {grandTotal}
+        <div className='text-[14px] mb-1'>Total Credit (RM): {formatCredit(totals.totalCredit)}</div>
+        <div>Total Amount (RM): {totals.totalAmount.toFixed(2)}</div>
       </div>
 
       {/* Page number */}

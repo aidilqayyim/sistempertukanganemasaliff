@@ -33,6 +33,7 @@ const AddPurchase = () => {
     employeecreated: userData?.username || '',
     itemid: '',
     status: 'open',
+    timeofprice: '', // Added timeofprice field to store gold price ID
   });
 
   const [itemDetails, setItemDetails] = useState({
@@ -103,10 +104,28 @@ const AddPurchase = () => {
         return;
       }
 
+      // Get the current gold price ID to store in timeofprice field
+      const { data: goldPriceData, error: goldPriceError } = await supabase
+        .from('goldprice')
+        .select('priceid')
+        .order('dateupdated', { ascending: false })
+        .limit(1)
+        .single();
+
+      if (goldPriceError) {
+        console.error('Error fetching current gold price ID:', goldPriceError);
+        window.alert('Warning: Unable to fetch current gold price. The historical price record will not be saved.');
+      } else {
+        console.log('Current gold price ID fetched successfully:', goldPriceData.priceid);
+      }
+
       const payload = {
         ...form,
         date: localDate,
+        timeofprice: goldPriceData?.priceid || null,
       };
+
+      console.log('Submitting purchase with payload:', payload);
 
       // Insert into purchase table
       const { error } = await supabase.from('purchase').insert([payload]);
@@ -143,6 +162,7 @@ const AddPurchase = () => {
         employeecreated: userData.username,
         itemid: '',
         status: 'open',
+        timeofprice: '', // Reset timeofprice field
       });
 
       setItemDetails({

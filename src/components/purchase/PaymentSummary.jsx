@@ -12,6 +12,7 @@ const PaymentSummary = () => {
   
   // Payment Summary state
   const [currentGoldPrice, setCurrentGoldPrice] = useState('');
+  const [goldPriceAtCreation, setGoldPriceAtCreation] = useState(0);
   const [workmanshipPrice, setWorkmanshipPrice] = useState(0);
   const [total, setTotal] = useState(0);
   const [cashAmt, setCashAmt] = useState(0);
@@ -60,18 +61,62 @@ const PaymentSummary = () => {
         if (data.qramount) setQrAmt(data.qramount);
         if (data.cardamount) setCardAmt(data.cardamount);
         
-        // Calculate the total based on existing data
-        const w = parseFloat(data.inventory.weight) || 0;
-        const gold = parseFloat(currentGoldPrice) || 0;
-        const work = parseFloat(data.workmanship) || 0;
-        const mc = parseFloat(data.inventory.makingcharges) || 0;
-        
-        const calcTotal = w * gold + work + mc;
-        setTotal(calcTotal.toFixed(2));
-        
         // Set transaction status
         if (data.status) {
           setTransactionStatus(data.status.toLowerCase());
+        }
+
+        // Fetch gold price at creation time if timeofprice exists
+        if (data.timeofprice) {
+          const { data: creationGoldPrice, error: creationGoldPriceError } = await supabase
+            .from('goldprice')
+            .select('price')
+            .eq('priceid', data.timeofprice)
+            .single();
+
+          if (creationGoldPriceError) {
+            console.error('Error fetching creation gold price:', creationGoldPriceError);
+            console.error('Price ID used:', data.timeofprice);
+            setGoldPriceAtCreation(parseFloat(currentGoldPrice) || 0); // Fall back to current price
+            
+            // Calculate total after setting gold price (using fallback)
+            const w = parseFloat(data.inventory.weight) || 0;
+            const gold = parseFloat(currentGoldPrice) || 0;
+            const work = parseFloat(data.workmanship) || 0;
+            const mc = parseFloat(data.inventory.makingcharges) || 0;
+            
+            console.log('Using current price for calculation as fallback:', gold);
+            const calcTotal = (w * gold) + work + mc;
+            setTotal(calcTotal.toFixed(2));
+          } else {
+            console.log('Creation gold price data:', creationGoldPrice);
+            const creationPrice = creationGoldPrice.price || 0;
+            console.log('Setting gold price at creation to:', parseFloat(creationPrice));
+            setGoldPriceAtCreation(parseFloat(creationPrice));
+            
+            // Calculate total after setting gold price (using historical price)
+            const w = parseFloat(data.inventory.weight) || 0;
+            const gold = parseFloat(creationPrice) || 0;
+            const work = parseFloat(data.workmanship) || 0;
+            const mc = parseFloat(data.inventory.makingcharges) || 0;
+            
+            console.log('Using historical price for calculation:', gold);
+            const calcTotal = (w * gold) + work + mc;
+            setTotal(calcTotal.toFixed(2));
+          }
+        } else {
+          // No historical price available, use current
+          console.log('No timeofprice field found, using current price');
+          setGoldPriceAtCreation(parseFloat(currentGoldPrice) || 0);
+          
+          // Calculate total using current price
+          const w = parseFloat(data.inventory.weight) || 0;
+          const gold = parseFloat(currentGoldPrice) || 0;
+          const work = parseFloat(data.workmanship) || 0;
+          const mc = parseFloat(data.inventory.makingcharges) || 0;
+          
+          const calcTotal = (w * gold) + work + mc;
+          setTotal(calcTotal.toFixed(2));
         }
       }
       setLoading(false);
@@ -93,8 +138,8 @@ const PaymentSummary = () => {
       else {
         setCurrentGoldPrice(data.price);
         
-        // If we have purchase data, recalculate total when gold price loads
-        if (data.price && purchaseno) {
+        // Only recalculate if we don't have goldPriceAtCreation set yet
+        if (goldPriceAtCreation === 0 && data.price && purchaseno) {
           const recalculateTotal = async () => {
             const { data: txnData } = await supabase
               .from('purchase')
@@ -105,7 +150,7 @@ const PaymentSummary = () => {
               
             if (txnData) {
               const w = parseFloat(txnData.inventory.weight) || 0;
-              const gold = parseFloat(data.price) || 0;
+              const gold = parseFloat(goldPriceAtCreation) || parseFloat(data.price) || 0;
               const work = parseFloat(txnData.workmanship) || 0;
               const mc = parseFloat(txnData.inventory.makingcharges) || 0;
               
@@ -120,18 +165,20 @@ const PaymentSummary = () => {
     };
 
     getGoldPrice();
-  }, [purchaseno]);
+  }, [purchaseno, goldPriceAtCreation]);
 
   // Auto-recalculate function - called on blur of payment inputs
   const autoRecalculate = () => {
     if (!data || !data.inventory || isInputDisabled) return;
     
+    console.log('Auto-recalculating with goldPriceAtCreation:', goldPriceAtCreation);
     const w = parseFloat(data.inventory.weight) || 0;
-    const gold = parseFloat(currentGoldPrice) || 0;
+    const gold = parseFloat(goldPriceAtCreation) || 0;
     const work = parseFloat(workmanshipPrice) || 0;
     const mc = parseFloat(data.inventory.makingcharges) || 0;
 
     const calcTotal = w * gold + work + mc;
+    console.log(`Calculation: ${w} × ${gold} + ${work} + ${mc} = ${calcTotal}`);
     setTotal(calcTotal.toFixed(2));
     
     // Mark as modified to enable the save button
@@ -142,12 +189,14 @@ const PaymentSummary = () => {
   const handleRecalculate = () => {
     if (!data || !data.inventory) return;
     
+    console.log('Recalculating with goldPriceAtCreation:', goldPriceAtCreation);
     const w = parseFloat(data.inventory.weight) || 0;
-    const gold = parseFloat(currentGoldPrice) || 0;
+    const gold = parseFloat(goldPriceAtCreation) || 0;
     const work = parseFloat(workmanshipPrice) || 0;
     const mc = parseFloat(data.inventory.makingcharges) || 0;
 
     const calcTotal = w * gold + work + mc;
+    console.log(`Calculation: ${w} × ${gold} + ${work} + ${mc} = ${calcTotal}`);
     setTotal(calcTotal.toFixed(2));
     
     // Update payment amount based on selected payment type
@@ -378,11 +427,21 @@ const PaymentSummary = () => {
       
       if (bookingError) throw bookingError;
       
+      // Check in installments table (exclude cancelled status)
+      const { data: installmentData, error: installmentError } = await supabase
+        .from('installments')
+        .select('itemid, status')
+        .eq('itemid', itemid)
+        .neq('status', 'cancelled');
+      
+      if (installmentError) throw installmentError;
+
       // Collect all statuses
       const allStatuses = [
         ...(transactionData || []).map(item => item.status),
         ...(purchaseData || []).map(item => item.status),
-        ...(bookingData || []).map(item => item.status)
+        ...(bookingData || []).map(item => item.status),
+        ...(installmentData || []).map(item => item.status)
       ];
 
       // Check different status conditions
@@ -395,14 +454,15 @@ const PaymentSummary = () => {
 
       const hasOpenOrPendingStatus = allStatuses.some(status => {
         const lowerStatus = status.toLowerCase();
-        return lowerStatus === 'open' || lowerStatus === 'pending' || lowerStatus === 'repair';
+        return lowerStatus === 'open' || lowerStatus === 'pending' || lowerStatus === 'in repair';
       });
 
       // Check if item is used in any table
       const isUsed = (
         (transactionData && transactionData.length > 0) ||
         (purchaseData && purchaseData.length > 0) ||
-        (bookingData && bookingData.length > 0)
+        (bookingData && bookingData.length > 0) ||
+        (installmentData && installmentData.length > 0)
       );
 
       return {
@@ -413,7 +473,8 @@ const PaymentSummary = () => {
         statusCounts: {
           transaction: transactionData?.length || 0,
           purchase: purchaseData?.length || 0,
-          booking: bookingData?.length || 0
+          booking: bookingData?.length || 0,
+          installments: installmentData?.length || 0
         },
         allStatuses
       };
@@ -581,14 +642,14 @@ const PaymentSummary = () => {
                 <>
                     {/* Left Column */}
                     <div>
-                        {/* Current Gold Price Input */}
+                        {/* Gold Price at Creation Input */}
                         <div className='flex items-center mb-3'>
-                            <label htmlFor="currentGoldPrice" className='w-48 text-gray-700 mr-2'>Current Gold Price (RM/g)</label>
+                            <label htmlFor="goldPriceAtCreation" className='w-48 text-gray-700 mr-2'>Gold Price (at the time of purchase) (RM/g)</label>
                             <input
-                                id="currentGoldPrice"
-                                name="currentGoldPrice"
+                                id="goldPriceAtCreation"
+                                name="goldPriceAtCreation"
                                 type="text"
-                                value={currentGoldPrice?.toString() ?? ''}
+                                value={goldPriceAtCreation.toFixed(2)}
                                 readOnly
                                 className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
                             />
@@ -629,7 +690,16 @@ const PaymentSummary = () => {
                                 id="weight"
                                 name="weight"
                                 type="text"
-                                value={parseFloat(formData.inventory.weight)}
+                                value={(() => {
+                                  const weight = parseFloat(formData.inventory.weight);
+                                  if (Number.isInteger(weight)) {
+                                    return weight.toFixed(2);
+                                  } else if (weight.toString().split('.')[1]?.length === 1) {
+                                    return weight.toFixed(2);
+                                  } else {
+                                    return weight;
+                                  }
+                                })()}
                                 readOnly
                                 className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
                             />

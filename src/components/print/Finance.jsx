@@ -32,6 +32,65 @@ const Finance = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 20;
 
+  const calculateAmountAndCredit = (item) => {
+    const amount = parseFloat(item.cashamount || 0) + parseFloat(item.qramount || 0) + parseFloat(item.cardamount || 0);
+    const total = parseFloat(item.total || 0);
+    const credit = amount - total;
+    return { amount, credit };
+  };
+
+  const getPaymentTypes = (item) => {
+    const paymentTypes = [];
+    const paymentMethods = [];
+    
+    // Always add the original payment type if it exists
+    if (item.paymenttype) {
+      paymentTypes.push(item.paymenttype.toUpperCase());
+    }
+    
+    // Add actual payment methods used (only if they're different from the original paymenttype)
+    if (parseFloat(item.cashamount || 0) > 0) {
+      if (item.paymenttype?.toLowerCase() !== 'cash') {
+        paymentMethods.push('CASH');
+      }
+    }
+    if (parseFloat(item.qramount || 0) > 0) {
+      if (!['qr', 'qr transfer'].includes(item.paymenttype?.toLowerCase())) {
+        paymentMethods.push('QR TRANSFER');
+      }
+    }
+    if (parseFloat(item.cardamount || 0) > 0) {
+      if (item.paymenttype?.toLowerCase() !== 'card') {
+        paymentMethods.push('CARD');
+      }
+    }
+    
+    // Combine payment type and additional methods
+    const allPaymentInfo = [...paymentTypes, ...paymentMethods];
+    
+    return allPaymentInfo.length > 0 ? allPaymentInfo.join(', ') : '-';
+  };
+
+  const formatCredit = (credit) => {
+    if (credit === 0) return '0.00';
+    return credit > 0 ? `+${credit.toFixed(2)}` : credit.toFixed(2);
+  };
+
+  const formatDateTimeMY = (input) => {
+    if (!input) return '-';
+    const date = new Date(input);
+    if (isNaN(date)) return '-';
+    return date.toLocaleString('en-MY', {
+      day: '2-digit',
+      month: '2-digit',
+      year: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).replace(',', '');
+  };
+
   useEffect(() => {
     const fetchEmployeeData = async () => {
       const { data, error } = await supabase.from('employee').select('username');
@@ -145,16 +204,6 @@ const Finance = () => {
       setCurrentPage((prev) => prev - 1);
     }
   };
-
-  function formatTimeTo12Hour(timeStr) {
-    if (!timeStr) return '-';
-    const [hour, minute, second] = timeStr.split(':');
-    const h = parseInt(hour, 10);
-    const ampm = h >= 12 ? 'PM' : 'AM';
-    const hour12 = h % 12 || 12;
-    const hourFormatted = hour12.toString().padStart(2, '0');
-    return `${hourFormatted}:${minute}:${second} ${ampm}`;
-  }
 
   const totalPages = Math.ceil(data.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -314,54 +363,45 @@ const Finance = () => {
                 <table className="min-w-full table-fixed border">
                   <thead>
                     <tr className="bg-yellow-600 text-white text-sm">
-                      <th className="p-1 border w-[10px] text-center font-semibold">No</th>
-                      <th className="p-2 border w-[80px] text-center font-semibold">ID</th>
-                      <th className="p-2 border w-[130px] text-center font-semibold">Customer Name</th>
-                      <th className="p-2 border w-[130px] text-center font-semibold">Item</th>
-                      <th className="p-2 border w-[100px] text-center font-semibold">Date Created</th>
-                      <th className="p-2 border w-[100px] text-center font-semibold">Time Pay</th>
+                      <th className="p-1 border w-[40px] text-center font-semibold">No.</th>
+                      <th className="p-2 border w-[96px] text-center font-semibold">ID</th>
+                      <th className="p-2 border w-[128px] text-center font-semibold">Customer Name</th>
+                      <th className="p-2 border w-[112px] text-center font-semibold">Item</th>
+                      <th className="p-2 border w-[128px] text-center font-semibold">Payment Type</th>
+                      <th className="p-2 border w-[96px] text-center font-semibold">Date Created</th>
+                      <th className="p-2 border w-[80px] text-center font-semibold">Time Pay</th>
                       <th className="p-2 border w-[80px] text-center font-semibold">Amount</th>
-                      <th className="p-2 border w-[100px] text-center font-semibold">Payment Type</th>
+                      <th className="p-2 border w-[80px] text-center font-semibold">Credit</th>
                       <th className="p-2 border w-[80px] text-center font-semibold">Created By</th>
                       <th className="p-2 border w-[80px] text-center font-semibold">Status</th>
                     </tr>
                   </thead>
                   <tbody className="text-gray-600">
                     {currentData.length > 0 ? (
-                      currentData.map((item, index) => (
-                        <tr
-                          key={item.refno || index}
-                          className={`uppercase text-sm hover:bg-gray-200 duration-200 ${index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'}`}
-                        >
-                          <td className="px-1 py-2 border text-center align-top">{index + 1}</td>
-                          <td className="px-1 py-2 border text-center align-top">{item.refno || item.purchaseno || '-'}</td>
-                          <td className="px-1 py-2 border text-center align-top">{item.customername}</td>
-                          <td className="px-1 py-2 border text-center align-top">{item.inventory?.name || 'N/A'}</td>
-                          <td className="px-3 py-2 border text-center align-top">
-                            {item.date
-                            ? new Date(item.date)
-                                .toLocaleString('en-MY', {
-                                  day: '2-digit',
-                                  month: '2-digit',
-                                  year: '2-digit',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                  second: '2-digit',
-                                  hour12: true
-                                })
-                                .replace(',', '')
-                            : '-'}
-                          </td>
-                          <td className="px-1 py-2 border text-center align-top">{formatTimeTo12Hour(item.paymenttime)}</td>
-                          <td className="px-1 py-2 border text-center align-top">{item.total || '0.00'}</td>
-                          <td className="px-1 py-2 border text-center align-top">{item.paymenttype || '-'}</td>
-                          <td className="px-1 py-2 border text-center align-top">{item.employeecreated || '-'}</td>
-                          <td className="px-1 py-2 border text-center align-top">{item.status || '-'}</td>
-                        </tr>
-                      ))
+                      currentData.map((item, index) => {
+                        const { amount, credit } = calculateAmountAndCredit(item);
+                        return (
+                          <tr
+                            key={item.refno || index}
+                            className={`uppercase text-sm hover:bg-gray-200 duration-200 ${index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'}`}
+                          >
+                            <td className="px-1 py-2 border text-center align-top">{startIndex + index + 1}</td>
+                            <td className="px-1 py-2 border text-center align-top break-words">{item.refno || item.purchaseno || ''}</td>
+                            <td className="px-1 py-2 border text-center align-top break-words">{item.customername}</td>
+                            <td className="px-1 py-2 border text-center align-top break-words">{item.inventory?.name || ''}</td>
+                            <td className="px-1 py-2 border text-center align-top break-words">{getPaymentTypes(item)}</td>
+                            <td className="px-1 py-2 border text-center align-top break-words">{formatDateTimeMY(item.date)}</td>
+                            <td className="px-1 py-2 border text-center align-top break-words">{item.paymenttime}</td>
+                            <td className="px-1 py-2 border text-center align-top break-words">{amount.toFixed(2)}</td>
+                            <td className="px-1 py-2 border text-center align-top break-words">{formatCredit(credit)}</td>
+                            <td className="px-1 py-2 border text-center align-top break-words">{item.employeecreated || '-'}</td>
+                            <td className="px-1 py-2 border text-center align-top break-words">{item.status || '-'}</td>
+                          </tr>
+                        );
+                      })
                     ) : (
                       <tr>
-                        <td colSpan="8" className="p-4 text-center text-gray-500">
+                        <td colSpan="11" className="p-4 text-center text-gray-500">
                           No data found
                         </td>
                       </tr>

@@ -150,7 +150,8 @@ const ItemDetails = () => {
   const [relatedRecords, setRelatedRecords] = useState({
   purchase: [],
   booking: [],
-  transaction: []
+  transaction: [],
+  installments: []
 });
 
 useEffect(() => {
@@ -159,24 +160,27 @@ useEffect(() => {
   const fetchRelatedRecords = async () => {
     setLoading(true);
 
-    const [purchaseRes, bookingRes, transactionRes] = await Promise.all([
+    const [purchaseRes, bookingRes, transactionRes, installmentsRes] = await Promise.all([
       supabase.from('purchase').select('*').eq('itemid', itemid).order('purchaseno', { ascending: true }),
       supabase.from('booking').select('*').eq('itemid', itemid).order('bookno', { ascending: true }),
       supabase.from('transaction').select('*').eq('itemid', itemid).order('refno', { ascending: true }),
+      supabase.from('installments').select('*').eq('itemid', itemid).order('installmentno', { ascending: true }),
     ]);
 
     // ✅ DEBUGGING: Log each result here
     console.log('Purchase Records:', purchaseRes.data);
     console.log('Booking Records:', bookingRes.data);
     console.log('Transaction Records:', transactionRes.data);
+    console.log('Installment Records:', installmentsRes.data);
 
-    if (purchaseRes.error || bookingRes.error || transactionRes.error) {
-      setError(purchaseRes.error?.message || bookingRes.error?.message || transactionRes.error?.message);
+    if (purchaseRes.error || bookingRes.error || transactionRes.error || installmentsRes.error) {
+      setError(purchaseRes.error?.message || bookingRes.error?.message || transactionRes.error?.message || installmentsRes.error?.message);
     } else {
       setRelatedRecords({
         purchase: purchaseRes.data || [],
         booking: bookingRes.data || [],
-        transaction: transactionRes.data || []
+        transaction: transactionRes.data || [],
+        installments: installmentsRes.data || []
       });
     }
 
@@ -519,7 +523,8 @@ const handleMarkAsFound = async () => {
               <>
                 {(relatedRecords.purchase.length === 0 &&
                   relatedRecords.booking.length === 0 &&
-                  relatedRecords.transaction.length === 0) ? (
+                  relatedRecords.transaction.length === 0 &&
+                  relatedRecords.installments.length === 0) ? (
                   <div className="text-center text-gray-500">No existing record found</div>
                 ) : (
                   <>
@@ -641,6 +646,51 @@ const handleMarkAsFound = async () => {
                                 <td className="border px-2 py-2">{record.pickupdate}</td>
                                 <td className="border px-2 py-2">{record.dropdate}</td>
                                 <td className="border px-2 py-2">{record.status}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </>
+                    )}
+
+                    {relatedRecords.installments && relatedRecords.installments.length > 0 && (
+                      <>
+                        <div className="font-medium text-gray-700 mt-2 mb-2 text-base">Installments</div>
+                        <table className="w-full border text-sm mb-4 text-center text-gray-600">
+                          <thead className="bg-gray-100">
+                            <tr className='bg-yellow-600 text-white text-sm'>
+                              <th className="border px-2 py-2 font-semibold">Installment No</th>
+                              <th className="border px-2 py-2 font-semibold">Date</th>
+                              <th className="border px-2 py-2 font-semibold">Customer Name</th>
+                              <th className="border px-2 py-2 font-semibold">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className='uppercase'>
+                            {relatedRecords.installments.map((record, index) => (
+                              <tr key={record.installmentno} className={`text-sm hover:bg-gray-200 duration-200 ${index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'}`}>
+                                <td className="p-2 border text-center">
+                                  <Link to={`/transaction/installmentsDetails?InstallmentNo=${record.installmentno}`} className="text-blue-500 hover:text-blue-700 underline uppercase">
+                                    {record.installmentno}
+                                  </Link>
+                                </td>
+                                <td className="border px-2 py-2">                       
+                                  {record.date
+                                    ? new Date(record.date)
+                                        .toLocaleString('en-GB', {
+                                          day: '2-digit',
+                                          month: '2-digit',
+                                          year: '2-digit',
+                                          hour: '2-digit',
+                                          minute: '2-digit',
+                                          second: '2-digit',
+                                          hour12: true
+                                        })
+                                        .replace(',', '')
+                                    : '-'
+                                  }
+                                </td>
+                                <td className="border px-2 py-2">{record.customername}</td>
+                                <td className="border px-2 py-2">{record.status.toUpperCase()}</td>
                               </tr>
                             ))}
                           </tbody>

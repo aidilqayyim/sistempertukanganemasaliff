@@ -163,6 +163,8 @@ const TransactionHistory = () => {
                 <option value="">[Please select]</option>
                 <option value="open">OPEN</option>
                 <option value="closed">CLOSED</option>
+                <option value="pending">PENDING</option>
+                <option value="cancelled">CANCELLED</option>
               </select>
             </div>
 
@@ -280,7 +282,7 @@ const TransactionHistory = () => {
                             .replace(',', '')
                         : '-'}
                     </td>
-                    <td className="pt-2 pb-2 border text-center align-top uppercase">
+                    <td className="pt-2 pb-2 px-5 border text-center align-top uppercase">
                       <Link
                         to={`/transaction/transactionDetails?RefNo=${item.refno}`}
                         className="text-blue-500 underline hover:text-blue-700"

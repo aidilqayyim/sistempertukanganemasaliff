@@ -34,6 +34,8 @@ const AddTransaction = () => {
     status: 'open'
   });
 
+  const [isInstallment, setIsInstallment] = useState(false);
+
   const [itemDetails, setItemDetails] = useState({
     name: '',
     type: '',
@@ -99,18 +101,49 @@ const AddTransaction = () => {
     try {
       // Ensure item ID is selected
       if (!form.itemid) {
-        window.alert('Please select an item before submitting the booking.');
+        window.alert('Please select an item before submitting the transaction.');
         return;
       }
 
       const localDate = form.date;
 
-      const transactionData = {
+      let transactionData = {
         ...form,
         date: localDate,
       };
 
-      const { error } = await supabase.from('transaction').insert([transactionData]);
+      // Fetch the latest gold price UUID for both transaction and installment
+      const { data: goldPriceData, error: goldPriceError } = await supabase
+        .from('goldprice')
+        .select('priceid')
+        .order('dateupdated', { ascending: false })
+        .limit(1)
+        .single();
+
+      if (goldPriceError) {
+        console.error('Error fetching gold price UUID:', goldPriceError);
+        window.alert('Error fetching current gold price information.');
+        return;
+      }
+
+      // Add the current gold price ID to transaction data
+      if (isInstallment) {
+        transactionData = {
+          ...transactionData,
+          timeofprice: goldPriceData.priceid
+        };
+      } else {
+        // For regular transactions, add the gold price ID
+        transactionData = {
+          ...transactionData,
+          timeofprice: goldPriceData.priceid
+        };
+      }
+
+      // Choose table based on installment selection
+      const tableName = isInstallment ? 'installments' : 'transaction';
+      
+      const { error } = await supabase.from(tableName).insert([transactionData]);
 
       if (error) {
         alert('Insert failed: ' + error.message);
@@ -125,7 +158,7 @@ const AddTransaction = () => {
         .single();
 
       if (itemError) {
-        alert('Transaction added but failed to fetch item status: ' + itemError.message);
+        alert(`${isInstallment ? 'Installment' : 'Transaction'} added but failed to fetch item status: ` + itemError.message);
       } else if (itemData?.status === 'available') {
         await supabase
           .from('inventory')
@@ -133,7 +166,7 @@ const AddTransaction = () => {
           .eq('itemid', form.itemid);
       }
 
-      alert('Transaction added!');
+      alert(`${isInstallment ? 'Installment' : 'Transaction'} added!`);
       setForm({
         customername: '',
         phoneno: '',
@@ -152,9 +185,11 @@ const AddTransaction = () => {
         employeecreated: ''
       });
 
+      setIsInstallment(false);
+
       navigate('/transaction/transactionListing');
     } catch (error) {
-      alert('An error occurred while adding the transaction');
+      alert(`An error occurred while adding the ${isInstallment ? 'installment' : 'transaction'}`);
     } finally {
       setLoading(false);
     }
@@ -215,15 +250,44 @@ const AddTransaction = () => {
                 />
               </div>
 
-              <div className="mb-3">
-                <label className="block text-gray-600 mb-1">Created By</label>
-                <input
-                  type="text"
-                  name="employeecreated"
-                  value={form.employeecreated}
-                  readOnly
-                  className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
-                />
+              <div className="mb-3 flex gap-4">
+                <div className="flex-1">
+                  <label className="block text-gray-600 mb-1">Created By</label>
+                  <input
+                    type="text"
+                    name="employeecreated"
+                    value={form.employeecreated}
+                    readOnly
+                    className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                  />
+                </div>
+                <div className="flex-1">
+                  <label className="block text-gray-600 mb-1">Payment Plan</label>
+                  <div className="flex items-center space-x-4 mt-2">
+                    <label className="inline-flex items-center">
+                      <input
+                        type="radio"
+                        name="paymentPlan"
+                        value="full"
+                        checked={!isInstallment}
+                        onChange={() => setIsInstallment(false)}
+                        className="form-radio h-4 w-4 text-yellow-600"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Full Payment</span>
+                    </label>
+                    <label className="inline-flex items-center">
+                      <input
+                        type="radio"
+                        name="paymentPlan"
+                        value="installment"
+                        checked={isInstallment}
+                        onChange={() => setIsInstallment(true)}
+                        className="form-radio h-4 w-4 text-yellow-600"
+                      />
+                      <span className="ml-2 text-sm text-gray-700">Installment</span>
+                    </label>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

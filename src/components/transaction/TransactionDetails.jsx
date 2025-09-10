@@ -179,9 +179,9 @@ const TransactionDetails = () => {
         .select('itemid, status')
         .eq('itemid', itemid)
         .neq('status', 'cancelled');
-      
+
       if (purchaseError) throw purchaseError;
-      
+
       // Check in transaction table (excluding current transaction and cancelled status)
       const { data: transactionData, error: transactionError } = await supabase
         .from('transaction')
@@ -189,23 +189,33 @@ const TransactionDetails = () => {
         .eq('itemid', itemid)
         .neq('refno', currentRefno)
         .neq('status', 'cancelled');
-      
+
       if (transactionError) throw transactionError;
-      
+
       // Check in booking table (exclude cancelled status)
       const { data: bookingData, error: bookingError } = await supabase
         .from('booking')
         .select('itemid, status')
         .eq('itemid', itemid)
         .neq('status', 'cancelled');
-      
+
       if (bookingError) throw bookingError;
-      
+
+      // Check in installments table (exclude cancelled status)
+      const { data: installmentData, error: installmentError } = await supabase
+        .from('installments')
+        .select('itemid, status')
+        .eq('itemid', itemid)
+        .neq('status', 'cancelled');
+
+      if (installmentError) throw installmentError;
+
       // Return true if item is used in any other table/transaction (excluding cancelled)
       return (
         (purchaseData && purchaseData.length > 0) ||
         (transactionData && transactionData.length > 0) ||
-        (bookingData && bookingData.length > 0)
+        (bookingData && bookingData.length > 0) ||
+        (installmentData && installmentData.length > 0)
       );
     } catch (error) {
       console.error('Error checking item usage:', error);
@@ -551,7 +561,7 @@ const TransactionDetails = () => {
               />
             </div>
           </div>
-          <PaymentSummary />
+          <PaymentSummary isDisabled={isEditMode} />
         </div>    
       </div>
     </div>

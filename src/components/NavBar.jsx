@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Home, HandCoins, Calendar, FileText, History, Package, ChevronDown, ChevronRight, LogOut, Plus, Search, DollarSign, UsersRound } from 'lucide-react';
+import { Home, HandCoins, Calendar, FileText, History, Package, ChevronDown, ChevronRight, CalendarSync, LogOut, Plus, Search, DollarSign, UsersRound } from 'lucide-react';
 
 // Import your logo - update the path as needed
 import logo from '../components/assets/logo-transparent.png'; // Adjust path as needed
@@ -107,6 +107,10 @@ const NavBar = () => {
                   <NavLink to="/transaction/transactionListing" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
                     <History size={16} className="mr-3" />
                     <span>Transaction History</span>
+                  </NavLink>
+                  <NavLink to="/transaction/installmentsListing" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
+                    <CalendarSync size={16} className="mr-3" />
+                    <span>Installments</span>
                   </NavLink>
                   <NavLink to="/transaction/addTransaction" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
                     <Plus size={16} className="mr-3" />

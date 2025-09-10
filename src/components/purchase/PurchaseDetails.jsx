@@ -146,32 +146,42 @@ const PurchaseDetails = () => {
         .eq('itemid', itemid)
         .neq('purchaseno', currentPurchaseNo)
         .neq('status', 'cancelled');
-      
+
       if (purchaseError) throw purchaseError;
-      
+
       // Check in transaction table (exclude cancelled status)
       const { data: transactionData, error: transactionError } = await supabase
         .from('transaction')
         .select('itemid, status')
         .eq('itemid', itemid)
         .neq('status', 'cancelled');
-      
+
       if (transactionError) throw transactionError;
-      
+
       // Check in booking table (exclude cancelled status)
       const { data: bookingData, error: bookingError } = await supabase
         .from('booking')
         .select('itemid, status')
         .eq('itemid', itemid)
         .neq('status', 'cancelled');
-      
+
       if (bookingError) throw bookingError;
-      
+
+      // Check in installments table (exclude cancelled status)
+      const { data: installmentData, error: installmentError } = await supabase
+        .from('installments')
+        .select('itemid, status')
+        .eq('itemid', itemid)
+        .neq('status', 'cancelled');
+
+      if (installmentError) throw installmentError;
+
       // Return true if item is used in any other table/purchase (excluding cancelled)
       return (
         (purchaseData && purchaseData.length > 0) ||
         (transactionData && transactionData.length > 0) ||
-        (bookingData && bookingData.length > 0)
+        (bookingData && bookingData.length > 0) ||
+        (installmentData && installmentData.length > 0)
       );
     } catch (error) {
       console.error('Error checking item usage:', error);

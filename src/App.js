@@ -30,6 +30,8 @@ import BookingInvoice2 from "./components/booking/PrintBooking-2";
 import BookingInvoice3 from "./components/booking/PrintBooking-3";
 import Finance from "./components/print/Finance";
 import PrintFinance from "./components/print/PrintFinance";
+import InstallmentsListing from "./components/transaction/InstallmentsListing";
+import InstallmentDetails from "./components/transaction/InstallmentsDetails";
 
 function App() {
   return (
@@ -56,6 +58,8 @@ function App() {
             <Route path="/booking/addBooking" element={<ProtectedRoute><AddBooking /></ProtectedRoute>}/>
             <Route path="/transaction/transactionListing" element={<ProtectedRoute><TransactionListing /></ProtectedRoute>}/>
             <Route path="/transaction/transactionDetails" element={<ProtectedRoute><TransactionDetails /></ProtectedRoute>}/>
+            <Route path="/transaction/installmentsListing" element={<ProtectedRoute><InstallmentsListing /></ProtectedRoute>}/>
+            <Route path="/transaction/installmentsDetails" element={<ProtectedRoute><InstallmentDetails /></ProtectedRoute>}/>
             <Route path="/transaction/addTransaction" element={<ProtectedRoute><AddTransaction /></ProtectedRoute>}/>
             <Route path="/purchase/purchaseListing" element={<ProtectedRoute><PurchaseListing /></ProtectedRoute>}/>
             <Route path="/purchase/purchaseDetails" element={<ProtectedRoute><PurchaseDetails /></ProtectedRoute>}/>
