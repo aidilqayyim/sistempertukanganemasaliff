@@ -248,6 +248,16 @@ const PrintPurchase = () => {
             </div>
           </div>
 
+          {/* Notes Section - Added here */}
+          {purchaseData.notes && (
+            <div className="mb-0">
+              <h3 className="text-xs font-semibold text-gray-600 mb-0">Notes</h3>
+              <div className="bg-gray-50 p-1 rounded-md">
+                <p className="text-xs">{purchaseData.notes.toUpperCase()}</p>
+              </div>
+            </div>
+          )}
+
           {/* Summary and Payment */}
           <div className="flex justify-end mb-0">
             <div className="w-1/3">
