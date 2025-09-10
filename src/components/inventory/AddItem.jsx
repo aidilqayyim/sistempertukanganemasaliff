@@ -7,23 +7,37 @@ const AddItem = () => {
   const { userData } = UserAuth();
   const navigate = useNavigate();
 
-  // Malaysia timestamp for display (DD/MM/YYYY hh:mm AM/PM)
-  const getCurrentDateTimeLocal = () => {
+  // Malaysia timestamp for display (DD/MM/YY HH:mm AM/PM)
+  const getCurrentMalaysiaTimestampDisplay = () => {
     const now = new Date();
     const utc = now.getTime() + now.getTimezoneOffset() * 60000;
     const malaysiaTime = new Date(utc + 8 * 60 * 60000);
+    
+    return malaysiaTime.toLocaleString('en-MY', {
+      day: '2-digit',
+      month: '2-digit',
+      year: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    }).replace(',', '');
+  };
 
-    const day = String(malaysiaTime.getDate()).padStart(2, '0');
-    const month = String(malaysiaTime.getMonth() + 1).padStart(2, '0');
-    const year = malaysiaTime.getFullYear();
-
-    let hours = malaysiaTime.getHours();
-    const minutes = String(malaysiaTime.getMinutes()).padStart(2, '0');
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12 || 12;
-    const formattedHours = String(hours).padStart(2, '0');
-
-    return `${day}/${month}/${year} ${formattedHours}:${minutes} ${ampm}`;
+  // Malaysia timestamp for database (DD/MM/YY HH:mm:ss)
+  const getCurrentMalaysiaTimestampDB = () => {
+    const now = new Date();
+    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    const malaysiaTime = new Date(utc + 8 * 60 * 60000);
+    
+    return malaysiaTime.toLocaleString('en-MY', {
+      day: '2-digit',
+      month: '2-digit',
+      year: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    }).replace(',', '');
   };
 
   const [form, setForm] = useState({
@@ -32,8 +46,7 @@ const AddItem = () => {
     purity: '',
     makingcharges: '',
     type: '',
-    datecreated: getCurrentDateTimeLocal(),            // Display format
-    datecreatedISO: new Date().toISOString(),          // ISO format for DB
+    datecreated: getCurrentMalaysiaTimestampDisplay(),
     employeecreated: userData?.username || '',
     status: 'available',
   });
@@ -83,7 +96,7 @@ const AddItem = () => {
       purity: form.purity,
       makingcharges: form.makingcharges === '' ? '0.00' : parseFloat(form.makingcharges).toFixed(2),      
       type: form.type,
-      datecreated: form.datecreatedISO,
+      datecreated: getCurrentMalaysiaTimestampDB(),
       employeecreated: form.employeecreated,
       status: form.status,
     };
@@ -100,8 +113,7 @@ const AddItem = () => {
         purity: '',
         makingcharges: '',
         type: '',
-        datecreated: getCurrentDateTimeLocal(),
-        datecreatedISO: new Date().toISOString(),
+        datecreated: getCurrentMalaysiaTimestampDisplay(),
         employeecreated: userData?.username || '',
         status: 'available',
       });

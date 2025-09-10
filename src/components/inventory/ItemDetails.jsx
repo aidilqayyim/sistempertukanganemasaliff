@@ -70,106 +70,141 @@ const ItemDetails = () => {
     }));
   };
 
-  const handleSave = async () => {
-    const { itemid, name, weight, purity, makingcharges, datecreated, type, status } = editData;
+const handleSave = async () => {
+  const { itemid, name, weight, purity, makingcharges, datecreated, type, status } = editData;
 
-    // Check for required fields with proper validation
-    if (!name || name.trim() === '') {
-      window.alert("Please enter an item name.");
-      return;
-    }
+  // Check for required fields with proper validation
+  if (!name || name.trim() === '') {
+    window.alert("Please enter an item name.");
+    return;
+  }
 
-    if (!weight || isNaN(parseFloat(weight)) || parseFloat(weight) <= 0) {
-      window.alert("Please enter a valid weight.");
-      return;
-    }
+  if (!weight || isNaN(parseFloat(weight)) || parseFloat(weight) <= 0) {
+    window.alert("Please enter a valid weight.");
+    return;
+  }
 
-    if (!purity || purity.trim() === '') {
-      window.alert("Please enter purity.");
-      return;
-    }
+  if (!purity || purity.trim() === '') {
+    window.alert("Please enter purity.");
+    return;
+  }
 
-    if (makingcharges === '' || isNaN(parseFloat(makingcharges)) || parseFloat(makingcharges) < 0) {
-      window.alert("Please enter a valid making charges amount.");
-      return;
-    }
+  if (makingcharges === '' || isNaN(parseFloat(makingcharges)) || parseFloat(makingcharges) < 0) {
+    window.alert("Please enter a valid making charges amount.");
+    return;
+  }
 
-    if (!type || type.trim() === '') {
-      window.alert("Please select a type.");
-      return;
-    }
+  if (!type || type.trim() === '') {
+    window.alert("Please select a type.");
+    return;
+  }
 
-    if (!itemid || itemid.trim() === '') {
-      window.alert("Item ID is missing.");
-      return;
-    }
+  if (!itemid || itemid.trim() === '') {
+    window.alert("Item ID is missing.");
+    return;
+  }
 
-    if (!status || status.trim() === '') {
-      window.alert("Please select a status.");
-      return;
-    }
+  if (!status || status.trim() === '') {
+    window.alert("Please select a status.");
+    return;
+  }
 
-    // Format weight based on decimal places
-    const weightNum = parseFloat(weight);
-    const decimalPlaces = (weightNum.toString().split('.')[1] || '').length;
-    const formattedWeight = decimalPlaces <= 2 
-      ? weightNum.toFixed(2) 
-      : decimalPlaces > 4 
-        ? weightNum.toFixed(4) 
-        : weightNum.toFixed(decimalPlaces);
-    
-    const formattedMakingCharges = parseFloat(makingcharges).toFixed(2);
+  // Format weight based on decimal places
+  const weightNum = parseFloat(weight);
+  const decimalPlaces = (weightNum.toString().split('.')[1] || '').length;
+  const formattedWeight = decimalPlaces <= 2 
+    ? weightNum.toFixed(2) 
+    : decimalPlaces > 4 
+      ? weightNum.toFixed(4) 
+      : weightNum.toFixed(decimalPlaces);
+  
+  const formattedMakingCharges = parseFloat(makingcharges).toFixed(2);
 
-    setLoading(true);
+  setLoading(true);
 
-    const { error: updateError } = await supabase
-      .from('inventory')
-      .update({ 
-        name: name.trim(), 
-        weight: formattedWeight, 
-        purity: purity.trim(), 
-        makingcharges: formattedMakingCharges, 
-        datecreated, 
-        type: type.trim(), 
-        status: status.trim() 
-      })
-      .eq('itemid', itemid);
+  // Store the original itemid before update
+  const originalItemId = itemid;
 
-    if (updateError) {
-      setError(updateError.message);
-      window.alert(`Error updating item: ${updateError.message}`);
-    } else {
-      const { data: updatedData, error: refreshError } = await supabase
-        .from('inventory')
-        .select('*')
-        .eq('itemid', itemid)
-        .single();
+  const { error: updateError } = await supabase
+    .from('inventory')
+    .update({ 
+      name: name.trim(), 
+      weight: formattedWeight, 
+      purity: purity.trim(), 
+      makingcharges: formattedMakingCharges, 
+      datecreated, 
+      type: type.trim(), 
+      status: status.trim() 
+    })
+    .eq('itemid', itemid);
 
-      if (refreshError) {
-        setError(refreshError.message);
-      } else {
-        setData(updatedData);
-        setEditData({ ...updatedData });
-        setIsEditMode(false);
-        window.alert('Item updated successfully!');
-        // Reload the page to reflect all changes
-        window.location.reload();
-      }
-    }
-
+  if (updateError) {
+    setError(updateError.message);
+    window.alert(`Error updating item: ${updateError.message}`);
     setLoading(false);
-  };
+    return;
+  }
 
-  const renderStatusOptions = (currentStatus) => {
-    const options = ['available', 'sold', 'reserved'];
-    return options
-      .filter(status => status !== currentStatus.toLowerCase())
-      .map((status) => (
-        <option key={status} value={status}>
-          {status.toUpperCase()}
-        </option>
-      ));
-  };
+  // After successful update, fetch the record to get the potentially new itemid
+  // First try with the original itemid
+  let { data: updatedData, error: refreshError } = await supabase
+    .from('inventory')
+    .select('*')
+    .eq('itemid', originalItemId)
+    .single();
+
+  // If not found with original itemid, it means the itemid changed due to type change
+  if (refreshError && refreshError.code === 'PGRST116') {
+    // Search for the record by other unique identifiers (you might need to add a unique internal ID)
+    // For now, let's search by the combination of name, weight, and type which should be unique enough
+    const { data: searchData, error: searchError } = await supabase
+      .from('inventory')
+      .select('*')
+      .eq('name', name.trim())
+      .eq('weight', formattedWeight)
+      .eq('type', type.trim())
+      .limit(1)
+      .single();
+
+    if (searchError) {
+      setError(searchError.message);
+      window.alert('Item updated but could not refresh data. Please navigate back and find the item manually.');
+      setLoading(false);
+      return;
+    }
+
+    updatedData = searchData;
+    refreshError = null;
+  }
+
+  if (refreshError) {
+    setError(refreshError.message);
+    window.alert('Item updated but could not refresh data.');
+    setLoading(false);
+    return;
+  }
+
+  // Update the URL if itemid changed
+  if (updatedData.itemid !== originalItemId) {
+    // Update the URL to reflect the new itemid
+    const newUrl = window.location.pathname + `?ItemID=${updatedData.itemid}`;
+    window.history.replaceState({}, '', newUrl);
+    
+    window.alert(`Item updated successfully! Item ID changed from ${originalItemId} to ${updatedData.itemid} due to type change.`);
+  } else {
+    window.alert('Item updated successfully!');
+  }
+
+  // Update the component state with the new data
+  setData(updatedData);
+  setEditData({ ...updatedData });
+  setIsEditMode(false);
+
+  setLoading(false);
+
+  // Optional: Reload the page to ensure everything is fresh
+  window.location.reload();
+};
 
   const renderTypeOptions = (currentStatus) => {
     const options = ['emas', 'perak', 'suasa', 'gold second'];
@@ -504,8 +539,19 @@ const handleMarkAsFound = async () => {
                     <label className="block text-gray-600 mb-1">Date Created</label>
                     <input
                       name="datecreated"
-                      type="date"
-                      value={editData.datecreated}
+                      type="text"
+                      value={editData.datecreated ? new Date(editData.datecreated)
+                        .toLocaleString('en-MY', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: '2-digit',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          second: '2-digit',
+                          hour12: true
+                        })
+                        .replace(',', '')
+                      : '-'}
                       readOnly
                       className={`border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase`}
                     />
@@ -524,24 +570,12 @@ const handleMarkAsFound = async () => {
 
                 <div className="mb-0">
                   <label className="block text-gray-600 mb-1">Status</label>
-                  {isEditMode ? (
-                    <select
-                      name="status"
-                      value={editData.status}
-                      onChange={handleInputChange}
-                      className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
-                    >
-                      <option value={editData.status}>{editData.status.toUpperCase()}</option>
-                      {renderStatusOptions(editData.status)}
-                    </select>
-                  ) : (
-                    <input
-                      type="text"
-                      value={editData.status}
-                      readOnly
-                      className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
-                    />
-                  )}
+                  <input
+                    type="text"
+                    value={editData.status}
+                    readOnly
+                    className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                  />
                 </div>
               </div>
             </div>

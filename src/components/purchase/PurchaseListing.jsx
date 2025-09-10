@@ -268,7 +268,7 @@ const PurchaseHistory = () => {
                     <td className="pt-2 pb-2 border align-top text-center break-words whitespace-normal uppercase">
                       {item.date
                         ? new Date(item.date)
-                            .toLocaleString('en-GB', {
+                            .toLocaleString('en-MY', {
                               day: '2-digit',
                               month: '2-digit',
                               year: '2-digit',

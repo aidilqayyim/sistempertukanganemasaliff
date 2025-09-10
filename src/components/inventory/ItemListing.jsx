@@ -211,12 +211,12 @@ const ItemListing = () => {
               <tr className="bg-yellow-600 text-white text-sm">
                 <th className="p-2 border w-[130px] font-semibold">Item Code</th>
                 <th className="p-2 border w-[250px] font-semibold">Item Name</th>
-                <th className="p-2 border w-[100px] font-semibold">Type</th>
+                <th className="p-2 border w-[120px] font-semibold">Type</th>
                 <th className="p-2 border w-[100px] font-semibold">Weight (g)</th>
                 <th className="p-2 border w-[80px] font-semibold">Purity</th>
-                <th className="p-2 border w-[180px] font-semibold">Making Charges (RM)</th>
-                <th className="p-2 border w-[130px] font-semibold">Date Created</th>
-                <th className="p-2 border w-[130px] font-semibold">Status</th>
+                <th className="p-2 border w-[150px] font-semibold">Making Charges (RM)</th>
+                <th className="p-2 border w-[180px] font-semibold">Date Created</th>
+                <th className="p-2 border w-[100px] font-semibold">Status</th>
               </tr>
             </thead>
             <tbody className="text-gray-600">
@@ -245,7 +245,18 @@ const ItemListing = () => {
                       <td className="px-2 py-2 border text-center uppercase">{formattedWeight}</td>
                       <td className="px-2 py-2 border text-center uppercase">{item.purity}</td>
                       <td className="px-2 py-2 border text-center uppercase">{formattedMakingCharges}</td>
-                      <td className="px-2 py-2 border text-center uppercase">{item.datecreated}</td>
+                      <td className="px-2 py-2 border text-center uppercase">{item.datecreated? new Date(item.datecreated)
+                            .toLocaleString('en-MY', {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: '2-digit',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                              second: '2-digit',
+                              hour12: true
+                            })
+                            .replace(',', '')
+                        : '-'}</td>
                       <td className="px-2 py-2 border text-center uppercase">{item.status}</td>
                     </tr>
                   );
