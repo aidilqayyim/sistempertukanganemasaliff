@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Home, HandCoins, Calendar, FileText, History, Package, ChevronDown, ChevronRight, CalendarSync, LogOut, Plus, Search, DollarSign, UsersRound } from 'lucide-react';
+import { Home, HandCoins, Calendar, Layers, FileText, History, Package, ChevronDown, ChevronRight, CalendarSync, LogOut, Plus, Search, DollarSign, UsersRound } from 'lucide-react';
 
 // Import your logo - update the path as needed
 import logo from '../components/assets/logo-transparent.png'; // Adjust path as needed
@@ -25,11 +25,13 @@ const NavBar = () => {
   const isTransactionPage = location.pathname.startsWith("/transaction");
   const isInventoryPage = location.pathname.startsWith("/inventory");
   const isPurchasePage = location.pathname.startsWith("/purchase");
+  const isBulkOrderPage = location.pathname.startsWith("/bulk-order");
 
   const [inventoryOpen, setInventoryOpen] = useState(isInventoryPage);
   const [bookingOpen, setBookingOpen] = useState(isBookingPage);
   const [transactionOpen, setTransactionOpen] = useState(isTransactionPage);
   const [purchaseOpen, setPurchaseOpen] = useState(isPurchasePage);
+  const [bulkOrderOpen, setBulkOrderOpen] = useState(isBulkOrderPage);
 
   return (
     <div className="flex h-screen bg-gray-100">
@@ -144,6 +146,35 @@ const NavBar = () => {
                   <NavLink to="/purchase/addPurchase" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
                     <Plus size={16} className="mr-3" />
                     <span>Add Purchase</span>
+                  </NavLink>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-1">
+              <button 
+                onClick={() => setBulkOrderOpen(!bulkOrderOpen)}
+                className="w-full flex items-center justify-between px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out group"
+              >
+                <div className="flex items-center">
+                  <Layers size={18} className="mr-3" />
+                  <span>Bulk Order</span>
+                </div>
+                {bulkOrderOpen || isBulkOrderPage ? 
+                  <ChevronDown size={16} /> : 
+                  <ChevronRight size={16} />
+                }
+              </button>
+              
+              {(bulkOrderOpen || isBulkOrderPage) && (
+                <div className="ml-2 mt-1 border-l border-gray-700 pl-2 space-y-1">
+                  <NavLink to="" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
+                    <History size={16} className="mr-3" />
+                    <span>Bulk Order History</span>
+                  </NavLink>
+                  <NavLink to="" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
+                    <Plus size={16} className="mr-3" />
+                    <span>Add Bulk Order</span>
                   </NavLink>
                 </div>
               )}
