@@ -19,6 +19,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
   const [qrAmt, setQrAmt] = useState(0);
   const [cardAmt, setCardAmt] = useState(0);
   const [paymentType, setPaymentType] = useState('');
+  const [notes, setNotes] = useState(''); // Add notes state
   
   // Simplified state for managing payment actions
   const [saveEnabled, setSaveEnabled] = useState(true);
@@ -60,6 +61,9 @@ const PaymentSummary = ({ isDisabled = false }) => {
         if (data.cashamount) setCashAmt(data.cashamount);
         if (data.qramount) setQrAmt(data.qramount);
         if (data.cardamount) setCardAmt(data.cardamount);
+        
+        // Set notes if it exists in data
+        if (data.notes) setNotes(data.notes);
         
         // Set transaction status
         if (data.status) {
@@ -164,6 +168,13 @@ const PaymentSummary = ({ isDisabled = false }) => {
 
     getGoldPrice();
   }, [refno]);
+
+  // Handle notes change
+  const handleNotesChange = (e) => {
+    if (isInputDisabled) return;
+    setNotes(e.target.value);
+    setSaveEnabled(true);
+  };
 
   // Auto-recalculate function - called on blur of payment inputs
   const autoRecalculate = () => {
@@ -277,9 +288,35 @@ const PaymentSummary = ({ isDisabled = false }) => {
     autoRecalculate();
   };
 
-  // Handle Save button click
-  const handleSave = () => {
-    setSaveEnabled(false);
+  // Handle Save button click - MODIFIED TO INCLUDE NOTES
+  const handleSave = async () => {
+    setLoading(true);
+    
+    try {
+      const { error } = await supabase
+        .from('transaction')
+        .update({
+          workmanship: parseFloat(workmanshipPrice) || 0,
+          cashamount: parseFloat(cashAmt) || 0,
+          qramount: parseFloat(qrAmt) || 0,
+          cardamount: parseFloat(cardAmt) || 0,
+          paymenttype: paymentType || 'cash',
+          notes: notes || null,
+        })
+        .eq('refno', refno);
+      
+      if (error) {
+        setError(error.message);
+        window.alert(`Error saving: ${error.message}`);
+      } else {
+        setSaveEnabled(false);
+        window.alert('Payment details saved successfully!');
+      }
+    } catch (error) {
+      window.alert(`Error saving: ${error.message}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Calculate credit amount
@@ -292,7 +329,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
     return diff !== 0 ? (diff > 0 ? `+${diff.toFixed(2)}` : diff.toFixed(2)) : '0.00';
   };
 
-  // Handle Accept Payment button click - WITH CREDIT VALIDATION
+  // Handle Accept Payment button click - WITH CREDIT VALIDATION AND NOTES
   const handleAcceptPayment = async () => {
     // Check if there's a credit amount
     const creditAmount = calculateCreditAmount();
@@ -320,6 +357,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
         qramount: parseFloat(qrAmt) || 0,
         cardamount: parseFloat(cardAmt) || 0,
         paymenttype: paymentType || 'cash',
+        notes: notes || null,
         status: 'pending',
       })
       .eq('refno', refno);
@@ -334,7 +372,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
     }
   };
 
-  // Handle Complete button click - MODIFIED TO UPDATE ITEM STATUS
+  // Handle Complete button click - MODIFIED TO UPDATE ITEM STATUS AND INCLUDE NOTES
   const handleComplete = async () => {
     setLoading(true);
     
@@ -352,6 +390,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
           qramount: parseFloat(qrAmt) || 0,
           cardamount: parseFloat(cardAmt) || 0,
           paymenttype: paymentType || 'cash',
+          notes: notes || null,
           status: 'closed',
           paymenttime: currentTime,  // Add paymenttime
           total: parseFloat(total).toFixed(2) || 0  // Add total from input
@@ -608,7 +647,7 @@ const handleOpenPayment = async () => {
   
 
   return (
-    <div className='bg-white rounded-md shadow-md w-full text-[12.5px] h-96'>
+    <div className='bg-white rounded-md shadow-md w-full text-[12.5px] h-auto'>
         {/* Header */}
         <div className='bg-yellow-600 text-white py-2 px-4 flex justify-between items-center rounded-t-md'>
             <h1 className='font-semibold text-sm'>Payment Summary</h1>
@@ -630,170 +669,189 @@ const handleOpenPayment = async () => {
             </div>
         </div>
 
-        <div className='px-6 py-5 grid grid-cols-2 gap-x-8'>
+        <div className='px-6 py-5'>
             {loading ? (
                 <div className='text-gray-600 text-sm p-6'>Loading...</div>
                 ) : (
                 <>
-                    {/* Left Column */}
-                    <div>
-        <div className='flex items-center mb-3'>
-          <label htmlFor="priceAtTime" className='w-48 text-gray-700 mr-2'>Gold Price (at the time of transaction) (RM/g)</label>
-          <input
-            id="priceAtTime"
-            name="priceAtTime"
-            type="text"
-            value={goldPriceAtCreation.toFixed(2)}
-            readOnly
-            className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
-          />
-        </div>                        {/* Making Charges Input */}
-                        <div className='flex items-center mb-3'>
-                            <label htmlFor="makingCharges" className='w-48 text-gray-700 mr-2'>Making Charges (RM)</label>
-                            <input
-                                id="makingCharges"
-                                name="makingCharges"
+                    <div className='grid grid-cols-2 gap-x-8'>
+                        {/* Left Column */}
+                        <div>
+                            <div className='flex items-center mb-3'>
+                              <label htmlFor="priceAtTime" className='w-48 text-gray-700 mr-2'>Gold Price (at the time of transaction) (RM/g)</label>
+                              <input
+                                id="priceAtTime"
+                                name="priceAtTime"
                                 type="text"
-                                value={formData.inventory.makingcharges?.toString() ?? ''}
+                                value={goldPriceAtCreation.toFixed(2)}
                                 readOnly
                                 className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
-                            />
+                              />
+                            </div>
+                            {/* Making Charges Input */}
+                            <div className='flex items-center mb-3'>
+                                <label htmlFor="makingCharges" className='w-48 text-gray-700 mr-2'>Making Charges (RM)</label>
+                                <input
+                                    id="makingCharges"
+                                    name="makingCharges"
+                                    type="text"
+                                    value={formData.inventory.makingcharges?.toString() ?? ''}
+                                    readOnly
+                                    className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
+                                />
+                            </div>
+
+                            {/* Workmanship Price Input - NOW WITH AUTO-RECALCULATE */}
+                            <div className='flex items-center mb-3'>
+                                <label htmlFor="workmanshipPrice" className='w-48 text-gray-700 mr-2'>Workmanship Price (RM)</label>
+                                <input
+                                    id="workmanshipPrice"
+                                    name="workmanshipPrice"
+                                    type="text"
+                                    value={`${workmanshipPrice}`}
+                                    onChange={handleWorkmanshipChange}
+                                    onBlur={handlePaymentBlur}
+                                    readOnly={isInputDisabled}
+                                    className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
+                                />
+                            </div>
+
+                            {/* Weight Input */}
+                            <div className='flex items-center mb-3'>
+                              <label htmlFor="weight" className='w-48 text-gray-700 mr-2'>Weight (g)</label>
+                              <input
+                                id="weight"
+                                name="weight"
+                                type="text"
+                                value={(() => {
+                                  const weight = parseFloat(formData.inventory.weight);
+                                  if (Number.isInteger(weight)) {
+                                    return weight.toFixed(2);
+                                  } else if (weight.toString().split('.')[1]?.length === 1) {
+                                    return weight.toFixed(2);
+                                  } else {
+                                    return weight;
+                                  }
+                                })()}
+                                readOnly
+                                className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
+                              />
+                            </div>
+
+                            {/* Payment Type Select */}
+                            <div className="mb-3 relative flex w-[90%] text-gray-700 justify-between items-center">
+                                <label className="mb-1">Payment Type</label>
+                                <select
+                                    value={paymentType || (formData.paymenttype ? formData.paymenttype.toLowerCase() : '')}
+                                    onChange={handlePaymentTypeChange}
+                                    className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none appearance-none ${isInputDisabled ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+                                    disabled={isInputDisabled}
+                                >
+                                    <option disabled value="">[Please Select]</option>
+                                    <option value="cash">Cash</option>
+                                    <option value="qr transfer">QR Transfer</option>
+                                    <option value="card">Card</option>
+                                    <option value="trade in">Trade In</option>
+                                    <option value="other">Other</option>
+                                </select>
+                                <ChevronDown
+                                    size={20}
+                                    className="pointer-events-none absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+                                />
+                            </div>
                         </div>
 
-                        {/* Workmanship Price Input - NOW WITH AUTO-RECALCULATE */}
-                        <div className='flex items-center mb-3'>
-                            <label htmlFor="workmanshipPrice" className='w-48 text-gray-700 mr-2'>Workmanship Price (RM)</label>
-                            <input
-                                id="workmanshipPrice"
-                                name="workmanshipPrice"
+                        {/* Right Column */}
+                        <div>
+                            {/* Cash Amount Input - WITH AUTO-RECALCULATE */}
+                            <div className='flex items-center mb-3'>
+                                <label htmlFor="cashAmount" className='w-48 text-gray-700 mr-2'>Cash Amt.</label>
+                                <input
+                                id="cashAmount"
+                                name="cashAmount"
                                 type="text"
-                                value={`${workmanshipPrice}`}
-                                onChange={handleWorkmanshipChange}
+                                value={cashAmt}
+                                onChange={handlePaymentValueChange(setCashAmt)}
                                 onBlur={handlePaymentBlur}
                                 readOnly={isInputDisabled}
                                 className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
-                            />
-                        </div>
+                                />
+                            </div>
 
-                        {/* Weight Input */}
-                        <div className='flex items-center mb-3'>
-                          <label htmlFor="weight" className='w-48 text-gray-700 mr-2'>Weight (g)</label>
-                          <input
-                            id="weight"
-                            name="weight"
-                            type="text"
-                            value={(() => {
-                              const weight = parseFloat(formData.inventory.weight);
-                              if (Number.isInteger(weight)) {
-                                return weight.toFixed(2);
-                              } else if (weight.toString().split('.')[1]?.length === 1) {
-                                return weight.toFixed(2);
-                              } else {
-                                return weight;
-                              }
-                            })()}
-                            readOnly
-                            className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
-                          />
-                        </div>
+                            {/* QR Transfer Amount Input - WITH AUTO-RECALCULATE */}
+                            <div className='flex items-center mb-3'>
+                                <label htmlFor="qrAmount" className='w-48 text-gray-700 mr-2'>QR Transfer Amt.</label>
+                                <input
+                                id="qrAmount"
+                                name="qrAmount"
+                                type="text"
+                                value={qrAmt}
+                                onChange={handlePaymentValueChange(setQrAmt)}
+                                onBlur={handlePaymentBlur}
+                                readOnly={isInputDisabled}
+                                className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
+                                />
+                            </div>
 
-                        {/* Payment Type Select */}
-                        <div className="mb-3 relative flex w-[90%] text-gray-700 justify-between items-center">
-                            <label className="mb-1">Payment Type</label>
-                            <select
-                                value={paymentType || (formData.paymenttype ? formData.paymenttype.toLowerCase() : '')}
-                                onChange={handlePaymentTypeChange}
-                                className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none appearance-none ${isInputDisabled ? 'bg-gray-100 cursor-not-allowed' : ''}`}
-                                disabled={isInputDisabled}
-                            >
-                                <option disabled value="">[Please Select]</option>
-                                <option value="cash">Cash</option>
-                                <option value="qr transfer">QR Transfer</option>
-                                <option value="card">Card</option>
-                                <option value="trade in">Trade In</option>
-                                <option value="other">Other</option>
-                            </select>
-                            <ChevronDown
-                                size={20}
-                                className="pointer-events-none absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"
-                            />
+                            {/* Card Amount Input - WITH AUTO-RECALCULATE */}
+                            <div className='flex items-center mb-3'>
+                                <label htmlFor="cardAmount" className='w-48 text-gray-700 mr-2'>Card Amt.</label>
+                                <input
+                                id="cardAmount"
+                                name="cardAmount"
+                                type="text"
+                                value={cardAmt}
+                                onChange={handlePaymentValueChange(setCardAmt)}
+                                onBlur={handlePaymentBlur}
+                                readOnly={isInputDisabled}
+                                className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
+                                />
+                            </div>
+                    
+                            <div className='mt-5'></div>
+                    
+                            {/* Credit Amount Input */}
+                            <div className='flex items-center mb-3'>
+                                <label htmlFor="creditAmount" className='w-48 text-gray-700 mr-2'>Credit Amt.</label>
+                                <input
+                                id="creditAmount"
+                                name="creditAmount"
+                                type="text"
+                                value={calculateCreditAmount()}
+                                readOnly
+                                className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
+                                />
+                            </div>
+                    
+                            <div className='mt-8'></div>
+                    
+                            {/* Total Input */}
+                            <div className='flex items-center mb-3'>
+                                <label htmlFor="total" className='w-48 text-gray-700 mr-2'>Total (RM)</label>
+                                <input
+                                id="total"
+                                name="total"
+                                type="text"
+                                value={total}
+                                readOnly
+                                className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
+                                />
+                            </div>
                         </div>
                     </div>
 
-                    {/* Right Column */}
-                    <div>
-                        {/* Cash Amount Input - WITH AUTO-RECALCULATE */}
-                        <div className='flex items-center mb-3'>
-                            <label htmlFor="cashAmount" className='w-48 text-gray-700 mr-2'>Cash Amt.</label>
-                            <input
-                            id="cashAmount"
-                            name="cashAmount"
-                            type="text"
-                            value={cashAmt}
-                            onChange={handlePaymentValueChange(setCashAmt)}
-                            onBlur={handlePaymentBlur}
-                            readOnly={isInputDisabled}
-                            className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
-                            />
-                        </div>
-
-                        {/* QR Transfer Amount Input - WITH AUTO-RECALCULATE */}
-                        <div className='flex items-center mb-3'>
-                            <label htmlFor="qrAmount" className='w-48 text-gray-700 mr-2'>QR Transfer Amt.</label>
-                            <input
-                            id="qrAmount"
-                            name="qrAmount"
-                            type="text"
-                            value={qrAmt}
-                            onChange={handlePaymentValueChange(setQrAmt)}
-                            onBlur={handlePaymentBlur}
-                            readOnly={isInputDisabled}
-                            className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
-                            />
-                        </div>
-
-                        {/* Card Amount Input - WITH AUTO-RECALCULATE */}
-                        <div className='flex items-center mb-3'>
-                            <label htmlFor="cardAmount" className='w-48 text-gray-700 mr-2'>Card Amt.</label>
-                            <input
-                            id="cardAmount"
-                            name="cardAmount"
-                            type="text"
-                            value={cardAmt}
-                            onChange={handlePaymentValueChange(setCardAmt)}
-                            onBlur={handlePaymentBlur}
-                            readOnly={isInputDisabled}
-                            className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
-                            />
-                        </div>
-                
-                        <div className='mt-5'></div>
-                
-                        {/* Credit Amount Input */}
-                        <div className='flex items-center mb-3'>
-                            <label htmlFor="creditAmount" className='w-48 text-gray-700 mr-2'>Credit Amt.</label>
-                            <input
-                            id="creditAmount"
-                            name="creditAmount"
-                            type="text"
-                            value={calculateCreditAmount()}
-                            readOnly
-                            className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
-                            />
-                        </div>
-                
-                        <div className='mt-8'></div>
-                
-                        {/* Total Input */}
-                        <div className='flex items-center mb-3'>
-                            <label htmlFor="total" className='w-48 text-gray-700 mr-2'>Total (RM)</label>
-                            <input
-                            id="total"
-                            name="total"
-                            type="text"
-                            value={total}
-                            readOnly
-                            className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
+                    {/* Notes Section - Full Width Below */}
+                    <div className='mt-4 border-t pt-4'>
+                        <div className='flex items-start'>
+                            <label htmlFor="notes" className='w-24 text-gray-700 mr-2 mt-1'>Notes</label>
+                            <textarea
+                                id="notes"
+                                name="notes"
+                                value={notes}
+                                onChange={handleNotesChange}
+                                readOnly={isInputDisabled}
+                                rows="3"
+                                className={`border border-gray-300 rounded px-3 py-2 flex-1 text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500 resize-none ${isInputDisabled ? 'bg-gray-100' : ''}`}
                             />
                         </div>
                     </div>

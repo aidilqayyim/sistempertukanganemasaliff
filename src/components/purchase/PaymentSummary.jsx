@@ -19,6 +19,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
   const [qrAmt, setQrAmt] = useState(0);
   const [cardAmt, setCardAmt] = useState(0);
   const [paymentType, setPaymentType] = useState('');
+  const [notes, setNotes] = useState(''); // Add notes state
   
   // Simplified state for managing payment actions
   const [saveEnabled, setSaveEnabled] = useState(true);
@@ -60,6 +61,9 @@ const PaymentSummary = ({ isDisabled = false }) => {
         if (data.cashamount) setCashAmt(data.cashamount);
         if (data.qramount) setQrAmt(data.qramount);
         if (data.cardamount) setCardAmt(data.cardamount);
+
+        // Set notes if it exists in data
+        if (data.notes) setNotes(data.notes);
         
         // Set transaction status
         if (data.status) {
@@ -166,6 +170,13 @@ const PaymentSummary = ({ isDisabled = false }) => {
 
     getGoldPrice();
   }, [purchaseno, goldPriceAtCreation]);
+
+  // Handle notes change
+  const handleNotesChange = (e) => {
+    if (isInputDisabled) return;
+    setNotes(e.target.value);
+    setSaveEnabled(true);
+  };
 
   // Auto-recalculate function - called on blur of payment inputs
   const autoRecalculate = () => {
@@ -283,9 +294,37 @@ const PaymentSummary = ({ isDisabled = false }) => {
     autoRecalculate();
   };
 
-  // Handle Save button click
-  const handleSave = () => {
-    setSaveEnabled(false);
+  // Handle Save button click - ENHANCED WITH NOTES SAVING
+  const handleSave = async () => {
+    setLoading(true);
+    
+    try {
+      // Update purchase with all current data including notes
+      const { error } = await supabase
+        .from('purchase')
+        .update({
+          workmanship: parseFloat(workmanshipPrice) || 0,
+          cashamount: parseFloat(cashAmt) || 0,
+          qramount: parseFloat(qrAmt) || 0,
+          cardamount: parseFloat(cardAmt) || 0,
+          paymenttype: paymentType || 'cash',
+          notes: notes || '', // Save notes
+        })
+        .eq('purchaseno', purchaseno);
+      
+      if (error) {
+        setError(error.message);
+        window.alert(`Error saving: ${error.message}`);
+      } else {
+        setSaveEnabled(false);
+        window.alert('Payment details saved successfully!');
+      }
+    } catch (error) {
+      setError(error.message);
+      window.alert(`Error saving: ${error.message}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Calculate credit amount
@@ -298,7 +337,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
     return diff !== 0 ? (diff > 0 ? `+${diff.toFixed(2)}` : diff.toFixed(2)) : '0.00';
   };
 
-  // Handle Accept Payment button click - WITH CREDIT VALIDATION
+  // Handle Accept Payment button click - WITH CREDIT VALIDATION AND NOTES SAVING
   const handleAcceptPayment = async () => {
     // Check if there's a credit amount
     const creditAmount = calculateCreditAmount();
@@ -317,7 +356,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
     
     setLoading(true);
     
-    // Update purchase status to pending in Supabase
+    // Update purchase status to pending in Supabase including notes
     const { error } = await supabase
       .from('purchase')
       .update({
@@ -327,6 +366,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
         cardamount: parseFloat(cardAmt) || 0,
         paymenttype: paymentType || 'cash',
         status: 'pending',
+        notes: notes || '', // Save notes
       })
       .eq('purchaseno', purchaseno);
     
@@ -340,7 +380,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
     }
   };
 
-  // Handle Complete button click - MODIFIED TO UPDATE ITEM STATUS
+  // Handle Complete button click - MODIFIED TO UPDATE ITEM STATUS AND SAVE NOTES
   const handleComplete = async () => {
     setLoading(true);
     
@@ -349,7 +389,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
       // Get current time for paymenttime
       const currentTime = new Date().toTimeString().split(' ')[0];
 
-      // Update purchase status to closed in Supabase
+      // Update purchase status to closed in Supabase including notes
       const { error: purchaseError } = await supabase
         .from('purchase')
         .update({
@@ -360,7 +400,8 @@ const PaymentSummary = ({ isDisabled = false }) => {
           paymenttype: paymentType || 'cash',
           status: 'closed',
           paymenttime: currentTime, //add paymenttime
-          total: parseFloat(total).toFixed(2)|| 0 //add total from input
+          total: parseFloat(total).toFixed(2)|| 0, //add total from input
+          notes: notes || '', // Save notes
         })
         .eq('purchaseno', purchaseno);
       
@@ -615,7 +656,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
   
 
   return (
-    <div className='bg-white rounded-md shadow-md w-full text-[12.5px] h-96'>
+    <div className='bg-white rounded-md shadow-md w-full text-[12.5px] h-auto'>
         {/* Header */}
         <div className='bg-yellow-600 text-white py-2 px-4 flex justify-between items-center rounded-t-md'>
             <h1 className='font-semibold text-sm'>Payment Summary</h1>
@@ -807,6 +848,22 @@ const PaymentSummary = ({ isDisabled = false }) => {
                     </div>
                 </>
             )}
+        </div>
+
+        {/* Notes Section - NEW ADDITION */}
+        <div className='px-6 pb-5 border-t border-gray-200 pt-4'>
+            <div className='mb-3'>
+                <label htmlFor="notes" className='block text-gray-700 mb-2 font-medium'>Notes</label>
+                <textarea
+                    id="notes"
+                    name="notes"
+                    rows={3}
+                    value={notes}
+                    onChange={handleNotesChange}
+                    disabled={isInputDisabled}
+                    className={`w-full border border-gray-300 rounded px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent ${isInputDisabled ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+                />
+            </div>
         </div>
 
         {/* Bottom Buttons */}

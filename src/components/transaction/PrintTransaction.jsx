@@ -280,6 +280,16 @@ const PrintTransaction = () => {
             </div>
            </div>
 
+            {/* Notes Section - Same style as PrintPurchase */}
+          {transactionData.notes && (
+            <div className="mb-0">
+              <h3 className="text-xs font-semibold text-gray-600 mb-0">Notes</h3>
+              <div className="bg-gray-50 p-0 rounded-md">
+                <p className="text-xs leading-tight">{transactionData.notes.toUpperCase()}</p>
+              </div>
+            </div>
+          )}
+
           {/* Payment Summary - Right aligned and compact */}
           <div className="flex justify-end mb-0">
             <div className="w-1/3">
