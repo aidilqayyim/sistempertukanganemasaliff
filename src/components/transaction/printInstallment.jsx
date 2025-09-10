@@ -61,7 +61,7 @@ const PrintInstallment = () => {
           if (paymentId) {
             const { data: paymentData, error: paymentError } = await supabase
               .from('installments_payment')
-              .select('cashamount, qramount, cardamount, creditleft')
+              .select('cashamount, qramount, cardamount, creditleft, paymenttime')
               .eq('id', paymentId)
               .single();
 
@@ -69,7 +69,26 @@ const PrintInstallment = () => {
               console.error('Error fetching specific payment data:', paymentError);
               setPaymentData(null);
             } else {
-              setPaymentData(paymentData);
+              // Fetch cumulative total (all payments up to and including this payment)
+              const { data: cumulativeData, error: cumulativeError } = await supabase
+                .from('installments_payment')
+                .select('cashamount, qramount, cardamount')
+                .eq('installmentno', installmentno)
+                .lte('paymenttime', paymentData.paymenttime);
+
+              let cumulativeTotal = 0;
+              if (!cumulativeError && cumulativeData) {
+                cumulativeTotal = cumulativeData.reduce((sum, payment) => {
+                  return sum + parseFloat(payment.cashamount || 0) + 
+                             parseFloat(payment.qramount || 0) + 
+                             parseFloat(payment.cardamount || 0);
+                }, 0);
+              }
+
+              setPaymentData({
+                ...paymentData,
+                cumulativeTotal: cumulativeTotal.toFixed(2)
+              });
             }
           } else {
             // Fallback: fetch latest payment if no specific ID provided
@@ -285,49 +304,31 @@ const PrintInstallment = () => {
                 <table className="min-w-full bg-white border border-gray-200 table-fixed">
                 <thead>
                     <tr className="bg-gray-100">
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Item Code</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left whitespace-normal break-words w-32">Description</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Weight (g)</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">RM/gram</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Gold Price</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Workmanship</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Total (RM)</th>
+                    <th className="py-1 px-1 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Item Code</th>
+                    <th className="py-1 px-1 text-xs font-medium text-gray-600 text-left whitespace-normal break-words w-32">Description</th>
+                    <th className="py-1 px-0 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Weight (g)</th>
+                    <th className="py-1 px-1 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">RM/gram</th>
+                    <th className="py-1 px-1 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Gold Price</th>
+                    <th className="py-1 px-1 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Workmanship</th>
+                    <th className="py-1 px-1 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Making Charges</th>
+                    <th className="py-1 px-1 text-xs font-medium text-gray-600 text-left whitespace-normal break-words">Total (RM)</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.itemCode}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words w-32">{invoiceData.itemDescription}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.weight}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.pricePerGram}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.goldPrice}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.workmanship}</td>
-                    <td className="py-1 px-2 text-xs font-bold border-t border-gray-200 whitespace-normal break-words">{invoiceData.total}</td>
+                    <td className="py-1 px-1 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.itemCode}</td>
+                    <td className="py-1 px-1 text-xs border-t border-gray-200 whitespace-normal break-words w-32">{invoiceData.itemDescription}</td>
+                    <td className="py-1 px-0 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.weight}</td>
+                    <td className="py-1 px-1 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.pricePerGram}</td>
+                    <td className="py-1 px-1 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.goldPrice}</td>
+                    <td className="py-1 px-1 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.workmanship}</td>
+                    <td className="py-1 px-1 text-xs border-t border-gray-200 whitespace-normal break-words">{invoiceData.makingcharges}</td>
+                    <td className="py-1 px-1 text-xs font-bold border-t border-gray-200 whitespace-normal break-words">{invoiceData.total}</td>
                     </tr>
                 </tbody>
                 </table>
             </div>
            </div>
-
-          {/* Payment Summary - Right aligned and compact */}
-          <div className="flex justify-end mb-0">
-            <div className="w-1/3">
-              <div className="bg-gray-50 p-2 rounded-md">
-                <div className="flex justify-between mb-1">
-                  <span className="text-xs font-medium text-gray-500">Subtotal:</span>
-                  <span className="text-xs">RM {invoiceData.goldPrice}</span>
-                </div>
-                <div className="flex justify-between mb-1">
-                  <span className="text-xs font-medium text-gray-500">Workmanship:</span>
-                  <span className="text-xs">RM {invoiceData.workmanship}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-xs font-medium text-gray-500">Making Charges:</span>
-                  <span className="text-xs">RM {parseFloat(invoiceData.makingcharges || 0).toFixed(2)}</span>
-                </div>
-              </div>
-            </div>
-          </div>
 
           {/* Payment Details */}
           <div className="flex justify-end">
@@ -353,17 +354,23 @@ const PrintInstallment = () => {
                   </div>
                 )}
                 <div className="flex justify-between font-bold">
-                  <span className="text-xs text-gray-700">TOTAL:</span>
+                  <span className="text-xs text-gray-700">Amount Paid:</span>
                   <span className="text-sm text-[#059669]">RM {calculatePaymentTotal()}</span>
                 </div>
-                {parseFloat(calculateCreditBalance()) !== 0 && (
-                  <div className="flex justify-between mt-1 pt-1 border-t border-gray-300">
-                    <span className="text-xs text-gray-600">Credit Balance:</span>
-                    <span className={`text-xs ${parseFloat(calculateCreditBalance()) > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                      {parseFloat(calculateCreditBalance()) > 0 ? '+' : ''}RM {calculateCreditBalance()}
-                    </span>
-                  </div>
-                )}
+                <div className="flex justify-between mt-1 pt-1 border-t border-gray-300">
+                  <span className="text-xs text-gray-600">Item Total:</span>
+                  <span className="text-xs">RM {invoiceData.total}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-xs text-gray-600">Total Paid:</span>
+                  <span className="text-xs">RM {paymentData?.cumulativeTotal || calculatePaymentTotal()}</span>
+                </div>
+                <div className="flex justify-between font-bold">
+                  <span className="text-xs text-gray-700">Amount Due:</span>
+                  <span className={`text-sm ${parseFloat(calculateCreditBalance()) < 0 ? 'text-red-600' : 'text-green-600'}`}>
+                    RM {calculateCreditBalance()}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
