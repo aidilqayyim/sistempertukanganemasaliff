@@ -187,7 +187,12 @@ const AddTransaction = () => {
 
       setIsInstallment(false);
 
-      navigate('/transaction/transactionListing');
+      // Redirect based on transaction type
+      if (isInstallment) {
+        navigate('/transaction/installmentsListing');
+      } else {
+        navigate('/transaction/transactionListing');
+      }
     } catch (error) {
       alert(`An error occurred while adding the ${isInstallment ? 'installment' : 'transaction'}`);
     } finally {
