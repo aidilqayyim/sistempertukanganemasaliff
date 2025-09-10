@@ -532,7 +532,7 @@ const handleMarkAsFound = async () => {
                     {relatedRecords.purchase.length > 0 && (
                       <>
                         
-                        <div className="font-medium text-gray-700 mt-2 mb-2 text-base">Purchases</div>
+                      <div className="font-medium text-gray-700 mt-2 mb-2 text-base">Purchases</div>
                         <table className="w-full border text-sm mb-4 text-center text-gray-600">
                           <thead className="bg-gray-100">
                             <tr className='bg-yellow-600 text-white text-sm'>

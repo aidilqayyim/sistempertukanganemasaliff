@@ -574,7 +574,7 @@ const PurchaseDetails = () => {
               />
             </div>
           </div>
-          <PaymentSummary />
+          <PaymentSummary isDisabled={isEditMode} />
         </div>    
       </div>
     </div>

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 
-const PaymentSummaryInstallment = () => {
+const PaymentSummaryInstallment = ({ isDisabled = false }) => {
   const [goldPrice, setGoldPrice] = useState(0);
   const [makingCharges, setMakingCharges] = useState(0);
   const [workmanship, setWorkmanship] = useState('');
@@ -25,6 +25,8 @@ const PaymentSummaryInstallment = () => {
   const installmentno = search.get("InstallmentNo");
 
   // Fetch installment data and gold price
+  console.log('PaymentSummaryInstallment isDisabled:', isDisabled);
+
   useEffect(() => {
     const fetchData = async () => {
       if (!installmentno) return;
@@ -473,9 +475,9 @@ const PaymentSummaryInstallment = () => {
         <div className='space-x-2'>
           <button 
             onClick={handleCalculate}
-            disabled={installmentStatus === 'closed' || installmentStatus === 'cancelled'}
+            disabled={isDisabled || installmentStatus === 'closed' || installmentStatus === 'cancelled'}
             className={`bg-gray-800 hover:bg-gray-900 duration-100 text-white px-3 py-1 rounded ${
-                        installmentStatus === 'closed' || installmentStatus === 'cancelled' ? 'opacity-50 cursor-not-allowed' : ''
+                        isDisabled || installmentStatus === 'closed' || installmentStatus === 'cancelled' ? 'opacity-50 cursor-not-allowed' : ''
                     }`}
           >
             Calculate
@@ -534,9 +536,9 @@ const PaymentSummaryInstallment = () => {
                 setLoading(false);
               }
             }}
-            disabled={installmentStatus !== 'closed'}
+            disabled={isDisabled || installmentStatus !== 'closed'}
             className={`bg-gray-800 hover:bg-gray-900 duration-100 text-white px-3 py-1 rounded text-sm ${
-              installmentStatus !== 'closed' ? 'opacity-50 cursor-not-allowed' : ''
+              isDisabled || installmentStatus !== 'closed' ? 'opacity-50 cursor-not-allowed' : ''
             }`}
           >
             Open Payment
@@ -578,9 +580,9 @@ const PaymentSummaryInstallment = () => {
                   type="text"
                   value={workmanship}
                   onChange={handleWorkmanshipChange}
-                  readOnly={installmentStatus !== 'open'}
+                  readOnly={isDisabled || installmentStatus !== 'open'}
                   className={`border border-gray-300 rounded px-3 py-1.5 w-full text-sm focus:outline-none ${
-                    installmentStatus === 'open' ? '' : 'bg-gray-100 font-semibold'
+                    isDisabled || installmentStatus !== 'open' ? 'bg-gray-100 font-semibold' : ''
                   }`}
                   placeholder="0.00"
                 />
@@ -618,9 +620,9 @@ const PaymentSummaryInstallment = () => {
                 <div className='flex justify-end space-x-2 mt-4 text-sm items-center'>
                     <button
                     onClick={handleEdit}
-                    disabled={installmentStatus === 'open' || installmentStatus === 'closed' || installmentStatus === 'cancelled'}
+                    disabled={isDisabled || installmentStatus === 'open' || installmentStatus === 'closed' || installmentStatus === 'cancelled'}
                     className={`bg-gray-800 hover:bg-gray-900 duration-100 text-white px-5 py-0 rounded h-8 ${
-                        installmentStatus === 'open' || installmentStatus === 'closed' || installmentStatus === 'cancelled'
+                        isDisabled || installmentStatus === 'open' || installmentStatus === 'closed' || installmentStatus === 'cancelled'
                         ? 'opacity-50 cursor-not-allowed' : ''
                     }`}
                     >
@@ -628,9 +630,9 @@ const PaymentSummaryInstallment = () => {
                     </button>
                     <button
                     onClick={handleSave}
-                    disabled={installmentStatus === 'pending' || loading || installmentStatus === 'closed' || installmentStatus === 'cancelled'}
+                    disabled={isDisabled || installmentStatus === 'pending' || loading || installmentStatus === 'closed' || installmentStatus === 'cancelled'}
                     className={`bg-gray-800 hover:bg-gray-900 duration-100 text-white px-5 py-0 rounded h-8 ${
-                        installmentStatus === 'pending' || loading || installmentStatus === 'closed' || installmentStatus === 'cancelled'
+                        isDisabled || installmentStatus === 'pending' || loading || installmentStatus === 'closed' || installmentStatus === 'cancelled'
                         ? 'opacity-50 cursor-not-allowed' : ''
                     }`}
                     >
@@ -654,9 +656,9 @@ const PaymentSummaryInstallment = () => {
                 type='text'
                 value={cashAmount}
                 onChange={(e) => setCashAmount(e.target.value)}
-                readOnly={installmentStatus !== 'pending'}
+                readOnly={isDisabled || installmentStatus !== 'pending'}
                 className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${
-                  installmentStatus !== 'pending' ? 'bg-gray-100 font-semibold' : ''
+                  isDisabled || installmentStatus !== 'pending' ? 'bg-gray-100 font-semibold' : ''
                 }`}
               />
             </div>
@@ -668,9 +670,9 @@ const PaymentSummaryInstallment = () => {
                 type='text'
                 value={qrAmount}
                 onChange={(e) => setQrAmount(e.target.value)}
-                readOnly={installmentStatus !== 'pending'}
+                readOnly={isDisabled || installmentStatus !== 'pending'}
                 className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${
-                  installmentStatus !== 'pending' ? 'bg-gray-100 font-semibold' : ''
+                  isDisabled || installmentStatus !== 'pending' ? 'bg-gray-100 font-semibold' : ''
                 }`}
               />
             </div>
@@ -682,9 +684,9 @@ const PaymentSummaryInstallment = () => {
                 type='text'
                 value={cardAmount}
                 onChange={(e) => setCardAmount(e.target.value)}
-                readOnly={installmentStatus !== 'pending'}
+                readOnly={isDisabled || installmentStatus !== 'pending'}
                 className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${
-                  installmentStatus !== 'pending' ? 'bg-gray-100 font-semibold' : ''
+                  isDisabled || installmentStatus !== 'pending' ? 'bg-gray-100 font-semibold' : ''
                 }`}
               />
             </div>
@@ -733,9 +735,9 @@ const PaymentSummaryInstallment = () => {
           <div className='space-x-3'>
             <button 
               onClick={handleUpdatePayment}
-              disabled={installmentStatus === 'closed' || installmentStatus === 'cancelled' || installmentStatus === 'open'}
+              disabled={isDisabled || installmentStatus === 'closed' || installmentStatus === 'cancelled' || installmentStatus === 'open'}
               className={`bg-gray-800 hover:bg-gray-900 duration-100 text-white px-4 py-2 rounded text-[12.5px] ${
-                        installmentStatus === 'closed' || installmentStatus === 'cancelled' || installmentStatus === 'open' ? 'opacity-50 cursor-not-allowed' : ''
+                        isDisabled || installmentStatus === 'closed' || installmentStatus === 'cancelled' || installmentStatus === 'open' ? 'opacity-50 cursor-not-allowed' : ''
                     }`}
             >
               Update Payment
@@ -744,9 +746,9 @@ const PaymentSummaryInstallment = () => {
           <div>
             <button 
               onClick={handleComplete}
-              disabled={installmentStatus === 'closed' || installmentStatus === 'open' || installmentStatus === 'cancelled'}
+              disabled={isDisabled || installmentStatus === 'closed' || installmentStatus === 'open' || installmentStatus === 'cancelled'}
               className={`bg-gray-800 hover:bg-gray-900 duration-100 text-white px-5 py-2 rounded text-[12.5px] ${
-                        installmentStatus === 'closed' || installmentStatus === 'open' || installmentStatus === 'cancelled' ? 'opacity-50 cursor-not-allowed' : ''
+                        isDisabled || installmentStatus === 'closed' || installmentStatus === 'open' || installmentStatus === 'cancelled' ? 'opacity-50 cursor-not-allowed' : ''
                     }`}
             >
               Complete

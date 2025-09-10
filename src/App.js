@@ -1,9 +1,6 @@
 import React from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import ProtectedRoute from "../src/context/ProtectedRoute";
-import PrintBooking from "./components/booking/PrintBooking-1";
-import PrintBooking2 from "./components/booking/PrintBooking-2";
-import PrintBooking3 from "./components/booking/PrintBooking-3";
 import PrintTransaction from "./components/transaction/PrintTransaction";
 import PrintPurchase from "./components/purchase/PrintPurchase";
 import Homepage from "./components/homepage";
@@ -32,17 +29,15 @@ import Finance from "./components/print/Finance";
 import PrintFinance from "./components/print/PrintFinance";
 import InstallmentsListing from "./components/transaction/InstallmentsListing";
 import InstallmentDetails from "./components/transaction/InstallmentsDetails";
+import PrintInstallment from "./components/transaction/printInstallment";
 
 function App() {
   return (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<LogIn />} />
-
           
-          <Route path="/booking/printBooking-1" element={<PrintBooking />} />
-          <Route path="/booking/printBooking-2" element={<PrintBooking2 />}/>
-          <Route path="/booking/printBooking-3" element={<PrintBooking3 />}/>
+          <Route path="/transaction/printInstallment" element={<ProtectedRoute><PrintInstallment /></ProtectedRoute>}/>
           <Route path="/transaction/printTransaction" element={<PrintTransaction />}/>
           <Route path="/purchase/printPurchase" element={<PrintPurchase />}/>
           <Route path="/inventory/itemPopup" element={<ItemPopup />}/>

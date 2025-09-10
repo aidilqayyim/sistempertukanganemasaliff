@@ -13,31 +13,7 @@ const PrintTransaction = () => {
   const search = new URLSearchParams(useLocation().search);
   const refno = search.get("RefNo");
 
-  // Fetch current gold price
-  useEffect(() => {
-    const fetchGoldPrice = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('goldprice')
-          .select('*')
-          .order('dateupdated', { ascending: false })
-          .limit(1)
-          .single();
-
-        if (error) {
-          console.error('Error fetching gold price:', error);
-          setGoldPrice(0);
-        } else {
-          setGoldPrice(data.price || 0);
-        }
-      } catch (err) {
-        console.error('Error fetching gold price:', err);
-        setGoldPrice(0);
-      }
-    };
-
-    fetchGoldPrice();
-  }, []);
+  // Remove the original gold price fetch effect since we're now fetching it within the transaction data effect
 
   // Fetch transaction data from database
   useEffect(() => {
@@ -60,6 +36,24 @@ const PrintTransaction = () => {
           setError(error.message);
         } else {
           setTransactionData(data);
+          
+          // Fetch gold price using timeofprice from transaction table
+          if (data.timeofprice) {
+            const { data: goldPriceData, error: goldPriceError } = await supabase
+              .from('goldprice')
+              .select('price')
+              .eq('priceid', data.timeofprice)
+              .single();
+
+            if (goldPriceError) {
+              console.error('Error fetching gold price:', goldPriceError);
+              setGoldPrice(0);
+            } else {
+              setGoldPrice(goldPriceData.price || 0);
+            }
+          } else {
+            setGoldPrice(0);
+          }
         }
       } catch (err) {
         setError('Error fetching transaction data');

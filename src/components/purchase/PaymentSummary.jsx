@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { ChevronDown } from 'lucide-react';
 
-const PaymentSummary = () => {
+const PaymentSummary = ({ isDisabled = false }) => {
 
   const navigate = useNavigate();
   const [data, setData] = useState('');
@@ -638,19 +638,21 @@ const PaymentSummary = () => {
     }
   };
 
+  console.log('PaymentSummary isDisabled:', isDisabled);
+  
   if (error) window.alert(`Error: ${error}`);
   if (!data) return <div className='text-gray-600 text-sm p-6'>Loading purchase details</div>;
   
   const formData = data;
-  const isPaymentDisabled = transactionStatus === 'closed';
-  const isInputDisabled = transactionStatus === 'closed' || transactionStatus === 'cancelled' || transactionStatus === 'pending';
-  const isRecalculateDisabled = transactionStatus === 'closed' || transactionStatus === 'cancelled' || transactionStatus === 'pending';
+  const isPaymentDisabled = isDisabled || transactionStatus === 'closed';
+  const isInputDisabled = isDisabled || transactionStatus === 'closed' || transactionStatus === 'cancelled' || transactionStatus === 'pending';
+  const isRecalculateDisabled = isDisabled || transactionStatus === 'closed' || transactionStatus === 'cancelled' || transactionStatus === 'pending';
 
   // Button state logic
-  const isAcceptPaymentEnabled = !saveEnabled && transactionStatus === 'open';
-  const isOpenPaymentEnabled = transactionStatus === 'closed' || transactionStatus === 'pending';
-  const isCompleteEnabled = transactionStatus === 'pending';
-  const isSaveDisabled = !saveEnabled || isPaymentDisabled || transactionStatus === 'cancelled'  || transactionStatus === 'pending';
+  const isAcceptPaymentEnabled = !isDisabled && !saveEnabled && transactionStatus === 'open';
+  const isOpenPaymentEnabled = !isDisabled && (transactionStatus === 'closed' || transactionStatus === 'pending');
+  const isCompleteEnabled = !isDisabled && transactionStatus === 'pending';
+  const isSaveDisabled = isDisabled || !saveEnabled || isPaymentDisabled || transactionStatus === 'cancelled' || transactionStatus === 'pending';
   
 
   return (

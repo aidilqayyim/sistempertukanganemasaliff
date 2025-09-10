@@ -11,7 +11,8 @@ const ItemPopup = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchData = async () => {
+    // Only fetch initial data when component mounts
+    const fetchInitialData = async () => {
       try {
         setLoading(true);
         let query = supabase.from('inventory').select('*');
@@ -25,32 +26,35 @@ const ItemPopup = () => {
         if (error) throw error;
         setData(data || []);
       } catch (err) {
-        window.alert(`Error: ${err.message}`);
+        console.error('Error fetching initial data:', err);
       } finally {
         setLoading(false);
       }
     };
-    fetchData();
+    
+    fetchInitialData();
+    // This effect should only run once on component mount and when showAllItems changes
   }, [showAllItems]);
 
   // Auto-search with debounce
   useEffect(() => {
+    if (item.trim() === '') {
+      // If item is empty, don't perform search
+      return;
+    }
+    
     const delayDebounce = setTimeout(async () => {
       try {
         setLoading(true);
         let query = supabase.from('inventory').select('*');
         
-        if (item.trim() === '') {
-          // Filter to show only available items if checkbox is not checked
-          if (!showAllItems) {
-            query = query.eq('status', 'available');
-          }
-        } else {
+        if (item.trim() !== '') {
           query = query.ilike('itemid', `%${item}%`);
-          // Filter to show only available items if checkbox is not checked
-          if (!showAllItems) {
-            query = query.eq('status', 'available');
-          }
+        }
+        
+        // Filter to show only available items if checkbox is not checked
+        if (!showAllItems) {
+          query = query.eq('status', 'available');
         }
         
         const { data, error } = await query;
@@ -58,11 +62,15 @@ const ItemPopup = () => {
         setData(data || []);
         setCurrentPage(1); // Reset to first page after search
       } catch (err) {
-        window.alert(`Error: ${err.message}`);
+        console.error('Search error:', err);
+        // Avoid repeated alerts for failed searches
+        if (err.message !== 'Network error') {
+          window.alert(`Error: ${err.message}`);
+        }
       } finally {
         setLoading(false);
       }
-    }, 300); // 300ms debounce
+    }, 500); // Increased debounce to 500ms for better performance
 
     return () => clearTimeout(delayDebounce);
   }, [item, showAllItems]);
