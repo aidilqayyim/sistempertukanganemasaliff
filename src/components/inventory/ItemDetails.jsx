@@ -73,8 +73,39 @@ const ItemDetails = () => {
   const handleSave = async () => {
     const { itemid, name, weight, purity, makingcharges, datecreated, type, status } = editData;
 
-    if (!name || !weight || !purity || !makingcharges || !type || !itemid || !status) {
-      window.alert("Please fill in all required fields.");
+    // Check for required fields with proper validation
+    if (!name || name.trim() === '') {
+      window.alert("Please enter an item name.");
+      return;
+    }
+
+    if (!weight || isNaN(parseFloat(weight)) || parseFloat(weight) <= 0) {
+      window.alert("Please enter a valid weight.");
+      return;
+    }
+
+    if (!purity || purity.trim() === '') {
+      window.alert("Please enter purity.");
+      return;
+    }
+
+    if (makingcharges === '' || isNaN(parseFloat(makingcharges)) || parseFloat(makingcharges) < 0) {
+      window.alert("Please enter a valid making charges amount.");
+      return;
+    }
+
+    if (!type || type.trim() === '') {
+      window.alert("Please select a type.");
+      return;
+    }
+
+    if (!itemid || itemid.trim() === '') {
+      window.alert("Item ID is missing.");
+      return;
+    }
+
+    if (!status || status.trim() === '') {
+      window.alert("Please select a status.");
       return;
     }
 
@@ -94,18 +125,19 @@ const ItemDetails = () => {
     const { error: updateError } = await supabase
       .from('inventory')
       .update({ 
-        name, 
+        name: name.trim(), 
         weight: formattedWeight, 
-        purity, 
+        purity: purity.trim(), 
         makingcharges: formattedMakingCharges, 
         datecreated, 
-        type, 
-        status 
+        type: type.trim(), 
+        status: status.trim() 
       })
       .eq('itemid', itemid);
 
     if (updateError) {
       setError(updateError.message);
+      window.alert(`Error updating item: ${updateError.message}`);
     } else {
       const { data: updatedData, error: refreshError } = await supabase
         .from('inventory')
@@ -119,6 +151,9 @@ const ItemDetails = () => {
         setData(updatedData);
         setEditData({ ...updatedData });
         setIsEditMode(false);
+        window.alert('Item updated successfully!');
+        // Reload the page to reflect all changes
+        window.location.reload();
       }
     }
 
@@ -137,7 +172,7 @@ const ItemDetails = () => {
   };
 
   const renderTypeOptions = (currentStatus) => {
-    const options = ['emas', 'perak', 'suasa'];
+    const options = ['emas', 'perak', 'suasa', 'gold second'];
     return options
       .filter(status => status !== currentStatus.toLowerCase())
       .map((status) => (
