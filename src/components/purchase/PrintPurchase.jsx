@@ -30,30 +30,37 @@ const PrintPurchase = () => {
           .limit(1)
           .single();
 
-        if (error) setError(error.message);
-        else setPurchaseData(data);
+        if (error) {
+          setError(error.message);
+        } else {
+          setPurchaseData(data);
+          
+          // Fetch gold price using timeofprice from purchase table
+          if (data.timeofprice) {
+            const { data: goldPriceData, error: goldPriceError } = await supabase
+              .from('goldprice')
+              .select('price')
+              .eq('priceid', data.timeofprice)
+              .single();
+
+            if (goldPriceError) {
+              console.error('Error fetching gold price:', goldPriceError);
+              setGoldPrice(0);
+            } else {
+              setGoldPrice(goldPriceData.price || 0);
+            }
+          } else {
+            setGoldPrice(0);
+          }
+        }
       } catch (err) {
         setError('Error fetching purchase data');
+      } finally {
+        setLoading(false);
       }
     };
 
-    const fetchGoldPrice = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('goldprice')
-          .select('*')
-          .order('dateupdated', { ascending: false })
-          .limit(1)
-          .single();
-
-        if (error) setError(error.message);
-        else setGoldPrice(data.price);
-      } catch (err) {
-        setError('Error fetching gold price');
-      }
-    };
-
-    Promise.all([fetchPurchaseData(), fetchGoldPrice()]).finally(() => setLoading(false));
+    fetchPurchaseData();
   }, [purchaseNo]);
 
   // Print handler (same as in PrintTransaction)

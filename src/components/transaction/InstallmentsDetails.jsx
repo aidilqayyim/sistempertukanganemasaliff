@@ -10,6 +10,7 @@ const InstallmentDetails = () => {
   const [loading, setLoading] = useState(false);
   const [editData, setEditData] = useState('');
   const [isEditMode, setIsEditMode] = useState(false);
+  const [paymentHistory, setPaymentHistory] = useState([]); // State to store payment history
 
   const search = new URLSearchParams(useLocation().search);
   const installmentno = search.get("InstallmentNo");
@@ -56,6 +57,34 @@ const InstallmentDetails = () => {
 
     getGoldPrice();
   }, []);
+
+  // Fetch payment history
+  useEffect(() => {
+    const fetchPaymentHistory = async () => {
+      if (!installmentno) return;
+
+      try {
+        const { data: paymentData, error } = await supabase
+          .from('installments_payment')
+          .select('id, paymenttime, cashamount, qramount, cardamount, creditleft')
+          .eq('installmentno', installmentno)
+          .order('paymenttime', { ascending: true });
+
+        if (error) {
+          console.error('Error fetching payment history:', error);
+          setError(error.message);
+        } else {
+          console.log('Payment data fetched:', paymentData); // Debug log
+          setPaymentHistory(paymentData || []);
+        }
+      } catch (err) {
+        console.error('Error:', err);
+        setError(err.message);
+      }
+    };
+
+    fetchPaymentHistory();
+  }, [installmentno]);
 
   const handleEditToggle = () => {
     if (isEditMode) {
@@ -347,6 +376,25 @@ const InstallmentDetails = () => {
     return () => window.removeEventListener('message', handleMessage);
   }, [isEditMode]);
 
+  // Handle Print Receipt button click - MODIFIED TO OPEN IN NEW WINDOW
+  const handlePrintReceipt = (paymentId) => {
+    if (!formData?.installmentno) {
+      window.alert('Installment number is missing. Unable to print receipt.');
+      return;
+    }
+
+    const printWindow = window.open(
+      `/transaction/printInstallment?InstallmentNo=${formData.installmentno}&id=${paymentId}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+
+    if (printWindow) {
+      printWindow.focus();
+    }
+  };
+
+
   if (error) window.alert(`Error: ${error}`);
   if (loading) return <div className='text-gray-600 text-sm p-6'>Loading...</div>;
   if (!data) return <div className='text-gray-600 text-sm p-6'>Loading installment details</div>;
@@ -363,18 +411,14 @@ return (
         <div className='bg-yellow-600 text-white py-3 px-4 flex justify-between items-center rounded-t-md'>
             <h1 className='font-semibold'>Installment Information</h1>
             <div className='space-x-2'>
-                {isEditMode && (
-                    <>
-                        {formData.status?.toLowerCase() === 'open' && (
-                            <button
-                                onClick={handleCancelInstallment}
-                                disabled={loading}
-                                className='bg-red-600 hover:bg-red-800 duration-100 text-white px-4 py-1 rounded text-sm'
-                            >
-                                {loading ? 'Cancelling...' : 'Cancel Installment'}
-                            </button>
-                        )}
-                    </>
+                {isEditMode && formData.status?.toLowerCase() === 'open' && (
+                    <button
+                        onClick={handleCancelInstallment}
+                        disabled={loading}
+                        className='bg-red-600 hover:bg-red-800 duration-100 text-white px-4 py-1 rounded text-sm'
+                    >
+                        {loading ? 'Cancelling...' : 'Cancel Installment'}
+                    </button>
                 )}
                 <button
                     onClick={handleEditToggle}
@@ -561,8 +605,76 @@ return (
                         />
                     </div>
                 </div>
-                <PaymentSummaryInstallment />
+                <PaymentSummaryInstallment isDisabled={isEditMode} />
             </div>    
+        </div>
+        <div className='bg-yellow-600 text-white pl-4 py-3 rounded-t-md'>
+            <h1 className='font-semibold'>Payment History</h1>
+        </div>
+
+        <div className='bg-white px-6 py-4 rounded-b-md shadow-sm mb-6 text-sm'>
+          <table className="w-full border text-sm mb-4 text-center text-gray-600">
+            <thead className="bg-gray-100">
+              <tr className='bg-yellow-600 text-white text-sm'>
+                <th className="border px-2 py-2 font-semibold" rowSpan="2">No</th>
+                <th className="border px-2 py-2 font-semibold" rowSpan="2" >Date and Time Pay</th>
+                <th className="border px-2 py-2 font-semibold" colSpan="3">Paid By (RM)</th>
+                <th className="border px-2 py-2 font-semibold" rowSpan="2">Subtotal</th>
+                <th className="border px-2 py-2 font-semibold" rowSpan="2" >Credit Left (RM)</th>
+                <th className="border px-2 py-2 font-semibold" rowSpan="2" ></th>
+              </tr>
+              <tr className='bg-yellow-600 text-white text-sm'>
+                <th className="border px-2 py-2 font-semibold" colSpan="1">Cash</th>
+                <th className="border px-2 py-2 font-semibold" colSpan="1">QR Transfer</th>
+                <th className="border px-2 py-2 font-semibold" colSpan="1">Card</th>
+              </tr>
+            </thead>
+            <tbody className='uppercase'>
+              {paymentHistory.length === 0 ? (
+                <tr>
+                  <td colSpan="8" className="p-4 text-center text-gray-500">No payment history available for this installment.</td>
+                </tr>
+              ) : (
+                paymentHistory.slice().reverse().map((payment, index) => (
+                  <tr key={payment.id || index}>
+                    <td className="p-2 border text-center">{paymentHistory.length - index}</td>
+                    <td className="p-2 border text-center">
+                      {new Date(payment.paymenttime).toLocaleString('en-MY', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: true 
+                      }).replace(',', '')}
+                    </td>
+                    <td className="p-2 border text-center">{parseFloat(payment.cashamount).toFixed(2)}</td>
+                    <td className="p-2 border text-center">{parseFloat(payment.qramount).toFixed(2)}</td>
+                    <td className="p-2 border text-center">{parseFloat(payment.cardamount).toFixed(2)}</td>
+                    <td className="p-2 border text-center">{(
+                        parseFloat(payment.cashamount) +
+                        parseFloat(payment.qramount) +
+                        parseFloat(payment.cardamount)
+                      ).toFixed(2)}
+                    </td>
+                    <td className="p-2 border text-center">{parseFloat(payment.creditleft).toFixed(2)}</td>
+                    <td className="p-2 border text-center">
+                      <button
+                        className='bg-gray-800 hover:bg-gray-900 duration-100 text-white px-4 py-2 rounded text-sm'
+                        onClick={() => {
+                          handlePrintReceipt(payment.id);
+                        }}
+                      >
+                        Print Receipt
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+  
         </div>
     </div>
 );
