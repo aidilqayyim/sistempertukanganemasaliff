@@ -4,7 +4,7 @@ import { supabase } from '../../supabaseClient';
 
 const PaymentSummaryInstallment = ({ isDisabled = false }) => {
   const [goldPrice, setGoldPrice] = useState(0);
-  const [workmanship, setWorkmanship] = useState('');
+  const [workmanship, setWorkmanship] = useState(0);
   const [weight, setWeight] = useState(0);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -72,7 +72,8 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
 
         console.log('Installment data:', installment);
         console.log('Installment timeofprice:', installment.timeofprice);
-        setWorkmanship(installment.workmanship || '');
+        // Ensure workmanship defaults to 0 if missing
+        setWorkmanship(installment.workmanship ?? 0);
         setWeight(parseFloat(installment.inventory?.weight || 0));
         setInstallmentStatus(installment.status || 'open');
 
@@ -179,10 +180,14 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
     setLoading(true);
 
     try {
+      // Ensure workmanship is a valid number before saving
+      const workmanshipVal = parseFloat(workmanship);
+      const workmanshipToSave = isNaN(workmanshipVal) ? 0 : workmanshipVal;
+
       const { error } = await supabase
         .from('installments')
         .update({
-          workmanship: parseFloat(workmanship).toFixed(2),
+          workmanship: workmanshipToSave.toFixed(2),
           total: total.toFixed(2),
           status: 'pending'
         })
@@ -232,7 +237,16 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
       const confirmUpdate = window.confirm(`Are you sure you want to update the payment? Subtotal: RM${subtotal}`);
       if (!confirmUpdate) return;
 
-      const currentDateTime = new Date().toLocaleString('en-MY', { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+      const currentDateTime = new Date().toLocaleString('en-MY', {
+        day: '2-digit',
+        month: '2-digit',
+        year: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      }).replace(',', '');
 
       const paymentData = {
         installmentno,
@@ -416,6 +430,15 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
     if (!installmentno) {
       window.alert('Installment number is missing.');
       return;
+    }
+
+    // Check if new credit is not zero and show confirmation
+    const creditValue = parseFloat(currentCredit.replace(/[+\-]/g, '')) || 0;
+    if (creditValue !== 0) {
+      const confirmWithCredit = window.confirm(
+        `Warning: The new credit is RM${currentCredit}, which is not zero. Are you sure you want to mark this installment as complete?`
+      );
+      if (!confirmWithCredit) return;
     }
 
     const confirmComplete = window.confirm('Are you sure you want to mark this installment as complete?');
@@ -628,30 +651,29 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
         <div className='grid grid-cols-2 gap-x-8 mt-4'>
           {/* Left Column */}
           <div>
-            {/* Cash Amount */}
-            <div className='flex items-center mb-3'>
-              <label className='w-48 text-gray-700 mr-2 text-[12.5px]'>Cash Amt.</label>
-              <input
-                type='text'
-                value={cashAmount}
-                onChange={(e) => setCashAmount(e.target.value)}
-                readOnly={isDisabled || installmentStatus !== 'pending'}
-                className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${
-                  isDisabled || installmentStatus !== 'pending' ? 'bg-gray-100 font-semibold' : ''
-                }`}
-              />
-            </div>
+                  <div className='flex items-center mb-3'>
+                    <label className='w-48 text-gray-700 mr-2 text-[12.5px]'>Cash Amt.</label>
+                    <input
+                    type='text'
+                    value={cashAmount}
+                    onChange={(e) => setCashAmount(e.target.value)}
+                    readOnly={isDisabled || (installmentStatus !== 'pending' && installmentStatus !== 'reopened')}
+                    className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${
+                      isDisabled || (installmentStatus !== 'pending' && installmentStatus !== 'reopened') ? 'bg-gray-100 font-semibold' : ''
+                    }`}
+                    />
+                  </div>
 
-            {/* QR Transfer Amount */}
+                  {/* QR Transfer Amount */}
             <div className='flex items-center mb-3'>
               <label className='w-48 text-gray-700 mr-2 text-[12.5px]'>QR Transfer Amt.</label>
               <input
                 type='text'
                 value={qrAmount}
                 onChange={(e) => setQrAmount(e.target.value)}
-                readOnly={isDisabled || installmentStatus !== 'pending'}
+                readOnly={isDisabled || (installmentStatus !== 'pending' && installmentStatus !== 'reopened')}
                 className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${
-                  isDisabled || installmentStatus !== 'pending' ? 'bg-gray-100 font-semibold' : ''
+                  isDisabled || (installmentStatus !== 'pending' && installmentStatus !== 'reopened') ? 'bg-gray-100 font-semibold' : ''
                 }`}
               />
             </div>
@@ -663,9 +685,9 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
                 type='text'
                 value={cardAmount}
                 onChange={(e) => setCardAmount(e.target.value)}
-                readOnly={isDisabled || installmentStatus !== 'pending'}
+                readOnly={isDisabled || (installmentStatus !== 'pending' && installmentStatus !== 'reopened')}
                 className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${
-                  isDisabled || installmentStatus !== 'pending' ? 'bg-gray-100 font-semibold' : ''
+                  isDisabled || (installmentStatus !== 'pending' && installmentStatus !== 'reopened') ? 'bg-gray-100 font-semibold' : ''
                 }`}
               />
             </div>
@@ -699,7 +721,7 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
           <div></div>
             {/* Current Credit */}
             <div className='flex items-center mb-3 mt-[-30px]'>
-              <label className='w-48 text-gray-700 mr-2 text-[12.5px]'>Current Credit (RM)</label>
+              <label className='w-48 text-gray-700 mr-2 text-[12.5px]'>New Credit (RM)</label>
               <input
                 type='text'
                 value={currentCredit}

@@ -263,6 +263,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
           qramount: parseFloat(qrAmt || 0),
           paymenttype: paymentType || 'cash',
           notes: notes || '', // Save notes
+          total: parseFloat(total) || 0, // Save total payout amount
         })
         .eq('purchaseno', purchaseno);
       
@@ -296,6 +297,16 @@ const PaymentSummary = ({ isDisabled = false }) => {
     return creditValue !== 0 ? (creditValue > 0 ? `+${creditValue.toFixed(2)}` : creditValue.toFixed(2)) : '0.00';
   };
 
+  // Calculate paid amount (cash + qr) and format for display
+  const calculatePaidAmount = () => {
+    const paid = (parseFloat(cashAmt) || 0) + (parseFloat(qrAmt) || 0);
+    return parseFloat(paid.toFixed(2));
+  };
+
+  const formatPaidAmount = () => {
+    return calculatePaidAmount().toFixed(2);
+  };
+
 
   // Handle Accept Payment button click - WITH CREDIT VALIDATION AND NOTES SAVING
   const handleAcceptPayment = async () => {
@@ -323,8 +334,8 @@ const PaymentSummary = ({ isDisabled = false }) => {
         qramount: parseFloat(qrAmt || 0),
         paymenttype: paymentType || 'cash',
         status: 'pending',
-        credit: calculateCreditAmount(), // Save the calculated credit value
         notes: notes || '', // Save notes
+        total: parseFloat(total) || 0, // Save total payout amount
       })
       .eq('purchaseno', purchaseno);
     
@@ -344,7 +355,15 @@ const PaymentSummary = ({ isDisabled = false }) => {
     
     try {
       // Get current time for paymenttime
-      const currentTime = new Date().toTimeString().split(' ')[0];
+      const currentTime = new Date().toLocaleString('en-MY', {
+        day: '2-digit',
+        month: '2-digit',
+        year: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      }).replace(',', '');
 
       // Update purchase status to closed in Supabase including notes
       const { error: purchaseError } = await supabase
@@ -354,9 +373,9 @@ const PaymentSummary = ({ isDisabled = false }) => {
           qramount: parseFloat(qrAmt || 0),
           paymenttype: paymentType || 'cash',
           status: 'closed',
-          paymenttime: currentTime, //add paymenttime
-          credit: calculateCreditAmount(), // Use the credit amount shown in the UI
+          paymenttime: currentTime, 
           notes: notes || '', // Save notes
+          total: parseFloat(total) || 0, // Save total payout amount
         })
         .eq('purchaseno', purchaseno);
       
@@ -365,7 +384,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
       }
 
       window.alert('Purchase completed successfully.');
-      navigate(-1);
+      navigate('/purchase/purchaseListing');
       
     } catch (error) {
       setError(error.message);
@@ -527,7 +546,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
                             />
                         </div>
 
-                        <div className='flex items-center mb-3'>
+                        <div className='flex items-center mb-5'>
                             <label htmlFor="qrAmount" className='w-48 text-gray-700 mr-2'>QR Transfer Amt.</label>
                             <input
                             id="qrAmount"
@@ -540,12 +559,38 @@ const PaymentSummary = ({ isDisabled = false }) => {
                             className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
                             />
                         </div>
-                
-                        <div className='mt-5'></div>
+
+                        {/* Paid Amount (cash + QR) */}
+                        <div className='flex items-center mb-2'>
+                            <label htmlFor="paidAmount" className='w-48 text-gray-700 mr-2'>Paid Amt.</label>
+                            <input
+                            id="paidAmount"
+                            name="paidAmount"
+                            type="text"
+                            value={formatPaidAmount()}
+                            readOnly
+                            className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
+                            />
+                        </div>
+
+
+                        {/* Total Amount */}
+                        <div className='flex items-center mb-5'>
+                            <label htmlFor="totalAmount" className='w-48 text-gray-700 mr-2'>Total Payout Amt.</label>
+                            <input
+                            id="totalAmount"
+                            name="totalAmount"
+                            type="text"
+                            value={parseFloat(total).toFixed(2)}
+                            readOnly
+                            className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
+                            />
+                        </div>
+
                 
                         {/* Credit Amount Input */}
                         <div className='flex items-center mb-3'>
-                            <label htmlFor="creditAmount" className='w-48 text-gray-700 mr-2'>Credit Amt.</label>
+                            <label htmlFor="creditAmount" className='w-48 text-gray-700 mr-2'>Remaining to Pay Amt.</label>
                             <input
                             id="creditAmount"
                             name="creditAmount"
@@ -556,18 +601,6 @@ const PaymentSummary = ({ isDisabled = false }) => {
                             />
                         </div>
 
-                        {/* Total Amount */}
-                        <div className='flex items-center mb-3'>
-                            <label htmlFor="totalAmount" className='w-48 text-gray-700 mr-2'>Total Amt.</label>
-                            <input
-                            id="totalAmount"
-                            name="totalAmount"
-                            type="text"
-                            value={parseFloat(total).toFixed(2)}
-                            readOnly
-                            className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
-                            />
-                        </div>
 
                     </div>
                 </>

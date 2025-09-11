@@ -23,7 +23,6 @@ const Finance = () => {
   const [dateto, setDateto] = useState('');
   const [type, setType] = useState('all');
   const [paymenttype, setPaymenttype] = useState('');
-  const [status, setStatus] = useState(['closed']); // ✅ default to "closed"
   const [createdby, setCreatedby] = useState('');
 
   const [employees, setEmployees] = useState([]);
@@ -33,10 +32,26 @@ const Finance = () => {
   const itemsPerPage = 20;
 
   const calculateAmountAndCredit = (item) => {
-    const amount = parseFloat(item.cashamount || 0) + parseFloat(item.qramount || 0) + parseFloat(item.cardamount || 0);
-    const total = parseFloat(item.total || 0);
-    const credit = amount - total;
-    return { amount, credit };
+    // If this is a purchase row (has purchaseno) apply purchase-specific rules
+    if (item && item.purchaseno) {
+      const paidCashQr = (parseFloat(item.cashamount || 0) || 0) + (parseFloat(item.qramount || 0) || 0);
+      const total = parseFloat(item.total || 0) || 0;
+      const amount = parseFloat((total - paidCashQr).toFixed(2));
+      // Put sum(cash+qr) into credit with inverted sign per requirements
+      const credit = parseFloat((-paidCashQr).toFixed(2));
+      return { amount, credit };
+    }
+
+    // If this is an installment row (including individual installment payments),
+    // amount = cash + qr, credit = 0.00
+    if (item && (item.installmentno || item._source === 'installment' || item._source === 'installment_payment')) {
+      const amount = (parseFloat(item.cashamount || 0) || 0) + (parseFloat(item.qramount || 0) || 0);
+      return { amount: parseFloat(amount.toFixed(2)), credit: 0.00 };
+    }
+
+    // Transactions and other non-purchase rows: amount = cash + qr + card, credit = 0.00
+    const amount = (parseFloat(item.cashamount || 0) || 0) + (parseFloat(item.qramount || 0) || 0) + (parseFloat(item.cardamount || 0) || 0);
+    return { amount: parseFloat(amount.toFixed(2)), credit: 0.00 };
   };
 
   const getPaymentTypes = (item) => {
@@ -104,15 +119,6 @@ const Finance = () => {
     fetchEmployeeData();
   }, []);
 
-  const handleStatusChange = (e) => {
-    const value = e.target.value;
-    if (e.target.checked) {
-      setStatus((prev) => [...prev, value]);
-    } else {
-      setStatus((prev) => prev.filter((item) => item !== value));
-    }
-  };
-
   const handleSearch = async (e) => {
     e.preventDefault();
     setData([]);
@@ -120,7 +126,7 @@ const Finance = () => {
     setLoading(true);
 
     try {
-      const filters = (query) => {
+      const filters = (query, table) => {
         if (customername.trim() !== '') {
           query = query.ilike('customername', `%${customername}%`);
         }
@@ -137,8 +143,13 @@ const Finance = () => {
         if (paymenttype && paymenttype !== '' && paymenttype !== 'all') {
           query = query.eq('paymenttype', paymenttype);
         }
-        if (status.length > 0) {
-          query = query.in('status', status); // ✅ changed
+        // Apply fixed status filters per table:
+        // - transaction & purchase: only 'closed'
+        // - installments: 'closed', 'pending', 'reopened'
+        if (table === 'installments') {
+          query = query.in('status', ['closed', 'pending', 'reopened']);
+        } else if (table === 'transaction' || table === 'purchase') {
+          query = query.eq('status', 'closed');
         }
         if (createdby.trim() !== '') {
           query = query.eq('employeecreated', createdby);
@@ -148,7 +159,7 @@ const Finance = () => {
 
       const fetchTable = async (table) => {
         let query = supabase.from(table).select(`*, inventory:itemid ( name )`);
-        query = filters(query);
+        query = filters(query, table);
         const { data, error } = await query
           .order('date', { ascending: false })         // primary sort
           .order('paymenttime', { ascending: false }); // secondary sort
@@ -156,21 +167,98 @@ const Finance = () => {
         return data || [];
       };
 
+      const fetchInstallments = async () => {
+        // Fetch installments applying the same filters and include inventory name
+        let query = supabase.from('installments').select(`*, inventory:itemid ( name )`);
+        query = filters(query);
+        const { data: instData, error: instError } = await query.order('date', { ascending: false });
+        if (instError) throw instError;
+
+        if (!instData || instData.length === 0) return [];
+
+        // Collect installmentnos and fetch all related payments in one call
+        const installmentNos = instData.map(i => i.installmentno);
+        // Fetch payments ordered by paymenttime descending
+        const { data: allPayments } = await supabase
+          .from('installments_payment')
+          .select('*')
+          .in('installmentno', installmentNos)
+          .order('paymenttime', { ascending: false });
+
+        // Group payments by installmentno for easy lookup
+        const paymentsByInstallment = (allPayments || []).reduce((acc, p) => {
+          const key = p.installmentno;
+          if (!acc[key]) acc[key] = [];
+          acc[key].push(p);
+          return acc;
+        }, {});
+
+        const results = [];
+
+        for (const inst of instData) {
+          const payments = paymentsByInstallment[inst.installmentno] || [];
+
+          if (payments.length > 0) {
+            // create one report row per payment
+            for (const p of payments) {
+              results.push({
+                ...inst,
+                // use payment amounts from this payment row
+                cashamount: parseFloat(p.cashamount || 0) || 0,
+                qramount: parseFloat(p.qramount || 0) || 0,
+                cardamount: parseFloat(p.cardamount || 0) || 0,
+                paymenttime: p.paymenttime || inst.paymenttime || null,
+                refno: inst.installmentno,
+                _source: 'installment_payment',
+              });
+            }
+          } else {
+            // no payments: include single row with zeros
+            results.push({
+              ...inst,
+              cashamount: 0,
+              qramount: 0,
+              cardamount: 0,
+              paymenttime: inst.paymenttime || null,
+              refno: inst.installmentno,
+              _source: 'installment',
+            });
+          }
+        }
+
+        return results;
+      };
+
       let results = [];
       if (type === 'all') {
-        const [transactionData, purchaseData] = await Promise.all([
+        const [transactionData, purchaseData, installmentsData] = await Promise.all([
           fetchTable('transaction'),
           fetchTable('purchase'),
+          fetchInstallments(),
         ]);
         results = [
           ...transactionData.map((item) => ({ ...item, _source: 'transaction' })),
           ...purchaseData.map((item) => ({ ...item, _source: 'purchase' })),
+          ...installmentsData.map((item) => ({ ...item, _source: 'installment' })),
         ];
+      } else if (type === 'transactions') {
+        results = await fetchTable('transaction');
+      } else if (type === 'goldpurchase') {
+        results = await fetchTable('purchase');
+      } else if (type === 'installments') {
+        results = await fetchInstallments();
       } else {
-        const table = type === 'transactions' ? 'transaction' : 'purchase';
-        results = await fetchTable(table);
+        // unknown type, return empty
+        results = [];
       }
 
+      // Sort results by paymenttime only (descending)
+      results.sort((a, b) => {
+        const timeA = new Date(a.paymenttime || 0).getTime();
+        const timeB = new Date(b.paymenttime || 0).getTime();
+        return timeB - timeA;
+      });
+      
       setData(results);
       setHasSearched(true);
       setCurrentPage(1);
@@ -187,7 +275,6 @@ const Finance = () => {
     setDateto('');
     setType('all');
     setPaymenttype('');
-    setStatus(['closed']); // ✅ default again
     setCreatedby('');
     setData([]);
     setHasSearched(false);
@@ -219,7 +306,6 @@ const Finance = () => {
       type,
       paymenttype,
       createdby,
-      status: status.join(','), // ✅ pass array as comma-separated string
     });
     window.open(`/finance/print?${params.toString()}`, '_blank','noopener','noreferrer');
   };
@@ -266,6 +352,7 @@ const Finance = () => {
                   <option value="all">ALL</option>
                   <option value="transactions">Transactions</option>
                   <option value="goldpurchase">Gold Purchase</option>
+                  <option value="installments">Installments</option>
                 </select>
                 <ChevronDown size={18} className="pointer-events-none -ml-7 bg-transparent" />
               </div>
@@ -298,25 +385,6 @@ const Finance = () => {
                   <option value="card">CARD</option>
                 </select>
                 <ChevronDown size={18} className="pointer-events-none -ml-7 bg-transparent" />
-              </div>
-            </div>
-
-            {/* ✅ Status Checkboxes */}
-            <div className="flex flex-row space-x-10 items-center">
-              <label className="w-32 font-semibold text-gray-600 mb-1">Status</label>
-              <div className="grid grid-cols-2 gap-x-4 text-xs text-gray-700">
-                {['closed', 'pending', 'open', 'cancelled'].map((s) => (
-                  <label key={s} className="inline-flex items-center space-x-2 uppercase">
-                    <input
-                      type="checkbox"
-                      value={s}
-                      checked={status.includes(s)}
-                      onChange={handleStatusChange}
-                      className="h-4 w-4 text-yellow-600 border-gray-300 focus:ring-yellow-500"
-                    />
-                    <span>{s}</span>
-                  </label>
-                ))}
               </div>
             </div>
 
@@ -369,7 +437,7 @@ const Finance = () => {
                       <th className="p-2 border w-[112px] text-center font-semibold">Item</th>
                       <th className="p-2 border w-[128px] text-center font-semibold">Payment Type</th>
                       <th className="p-2 border w-[96px] text-center font-semibold">Date Created</th>
-                      <th className="p-2 border w-[80px] text-center font-semibold">Time Pay</th>
+                      <th className="p-2 border w-[80px] text-center font-semibold">Date & Time Pay</th>
                       <th className="p-2 border w-[80px] text-center font-semibold">Amount</th>
                       <th className="p-2 border w-[80px] text-center font-semibold">Credit</th>
                       <th className="p-2 border w-[80px] text-center font-semibold">Created By</th>
@@ -391,7 +459,7 @@ const Finance = () => {
                             <td className="px-1 py-2 border text-center align-top break-words">{item.inventory?.name || ''}</td>
                             <td className="px-1 py-2 border text-center align-top break-words">{getPaymentTypes(item)}</td>
                             <td className="px-1 py-2 border text-center align-top break-words">{formatDateTimeMY(item.date)}</td>
-                            <td className="px-1 py-2 border text-center align-top break-words">{item.paymenttime}</td>
+                            <td className="px-1 py-2 border text-center align-top break-words">{formatDateTimeMY(item.paymenttime)}</td>
                             <td className="px-1 py-2 border text-center align-top break-words">{amount.toFixed(2)}</td>
                             <td className="px-1 py-2 border text-center align-top break-words">{formatCredit(credit)}</td>
                             <td className="px-1 py-2 border text-center align-top break-words">{item.employeecreated || '-'}</td>

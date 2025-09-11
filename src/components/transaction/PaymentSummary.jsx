@@ -372,7 +372,15 @@ const PaymentSummary = ({ isDisabled = false }) => {
     try {
 
       // Get current timestamp for paymenttime
-        const currentTime = new Date().toTimeString().split(' ')[0];
+        const currentTime = new Date().toLocaleString('en-MY', {
+          day: '2-digit',
+          month: '2-digit',
+          year: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        }).replace(',', '');
 
       // Update transaction status to closed in Supabase
       const { error: transactionError } = await supabase
@@ -385,7 +393,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
           paymenttype: paymentType || 'cash',
           notes: notes || null,
           status: 'closed',
-          paymenttime: currentTime,  // Add paymenttime
+          paymenttime: currentTime,  // Add paymenttime (en-MY formatted)
           total: parseFloat(total).toFixed(2) || 0  // Add total from input
         })
         .eq('refno', refno);
@@ -412,7 +420,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
         window.alert('Transaction completed successfully.');
       }
       
-      navigate(-1);
+      navigate('/transaction/transactionListing');
       
     } catch (error) {
       setError(error.message);

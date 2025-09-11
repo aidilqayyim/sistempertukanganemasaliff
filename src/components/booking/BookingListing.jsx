@@ -14,7 +14,7 @@ const BookingListing = () => {
   const [itemSearch, setItemSearch] = useState('');
 
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 20;
+  const itemsPerPage = 50;
 
   useEffect(() => {
     const fetchData = async () => {

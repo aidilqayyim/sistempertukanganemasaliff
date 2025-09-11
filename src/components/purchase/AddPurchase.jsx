@@ -50,43 +50,19 @@ const AddPurchase = () => {
     }
   }, [userData]);
 
-  useEffect(() => {
-    window.addEventListener('message', receiveMessage, false);
-    return () => window.removeEventListener('message', receiveMessage);
-  }, []);
-
-  const receiveMessage = async (event) => {
-    if (event.origin !== window.location.origin) return;
-    if (event.data?.selectedItem) {
-      const itemId = event.data.selectedItem;
-      setForm(prev => ({ ...prev, itemid: itemId }));
-
-      const { data: inventoryData, error } = await supabase
-        .from('inventory')
-        .select('*')
-        .eq('itemid', itemId)
-        .single();
-
-      if (!error && inventoryData) {
-        setItemDetails({
-          name: inventoryData.name || '',
-          type: inventoryData.type || '',
-          purity: inventoryData.purity || '',
-          weight: inventoryData.weight || '0.00',
-          employeecreated: inventoryData.employeecreated || ''
-        });
-      }
-    }
-  };
-
-  const openPopup = () => {
-    window.open('/inventory/itemPopup', 'ItemPopup', 'width=1100,height=600,scrollbars=yes');
-  };
-
-
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm(prev => ({ ...prev, [name]: value }));
+  };
+
+  // Item details input handler (uppercase name)
+  const handleItemDetailsChange = (e) => {
+    const { name, value } = e.target;
+    if (name === 'name') {
+      setItemDetails(prev => ({ ...prev, [name]: value.toUpperCase() }));
+    } else {
+      setItemDetails(prev => ({ ...prev, [name]: value }));
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -96,11 +72,51 @@ const AddPurchase = () => {
     try {
       const localDate = form.date;
 
-      // Ensure item ID is selected
-      if (!form.itemid) {
-        window.alert('Please select an item before submitting the booking.');
+      // Ensure item details are provided
+      if (!itemDetails.name) {
+        window.alert('Please enter item name');
+        setLoading(false);
         return;
       }
+
+      // First, insert the new inventory item and get its itemid
+      const newItem = {
+        name: itemDetails.name.toUpperCase(),
+        type: itemDetails.type || '',
+        purity: itemDetails.purity || '',
+        weight: itemDetails.weight || '0.00',
+        status: 'available',
+        employeecreated: userData.username,
+        datecreated: localDate
+      };
+      
+      const { error: inventoryInsertError } = await supabase
+        .from('inventory')
+        .insert([newItem]);
+
+      if (inventoryInsertError) {
+        console.error('Inventory insert error:', inventoryInsertError);
+        window.alert('Failed to add inventory item: ' + inventoryInsertError.message);
+        setLoading(false);
+        return;
+      }
+
+      // Retrieve the newly created itemid
+      const { data: latestItem, error: fetchError } = await supabase
+        .from('inventory')
+        .select('itemid')
+        .eq('name', newItem.name)
+        .eq('employeecreated', userData.username)
+        .order('datecreated', { ascending: false })
+        .limit(1);
+
+      if (fetchError || !latestItem || latestItem.length === 0) {
+        window.alert('Failed to retrieve newly created item ID');
+        setLoading(false);
+        return;
+      }
+
+      const generatedItemId = latestItem[0].itemid;
 
       // Get the current gold price ID to store in timeofprice field
       const { data: goldPriceData, error: goldPriceError } = await supabase
@@ -117,8 +133,10 @@ const AddPurchase = () => {
         console.log('Current gold price ID fetched successfully:', goldPriceData.priceid);
       }
 
+      // Build purchase payload referencing the newly created itemid
       const payload = {
         ...form,
+        itemid: generatedItemId,
         date: localDate,
         timeofprice: goldPriceData?.priceid || null,
       };
@@ -133,22 +151,7 @@ const AddPurchase = () => {
         return;
       }
 
-      // Check current item status
-      const { data: itemData, error: itemError } = await supabase
-        .from('inventory')
-        .select('status')
-        .eq('itemid', form.itemid)
-        .single();
-
-      if (itemError) {
-        alert('Purchase added but failed to fetch item status: ' + itemError.message);
-      } else if (itemData?.status === 'available') {
-        // Update item status to "reserved"
-        await supabase
-          .from('inventory')
-          .update({ status: 'reserved' })
-          .eq('itemid', form.itemid);
-      }
+      // newly created item already set to 'reserved' on insert
 
       alert('Purchase added!');
       // Reset form and item details
@@ -271,74 +274,59 @@ const AddPurchase = () => {
         <div className="bg-white px-6 py-4 rounded-b-md shadow-sm mb-6 text-sm">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-gray-600 mb-1">Item ID</label>
-              <div className="flex">
-                <input
-                  type="text"
-                  name="itemid"
-                  value={form.itemid}
-                  readOnly
-                  className="border border-gray-300 rounded-l px-3 py-2 w-full bg-white focus:outline-none uppercase"
-                />
-                <button
-                  type="button"
-                  onClick={openPopup}
-                  className="bg-gray-200 px-3 py-2 border border-gray-300 rounded-r focus:outline-none"
-                >
-                  <Search size={18} />
-                </button>
-              </div>
-            </div>
-
-            <div>
               <label className="block text-gray-600 mb-1">Item Name</label>
               <input
                 type="text"
+                name="name"
                 value={itemDetails.name}
-                readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                onChange={handleItemDetailsChange}
+                required
+                className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
               />
             </div>
 
             <div>
               <label className="block text-gray-600 mb-1">Type</label>
-              <input
-                type="text"
+              <select
+                name="type"
                 value={itemDetails.type}
-                readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
-              />
+                onChange={handleItemDetailsChange}
+                required
+                className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+              >
+                <option value="">[PLEASE SELECT]</option>
+                <option value="emas">EMAS</option>
+                <option value="perak">PERAK</option>
+                <option value="suasa">SUASA</option>
+                <option value="emas second">EMAS SECOND</option>
+              </select>
             </div>
 
             <div>
               <label className="block text-gray-600 mb-1">Purity</label>
               <input
                 type="text"
+                name="purity"
                 value={itemDetails.purity}
-                readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                onChange={handleItemDetailsChange}
+                required
+                className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
               />
             </div>
 
             <div>
               <label className="block text-gray-600 mb-1">Weight (g)</label>
               <input
-                type="text"
-                value={parseFloat(itemDetails.weight).toFixed(2)}
-                readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                type="number"
+                name="weight"
+                value={itemDetails.weight}
+                onChange={handleItemDetailsChange}
+                step="0.01"
+                required
+                className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none"
               />
             </div>
 
-            <div>
-              <label className="block text-gray-600 mb-1">Created By</label>
-              <input
-                type="text"
-                value={itemDetails.employeecreated}
-                readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
-              />
-            </div>
           </div>
         </div>
 

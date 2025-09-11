@@ -13,7 +13,7 @@ const PurchaseHistory = () => {
   const [toDate, setToDate] = useState('');
   const [status, setStatus] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 20;
+  const itemsPerPage = 50;
 
   const [loading, setLoading] = useState(true);
 

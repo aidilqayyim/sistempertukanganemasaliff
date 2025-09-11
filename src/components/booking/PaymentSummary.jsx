@@ -317,7 +317,15 @@ const PaymentSummary = ({ isDisabled = false }) => {
     try {
 
       // Get current timestamp for paymenttime
-        const currentTime = new Date().toTimeString().split(' ')[0];
+        const currentTime = new Date().toLocaleString('en-MY', {
+          day: '2-digit',
+          month: '2-digit',
+          year: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        }).replace(',', '');
 
       // Update booking status to closed in Supabase
       const { error: bookingError } = await supabase
@@ -330,7 +338,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
           paymenttype: paymentType || 'cash',
           notes: notes || null,
           status: 'closed',
-          paymenttime: currentTime,  // Add paymenttime
+          paymenttime: currentTime, 
         })
         .eq('bookno', bookno);
       
@@ -356,7 +364,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
         window.alert('Booking completed successfully.');
       }
       
-      navigate(-1);
+      navigate('/booking/bookingListing');
       
     } catch (error) {
       setError(error.message);

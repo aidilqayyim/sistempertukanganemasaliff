@@ -332,6 +332,7 @@ const AddBooking = () => {
                 required
                 className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
               >
+                <option value="">[PLEASE SELECT]</option>
                 <option value="emas">EMAS</option>
                 <option value="perak">PERAK</option>
                 <option value="suasa">SUASA</option>

@@ -11,14 +11,60 @@ const InstallmentsListing = () => {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [status, setStatus] = useState('');
+  const [sortByUnfinished, setSortByUnfinished] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 20;
+  const itemsPerPage = 50;
+  const [installmentPayments, setInstallmentPayments] = useState({});
 
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchData();
   }, []);
+
+  // Fetch installment payments data
+  useEffect(() => {
+    const fetchInstallmentPayments = async () => {
+      if (data.length === 0) return;
+      
+      try {
+        const installmentNos = data.map(item => item.installmentno);
+        const { data: payments, error } = await supabase
+          .from('installments_payment')
+          .select('installmentno, cashamount, qramount')
+          .in('installmentno', installmentNos);
+
+        if (error) throw error;
+
+        // Group payments by installmentno and calculate total paid
+        const paymentsMap = {};
+        payments?.forEach(payment => {
+          const installmentNo = payment.installmentno;
+          if (!paymentsMap[installmentNo]) {
+            paymentsMap[installmentNo] = 0;
+          }
+          const cashAmount = parseFloat(payment.cashamount || 0);
+          const qrAmount = parseFloat(payment.qramount || 0);
+          paymentsMap[installmentNo] += cashAmount + qrAmount;
+        });
+
+        setInstallmentPayments(paymentsMap);
+      } catch (err) {
+        console.error('Error fetching installment payments:', err);
+      }
+    };
+
+    fetchInstallmentPayments();
+  }, [data]);
+
+  const calculateDueLeft = (installment) => {
+    const total = parseFloat(installment.total || 0);
+    if (!installment.total || total === 0) {
+      return "Not determined yet";
+    }
+    const totalPaid = installmentPayments[installment.installmentno] || 0;
+    return (total - totalPaid).toFixed(2);
+  };
 
   const fetchData = async () => {
     setLoading(true);
@@ -80,6 +126,7 @@ const InstallmentsListing = () => {
     setToDate('');
     setItemSearch('');
     setStatus('');
+    setSortByUnfinished(false);
     fetchData();
   };
 
@@ -103,9 +150,27 @@ const InstallmentsListing = () => {
 
   const totalPages = Math.ceil(data.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentData = data.slice(startIndex, startIndex + itemsPerPage);
-  const startEntry = data.length === 0 ? 0 : startIndex + 1;
-  const endEntry = Math.min(startIndex + itemsPerPage, data.length);
+  
+  // Apply sorting based on sortByUnfinished checkbox
+  const sortedData = sortByUnfinished ? 
+    [...data].sort((a, b) => {
+      const dueLeftA = parseFloat(calculateDueLeft(a));
+      const dueLeftB = parseFloat(calculateDueLeft(b));
+      
+      // First sort by unfinished payments (non-zero due left comes first)
+      const isUnfinishedA = dueLeftA !== 0;
+      const isUnfinishedB = dueLeftB !== 0;
+      
+      if (isUnfinishedA && !isUnfinishedB) return -1;
+      if (!isUnfinishedA && isUnfinishedB) return 1;
+      
+      // Then sort by date (newest first)
+      return new Date(b.date) - new Date(a.date);
+    }) : data;
+  
+  const currentData = sortedData.slice(startIndex, startIndex + itemsPerPage);
+  const startEntry = sortedData.length === 0 ? 0 : startIndex + 1;
+  const endEntry = Math.min(startIndex + itemsPerPage, sortedData.length);
 
   return (
     <div>
@@ -188,6 +253,22 @@ const InstallmentsListing = () => {
                 >
                   <Search size={18} />
                 </div>
+              </div>
+            </div>
+
+            <div className="flex items-center">
+              <label className="w-36 font-semibold text-gray-600"></label>
+              <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id="sortByUnfinished"
+                  checked={sortByUnfinished}
+                  onChange={(e) => setSortByUnfinished(e.target.checked)}
+                  className="h-4 w-4 text-yellow-600 border-gray-300 focus:ring-yellow-500"
+                />
+                <label htmlFor="sortByUnfinished" className="text-sm font-medium text-gray-700">
+                  Sort by unfinished payments
+                </label>
               </div>
             </div>
           </div>
@@ -276,7 +357,7 @@ const InstallmentsListing = () => {
                     <td className="pt-2 pb-2 border align-top text-center uppercase break-words">{item.customername || '-'}</td>
                     <td className="pt-2 pb-2 border align-top text-center uppercase break-words">{item.itemid || '-'}</td>
                     <td className="pt-2 pb-2 border align-top text-center uppercase break-words">{item.inventory?.name || 'N/A'}</td>
-                    <td className="pt-2 pb-2 border align-top text-center uppercase break-words">{item.total || '0.00'}</td>
+                    <td className="pt-2 pb-2 border align-top text-center uppercase break-words">{calculateDueLeft(item)}</td>
                     <td className="pt-2 pb-2 border align-top text-center uppercase break-words">
                       {item.status || '-'}
                       <div className=" text-gray-600">({item.employeecreated || '-'})</div>
@@ -297,7 +378,7 @@ const InstallmentsListing = () => {
         {/* Pagination */}
         <div className="mt-4 flex justify-between text-sm text-gray-600">
           <span>
-            Showing {startEntry} to {endEntry} of {data.length} entries
+            Showing {startEntry} to {endEntry} of {sortedData.length} entries
           </span>
           <div className="space-x-2">
             {currentPage > 1 && (

@@ -6,7 +6,7 @@ const ItemPopup = () => {
   const [item, setItem] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [showAllItems, setShowAllItems] = useState(false);
-  const itemsPerPage = 10;
+  const itemsPerPage = 20;
 
   const [loading, setLoading] = useState(true);
 
@@ -179,7 +179,6 @@ const ItemPopup = () => {
                 <th className="p-2 border w-[140px]">Type</th>
                 <th className="p-2 border w-[100px]">Weight (g)</th>
                 <th className="p-2 border w-[100px]">Purity</th>
-                <th className="p-2 border w-[150px]">Making Charges (RM)</th>
                 <th className="p-2 border w-[120px]">Status</th>
                 <th className="p-2 border w-[130px]">Date Created</th>
               </tr>
@@ -213,7 +212,6 @@ const ItemPopup = () => {
                       <td className="px-2 py-2 border text-center">{item.type}</td>
                       <td className="px-2 py-2 border text-center">{item.weight}</td>
                       <td className="px-2 py-2 border text-center">{item.purity}</td>
-                      <td className="px-2 py-2 border text-center">{formattedMakingCharges}</td>
                       <td className="px-2 py-2 border text-center">
                         <span className={getStatusColor(item.status)}>
                           {item.status?.toUpperCase() || 'N/A'}
