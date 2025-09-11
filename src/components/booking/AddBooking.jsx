@@ -1,22 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
-import { Search } from 'lucide-react';
 import { UserAuth } from '../../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 const AddBooking = () => {
   const { userData } = UserAuth();
+  const navigate = useNavigate();
 
+  // Get current date in YYYY-MM-DD format for date input
+  const getCurrentDate = () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+  
   const [form, setForm] = useState({
     bookno: '',
     customername: '',
     phoneno: '',
     pickupdate: '',
-    dropdate: '',
+    dropdate: getCurrentDate(),
     description: '',
     notes: '',
     employeecreated: userData?.username || '',
-    status: 'In repair',
-    itemid: '',
+    status: 'open',
   });
 
   useEffect(() => {
@@ -27,56 +36,53 @@ const AddBooking = () => {
   
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  
+  // Get current Malaysia timestamp
+  const getCurrentMalaysiaTimestamp = () => {
+    const now = new Date();
+    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    const malaysiaTime = new Date(utc + 8 * 60 * 60000);
+    
+    return malaysiaTime.toLocaleString('en-MY', {
+      day: '2-digit',
+      month: '2-digit',
+      year: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    }).replace(',', '');
+  };
+  
   const [itemDetails, setItemDetails] = useState({
     name: '',
-    type: '',
+    type: 'emas',
     purity: '',
     weight: '0.00',
     makingcharges: '0.00',
-    employeecreated: ''
+    status: 'reserved'
   });
 
-  useEffect(() => {
-    window.addEventListener('message', receiveMessage, false);
-    return () => window.removeEventListener('message', receiveMessage);
-  }, []);
-
-  const receiveMessage = async (event) => {
-    if (event.origin !== window.location.origin) return;
-    if (event.data?.selectedItem) {
-      const itemId = event.data.selectedItem;
-      setForm((prev) => ({ ...prev, itemid: itemId }));
-      
-      // Fetch the inventory data for the selected item
-      if (itemId) {
-        const { data: inventoryData, error } = await supabase
-          .from('inventory')
-          .select('*')
-          .eq('itemid', itemId)
-          .single();
-        
-        if (error) {
-          setError(error.message);
-        } else if (inventoryData) {
-          setItemDetails({
-            name: inventoryData.name || '',
-            type: inventoryData.type || '',
-            purity: inventoryData.purity || '',
-            weight: inventoryData.weight || '0.00',
-            makingcharges: inventoryData.makingcharges || '0.00',
-            employeecreated: inventoryData.employeecreated || ''
-          });
-        }
-      }
-    }
+  // Format weight: if one decimal point, format to two, if two or more (max 4), leave as is
+  const formatWeight = (weightValue) => {
+    const weight = parseFloat(weightValue);
+    if (isNaN(weight)) return '0.00';
+    
+    // Get the number of decimal places
+    const decimalPlaces = (weight.toString().split('.')[1] || '').length;
+    
+    // Format based on decimal places
+    if (decimalPlaces === 0) return weight.toFixed(2);
+    if (decimalPlaces === 1) return weight.toFixed(2);
+    if (decimalPlaces > 4) return weight.toFixed(4);
+    
+    // If 2, 3, or 4 decimal places, leave as is
+    return weight.toString();
   };
 
-  const openPopup = () => {
-    window.open(
-      '/inventory/itemPopup',
-      'ItemPopup',
-      'width=1100,height=600,scrollbars=yes'
-    );
+  const handleItemDetailsChange = (e) => {
+    const { name, value } = e.target;
+    setItemDetails((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleChange = (e) => {
@@ -89,73 +95,87 @@ const AddBooking = () => {
     setLoading(true);
     setError('');
 
-    // Ensure item ID is selected
-    if (!form.itemid) {
-      setLoading(false);
-      window.alert('Please select an item before submitting the booking.');
-      return;
-    }
+    try {
+      // First, insert the new item into inventory to get the generated itemid
+      const newItem = {
+        name: itemDetails.name,
+        type: itemDetails.type,
+        purity: itemDetails.purity,
+        weight: formatWeight(itemDetails.weight),
+        makingcharges: itemDetails.makingcharges,
+        status: 'reserved',
+        employeecreated: userData.username,
+        datecreated: getCurrentMalaysiaTimestamp()
+      };
 
-    // Insert booking
-    const { error } = await supabase.from('booking').insert([form]);
-    
-    if (error) {
-      setLoading(false);
-      setError(error.message);
-      window.alert('Insert failed: ' + error.message);
-      return;
-    }
-
-    // Check if item status is "available"
-    const { data: itemData, error: itemError } = await supabase
-      .from('inventory')
-      .select('status')
-      .eq('itemid', form.itemid)
-      .single();
-
-    if (itemError) {
-      setLoading(false);
-      setError(itemError.message);
-      window.alert('Insert succeeded but failed to check item status: ' + itemError.message);
-      return;
-    }
-
-    if (itemData?.status === 'available') {
-      // Update item status to Reserved
-      const { error: updateError } = await supabase
+      const { error: inventoryError } = await supabase
         .from('inventory')
-        .update({ status: 'reserved' })
-        .eq('itemid', form.itemid);
+        .insert([newItem]);
 
-      if (updateError) {
-        setLoading(false);
-        return;
+      if (inventoryError) {
+        throw new Error('Failed to add inventory item: ' + inventoryError.message);
       }
+
+      // Get the latest itemid based on datecreated
+      const { data: latestItem, error: fetchError } = await supabase
+        .from('inventory')
+        .select('itemid')
+        .eq('name', itemDetails.name)
+        .eq('employeecreated', userData.username)
+        .order('datecreated', { ascending: false })
+        .limit(1);
+
+      if (fetchError || !latestItem || latestItem.length === 0) {
+        throw new Error('Failed to retrieve the newly created item ID');
+      }
+
+      // Get the generated itemid from the latest item
+      const generatedItemId = latestItem[0].itemid;
+
+      // Now insert the booking with the referenced itemid
+      const bookingData = {
+        ...form,
+        itemid: generatedItemId
+      };
+
+      const { error: bookingError } = await supabase
+        .from('booking')
+        .insert([bookingData]);
+      
+      if (bookingError) {
+        throw new Error('Failed to add booking: ' + bookingError.message);
+      }
+
+      setLoading(false);
+      window.alert('Booking added successfully!');
+
+      // Reset form and item details
+      setForm({
+        customername: '',
+        phoneno: '',
+        pickupdate: '',
+        dropdate: getCurrentDate(),
+        description: '',
+        notes: '',
+        employeecreated: userData.username,
+        status: 'open',
+      });
+      setItemDetails({
+        name: '',
+        type: 'emas',
+        purity: '',
+        weight: '0.00',
+        makingcharges: '0.00',
+        status: 'reserved'
+      });
+
+      // Redirect to booking listing page
+      navigate('/booking/bookingListing');
+    } catch (err) {
+      setLoading(false);
+      setError(err.message);
+      window.alert(err.message);
     }
-
-    setLoading(false);
-    window.alert('Booking added!');
-
-    // Reset form and item details
-    setForm({
-      customername: '',
-      phoneno: '',
-      pickupdate: '',
-      dropdate: '',
-      description: '',
-      notes: '',
-      employeecreated: userData.username,
-      status: 'In repair',
-      itemid: '',
-    });
-    setItemDetails({
-      name: '',
-      type: '',
-      purity: '',
-      weight: '0.00',
-      makingcharges: '0.00',
-      employeecreated: ''
-    });
   };
 
   if (error) window.alert(`Error: ${error}`);
@@ -287,48 +307,34 @@ const AddBooking = () => {
 
         <div className="bg-white px-6 py-4 rounded-b-md shadow-sm mb-6 text-sm">
           <div className="grid grid-cols-2 gap-4">
-            {/* Item ID with search */}
-            <div className="">
-              <label className="block text-gray-600 mb-1">Item ID</label>
-              <div className="flex">
-                <input
-                  type="text"
-                  name="itemid"
-                  value={form.itemid}
-                  readOnly
-                  required
-                  className="border border-gray-300 rounded-l px-3 py-2 w-full bg-white focus:outline-none uppercase"
-                />
-                <button 
-                  type="button"
-                  onClick={openPopup}
-                  className="bg-gray-200 px-3 py-2 border border-gray-300 rounded-r focus:outline-none uppercase"
-                >
-                  <Search size={18} />
-                </button>
-              </div>
-            </div>
-            
             {/* Item Name */}
             <div className="">
               <label className="block text-gray-600 mb-1">Item Name</label>
               <input
                 type="text"
+                name="name"
                 value={itemDetails.name}
-                readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                onChange={handleItemDetailsChange}
+                required
+                className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
               />
             </div>
             
             {/* Item Type */}
             <div className="">
               <label className="block text-gray-600 mb-1">Type</label>
-              <input
-                type="text"
+              <select
+                name="type"
                 value={itemDetails.type}
-                readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
-              />
+                onChange={handleItemDetailsChange}
+                required
+                className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
+              >
+                <option value="emas">EMAS</option>
+                <option value="perak">PERAK</option>
+                <option value="suasa">SUASA</option>
+                <option value="emas second">EMAS SECOND</option>
+              </select>
             </div>
             
             {/* Purity */}
@@ -336,9 +342,11 @@ const AddBooking = () => {
               <label className="block text-gray-600 mb-1">Purity</label>
               <input
                 type="text"
+                name="purity"
                 value={itemDetails.purity}
-                readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                onChange={handleItemDetailsChange}
+                required
+                className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase"
               />
             </div>
             
@@ -346,10 +354,13 @@ const AddBooking = () => {
             <div className="">
               <label className="block text-gray-600 mb-1">Weight (g)</label>
               <input
-                type="text"
-                value={parseFloat(itemDetails.weight).toFixed(2)}
-                readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                type="number"
+                name="weight"
+                value={itemDetails.weight}
+                onChange={handleItemDetailsChange}
+                step="0.01"
+                required
+                className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none"
               />
             </div>
             
@@ -357,20 +368,13 @@ const AddBooking = () => {
             <div className="">
               <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
               <input
-                type="text"
-                value={parseFloat(itemDetails.makingcharges).toFixed(2)}
-                readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
-              />
-            </div>
-
-            <div className="mb-4">
-              <label className="block text-gray-600 mb-1">Created By</label>
-              <input
-                type="text"
-                value={itemDetails.employeecreated}
-                readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
+                type="number"
+                name="makingcharges"
+                value={itemDetails.makingcharges}
+                onChange={handleItemDetailsChange}
+                step="0.01"
+                required
+                className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none"
               />
             </div>
 

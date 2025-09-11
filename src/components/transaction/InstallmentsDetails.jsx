@@ -581,7 +581,7 @@ return (
                             <label className="block text-gray-600 mb-1">Weight (g)</label>
                             <input
                                 type="text"
-                                value={parseFloat(formData.inventory.weight).toFixed(2)}
+                                value={formData.inventory.weight}
                                 readOnly
                                 className="border border-gray-300 rounded px-3 py-2 w-20 bg-gray-50 focus:outline-none uppercase"
                             />

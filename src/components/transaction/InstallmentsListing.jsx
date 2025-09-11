@@ -155,7 +155,7 @@ const InstallmentsListing = () => {
               <div className="flex items-center space-x-3">
                 <label className="w-24 font-semibold text-gray-600">Date From</label>
                 <input
-                  type="date"
+                  type="datetime-local"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
                   className="border w-40 border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
@@ -164,7 +164,7 @@ const InstallmentsListing = () => {
               <div className="flex items-center space-x-3">
                 <label className="w-16 font-semibold text-gray-600">Date To</label>
                 <input
-                  type="date"
+                  type="datetime-local"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
                   className="border w-40 border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"

@@ -733,16 +733,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
                                 id="weight"
                                 name="weight"
                                 type="text"
-                                value={(() => {
-                                  const weight = parseFloat(formData.inventory.weight);
-                                  if (Number.isInteger(weight)) {
-                                    return weight.toFixed(2);
-                                  } else if (weight.toString().split('.')[1]?.length === 1) {
-                                    return weight.toFixed(2);
-                                  } else {
-                                    return weight;
-                                  }
-                                })()}
+                                value={formData.inventory.weight}
                                 readOnly
                                 className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
                             />

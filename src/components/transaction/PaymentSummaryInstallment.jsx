@@ -9,7 +9,6 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
   const [weight, setWeight] = useState(0);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [installmentData, setInstallmentData] = useState(null);
   const [installmentStatus, setInstallmentStatus] = useState('open');
   const [oldCredit, setOldCredit] = useState(0);
   const [cashAmount, setCashAmount] = useState(0);
@@ -74,7 +73,6 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
 
         console.log('Installment data:', installment);
         console.log('Installment timeofprice:', installment.timeofprice);
-        setInstallmentData(installment);
         setMakingCharges(parseFloat(installment.inventory?.makingcharges || 0));
         setWorkmanship(installment.workmanship || '');
         setWeight(parseFloat(installment.inventory?.weight || 0));
@@ -111,7 +109,7 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
     };
 
     fetchData();
-  }, [installmentno]);
+  }, [installmentno, goldPrice]);
 
   // Calculate total whenever values change
   useEffect(() => {
@@ -593,15 +591,7 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
                 <label className="block text-gray-700 mb-1">Weight (g)</label>
                 <input
                   type="text"
-                  value={(() => {
-                    if (Number.isInteger(weight)) {
-                      return weight.toFixed(2);
-                    } else if (weight.toString().split('.')[1]?.length === 1) {
-                      return weight.toFixed(2);
-                    } else {
-                      return weight;
-                    }
-                  })()}
+                  value={weight}
                   readOnly
                   className="border border-gray-300 rounded px-3 py-1.5 w-full text-sm focus:outline-none bg-gray-100 font-semibold"
                 />

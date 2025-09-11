@@ -195,9 +195,10 @@ const BookingHistory = () => {
                     <option value="" disabled>
                       [Please select]
                     </option>
-                    <option value="IN REPAIR">IN REPAIR</option>
-                    <option value="COMPLETED">COMPLETED</option>
-                    <option value="CANCELLED">CANCELLED</option>
+                    <option value="open">OPEN</option>
+                    <option value="pending">PENDING</option>
+                    <option value="closed">CLOSED</option>
+                    <option value="cancelled">CANCELLED</option>
                   </select>
                   <ChevronDown
                     size={18}
@@ -234,8 +235,9 @@ const BookingHistory = () => {
                 <th className="p-1 border w-[10px] text-center font-semibold">No</th>
                 <th className="p-2 border w-[80px] text-center font-semibold">Booking ID</th>
                 <th className="p-2 border w-[150px] text-center font-semibold">Customer Name</th>
-                <th className="p-2 border w-[150px] text-center font-semibold">Item</th>
-                <th className="p-2 border w-[210px] text-center font-semibold">Description</th>
+                <th className="p-2 border w-[150px] text-center font-semibold">Item ID</th>
+                <th className="p-2 border w-[150px] text-center font-semibold">Item Name</th>
+                <th className="p-2 border w-[150px] text-center font-semibold">Description</th>
                 <th className="p-2 border w-[80px] text-center font-semibold">Drop Date</th>
                 <th className="p-2 border w-[80px] text-center font-semibold">Pickup Date</th>
                 <th className="p-2 border w-[80px] text-center font-semibold">Status</th>
@@ -252,8 +254,14 @@ const BookingHistory = () => {
                 currentData.map((item, index) => (
                   <tr 
                     key={item.bookno} 
-                    className={`text-[14px] uppercase duration-200 ${item.status?.toLowerCase() === 'in repair' ? 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200 duration-200' : item.status?.toLowerCase() === 'cancelled' ? 'bg-red-100 text-red-600 hover:bg-red-200 duration-200' : 'bg-green-100 text-green-800 hover:bg-green-300 duration-200'}`}
-                  >
+                    className={`text-[14px] uppercase duration-200 ${item.status === 'closed'
+                        ? 'bg-green-100 text-green-800'
+                        : item.status === 'pending' 
+                        ? 'bg-pink-100 text-pink-800'
+                        : item.status === 'cancelled'
+                        ? 'bg-red-100 text-red-600 '
+                        : 'bg-yellow-100 text-yellow-800'
+                      }`} >
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{index + 1}</td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">
                       <Link to={`/booking/bookingDetails?bookingNo=${item.bookno}`} className='text-blue-700 hover:text-blue-900 underline'>
@@ -261,6 +269,7 @@ const BookingHistory = () => {
                       </Link>
                     </td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.customername}</td>
+                    <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.itemid}</td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.inventory?.name || 'N/A'}</td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.description}</td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.dropdate}</td>

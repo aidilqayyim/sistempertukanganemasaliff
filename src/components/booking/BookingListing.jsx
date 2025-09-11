@@ -23,7 +23,7 @@ const BookingListing = () => {
         const { data, error } = await supabase
           .from('booking')
           .select('*, inventory(*)')
-          .ilike('status', 'In repair')
+          .ilike('status', 'open')
           .order('pickupdate', { ascending: true });
         
         if (error) throw error;
@@ -209,8 +209,9 @@ const BookingListing = () => {
                 <th className="p-1 border w-[10px] text-center font-semibold">No</th>
                 <th className="p-2 border w-[80px] text-center font-semibold">Booking ID</th>
                 <th className="p-2 border w-[150px] text-center font-semibold">Customer Name</th>
-                <th className="p-2 border w-[150px] text-center font-semibold">Item</th>
-                <th className="p-2 border w-[210px] text-center font-semibold">Description</th>
+                <th className="p-2 border w-[150px] text-center font-semibold">Item ID</th>
+                <th className="p-2 border w-[150px] text-center font-semibold">Item Name</th>
+                <th className="p-2 border w-[150px] text-center font-semibold">Description</th>
                 <th className="p-2 border w-[80px] text-center font-semibold">Drop Date</th>
                 <th className="p-2 border w-[80px] text-center font-semibold">Pickup Date</th>
                 <th className="p-2 border w-[80px] text-center font-semibold">Status</th>
@@ -236,6 +237,7 @@ const BookingListing = () => {
                       </Link>
                     </td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.customername}</td>
+                    <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.itemid}</td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.inventory?.name || 'N/A'}</td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.description}</td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.dropdate}</td>

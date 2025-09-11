@@ -193,7 +193,6 @@ const ItemPopup = () => {
                 </tr>
               ) : currentData.length > 0 ? (
                 currentData.map((item, index) => {
-                  const formattedWeight = parseFloat(item.weight).toFixed(2);
                   const formattedMakingCharges = parseFloat(item.makingcharges).toFixed(2);
                   return (
                     <tr
@@ -212,7 +211,7 @@ const ItemPopup = () => {
                       </td>
                       <td className="px-2 py-2 border text-center">{item.name}</td>
                       <td className="px-2 py-2 border text-center">{item.type}</td>
-                      <td className="px-2 py-2 border text-center">{formattedWeight}</td>
+                      <td className="px-2 py-2 border text-center">{item.weight}</td>
                       <td className="px-2 py-2 border text-center">{item.purity}</td>
                       <td className="px-2 py-2 border text-center">{formattedMakingCharges}</td>
                       <td className="px-2 py-2 border text-center">

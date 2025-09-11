@@ -57,6 +57,23 @@ const AddItem = () => {
     }
   }, [userData]);
 
+  // Format weight based on decimal places
+  const formatWeight = (weightValue) => {
+    const weight = parseFloat(weightValue);
+    if (isNaN(weight)) return '0.00';
+    
+    // Get the number of decimal places
+    const decimalPlaces = (weight.toString().split('.')[1] || '').length;
+    
+    // Format based on decimal places
+    if (decimalPlaces === 0) return weight.toFixed(2);
+    if (decimalPlaces === 1) return weight.toFixed(2);
+    if (decimalPlaces > 4) return weight.toFixed(4);
+    
+    // If 2, 3, or 4 decimal places, leave as is
+    return weight.toString();
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     
@@ -82,17 +99,9 @@ const AddItem = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const weightNum = parseFloat(form.weight || 0);
-    const decimalPlaces = (weightNum.toString().split('.')[1] || '').length;
-    const formattedWeight = decimalPlaces <= 2 
-      ? weightNum.toFixed(2) 
-      : decimalPlaces > 4 
-        ? weightNum.toFixed(4) 
-        : weightNum.toFixed(decimalPlaces);
-
     const payload = {
       name: form.name,
-      weight: formattedWeight,
+      weight: formatWeight(form.weight),
       purity: form.purity,
       makingcharges: form.makingcharges === '' ? '0.00' : parseFloat(form.makingcharges).toFixed(2),      
       type: form.type,
@@ -197,7 +206,7 @@ const AddItem = () => {
                   <option value="emas">emas</option>
                   <option value="perak">perak</option>
                   <option value="suasa">suasa</option>
-                  <option value="gold second">gold second</option> {/* Added option */}
+                  <option value="emas second">emas second</option> {/* Added option */}
                 </select>
               </div>
             </div>

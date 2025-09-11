@@ -49,7 +49,7 @@ const ItemListing = () => {
 
       if (itemId.trim() !== '') query = query.ilike('itemid', `%${itemId}%`);
       if (itemName.trim() !== '') query = query.ilike('name', `%${itemName}%`);
-      if (dateCreated !== '') query = query.eq('datecreated', dateCreated);
+      if (dateCreated.trim() !== '') query = query.ilike('datecreated', `%${dateCreated}%`);
       if (type !== '') query = query.ilike('type', `%${type}%`);
       if (status !== '') query = query.ilike('status', `%${status}%`);
 
@@ -130,7 +130,7 @@ const ItemListing = () => {
                 onChange={(e) => setDateCreated(e.target.value)}
                 value={dateCreated}
                 className="border w-80 h-auto border-gray-300 rounded px-3 py-2 focus:outline-none text-xs uppercase bg-gray-50"
-                type="date"
+                type="datetime-local"
               />
             </div>
 
@@ -228,7 +228,6 @@ const ItemListing = () => {
                 </tr>
               ) : currentData.length > 0 ? (
                 currentData.map((item, index) => {
-                  const formattedWeight = parseFloat(item.weight).toFixed(2);
                   const formattedMakingCharges = parseFloat(item.makingcharges).toFixed(2);
                   return (
                     <tr
@@ -242,7 +241,7 @@ const ItemListing = () => {
                       </td>
                       <td className="px-2 py-2 border text-center uppercase">{item.name}</td>
                       <td className="px-2 py-2 border text-center uppercase">{item.type}</td>
-                      <td className="px-2 py-2 border text-center uppercase">{formattedWeight}</td>
+                      <td className="px-2 py-2 border text-center uppercase">{item.weight}</td>
                       <td className="px-2 py-2 border text-center uppercase">{item.purity}</td>
                       <td className="px-2 py-2 border text-center uppercase">{formattedMakingCharges}</td>
                       <td className="px-2 py-2 border text-center uppercase">{item.datecreated? new Date(item.datecreated)
