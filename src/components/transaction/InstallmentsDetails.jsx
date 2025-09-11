@@ -574,7 +574,7 @@ return (
                                 type="text"
                                 value={formData.inventory.purity}
                                 readOnly
-                                className="border border-gray-300 rounded px-3 py-2 w-20 bg-gray-50 focus:outline-none uppercase"
+                                className="border border-gray-300 rounded px-3 py-2 w-[90%] bg-gray-50 focus:outline-none uppercase"
                             />
                         </div>
                         <div>
@@ -583,16 +583,7 @@ return (
                                 type="text"
                                 value={formData.inventory.weight}
                                 readOnly
-                                className="border border-gray-300 rounded px-3 py-2 w-20 bg-gray-50 focus:outline-none uppercase"
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
-                            <input
-                                type="text"
-                                value={parseFloat(formData.inventory.makingcharges).toFixed(2)}
-                                readOnly
-                                className="border border-gray-300 rounded px-3 py-2 w-32 bg-gray-50 focus:outline-none uppercase"
+                                className="border border-gray-300 rounded px-3 py-2 w-[90%] bg-gray-50 focus:outline-none uppercase"
                             />
                         </div>
                     </div>

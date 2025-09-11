@@ -48,14 +48,6 @@ const ItemDetails = () => {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     
-    if (name === 'makingcharges') {
-      const numValue = parseFloat(value);
-      if (numValue > 999999.99) {
-        window.alert("Making charges cannot exceed 999,999.99");
-        return;
-      }
-    }
-
     if (name === 'weight') {
       const numValue = parseFloat(value);
       if (numValue > 999999.9999) {
@@ -71,7 +63,7 @@ const ItemDetails = () => {
   };
 
 const handleSave = async () => {
-  const { itemid, name, weight, purity, makingcharges, datecreated, type, status } = editData;
+  const { itemid, name, weight, purity, datecreated, type, status } = editData;
 
   // Check for required fields with proper validation
   if (!name || name.trim() === '') {
@@ -86,11 +78,6 @@ const handleSave = async () => {
 
   if (!purity || purity.trim() === '') {
     window.alert("Please enter purity.");
-    return;
-  }
-
-  if (makingcharges === '' || isNaN(parseFloat(makingcharges)) || parseFloat(makingcharges) < 0) {
-    window.alert("Please enter a valid making charges amount.");
     return;
   }
 
@@ -117,8 +104,6 @@ const handleSave = async () => {
     : decimalPlaces > 4 
       ? weightNum.toFixed(4) 
       : weightNum.toFixed(decimalPlaces);
-  
-  const formattedMakingCharges = parseFloat(makingcharges).toFixed(2);
 
   setLoading(true);
 
@@ -131,7 +116,6 @@ const handleSave = async () => {
       name: name.trim(), 
       weight: formattedWeight, 
       purity: purity.trim(), 
-      makingcharges: formattedMakingCharges, 
       datecreated, 
       type: type.trim(), 
       status: status.trim() 
@@ -207,7 +191,7 @@ const handleSave = async () => {
 };
 
   const renderTypeOptions = (currentStatus) => {
-    const options = ['emas', 'perak', 'suasa', 'gold second'];
+    const options = ['emas', 'perak', 'suasa', 'emas second'];
     return options
       .filter(status => status !== currentStatus.toLowerCase())
       .map((status) => (
@@ -475,28 +459,6 @@ const handleMarkAsFound = async () => {
                           maxLength={10}
                           className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
                           />
-                          </div>
-
-                          <div className="mb-0 mt-3">
-                          <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
-                          {isEditMode ? (
-                          <input
-                          name="makingcharges"
-                          type="number"
-                          value={Number(editData.makingcharges)}
-                          onChange={handleInputChange}
-                          required
-                          className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
-                          />
-                          ) : (
-                          <input
-                          name="makingcharges"
-                          type="number"
-                          value={Number(editData.makingcharges).toFixed(2)}
-                          readOnly
-                          className={`border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase ${!isEditMode && 'bg-gray-50'}`}
-                          />
-                          )}
                           </div>
 
                           <div className="mb-0 mt-3">

@@ -59,7 +59,6 @@ const AddBooking = () => {
     type: 'emas',
     purity: '',
     weight: '0.00',
-    makingcharges: '0.00',
     status: 'reserved'
   });
 
@@ -82,7 +81,12 @@ const AddBooking = () => {
 
   const handleItemDetailsChange = (e) => {
     const { name, value } = e.target;
-    setItemDetails((prev) => ({ ...prev, [name]: value }));
+    // Ensure item name is stored in uppercase
+    if (name === 'name') {
+      setItemDetails((prev) => ({ ...prev, [name]: value.toUpperCase() }));
+    } else {
+      setItemDetails((prev) => ({ ...prev, [name]: value }));
+    }
   };
 
   const handleChange = (e) => {
@@ -98,11 +102,10 @@ const AddBooking = () => {
     try {
       // First, insert the new item into inventory to get the generated itemid
       const newItem = {
-        name: itemDetails.name,
+        name: itemDetails.name.toUpperCase(),
         type: itemDetails.type,
         purity: itemDetails.purity,
         weight: formatWeight(itemDetails.weight),
-        makingcharges: itemDetails.makingcharges,
         status: 'reserved',
         employeecreated: userData.username,
         datecreated: getCurrentMalaysiaTimestamp()
@@ -120,7 +123,7 @@ const AddBooking = () => {
       const { data: latestItem, error: fetchError } = await supabase
         .from('inventory')
         .select('itemid')
-        .eq('name', itemDetails.name)
+        .eq('name', itemDetails.name.toUpperCase())
         .eq('employeecreated', userData.username)
         .order('datecreated', { ascending: false })
         .limit(1);
@@ -165,7 +168,6 @@ const AddBooking = () => {
         type: 'emas',
         purity: '',
         weight: '0.00',
-        makingcharges: '0.00',
         status: 'reserved'
       });
 
@@ -364,20 +366,6 @@ const AddBooking = () => {
               />
             </div>
             
-            {/* Making Charges */}
-            <div className="">
-              <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
-              <input
-                type="number"
-                name="makingcharges"
-                value={itemDetails.makingcharges}
-                onChange={handleItemDetailsChange}
-                step="0.01"
-                required
-                className="border border-gray-300 rounded px-3 py-2 w-full focus:outline-none"
-              />
-            </div>
-
           </div>
         </div>
 

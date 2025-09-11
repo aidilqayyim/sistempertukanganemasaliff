@@ -132,9 +132,7 @@ const PrintPurchase = () => {
   const calculateTotal = () => {
     if (!purchaseData?.inventory) return '0.00';
     const goldAmount = parseFloat(calculateGoldPrice()) || 0;
-    const workmanship = parseFloat(purchaseData.workmanship) || 0;
-    const makingCharges = parseFloat(purchaseData.inventory.makingcharges) || 0;
-    return (goldAmount + workmanship + makingCharges).toFixed(2);
+    return goldAmount.toFixed(2);
   };
 
   const calculatePaymentTotal = () => {
@@ -236,18 +234,16 @@ const PrintPurchase = () => {
                     <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Weight (g)</th>
                     <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">RM/gram</th>
                     <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Gold Price</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Workmanship</th>
                     <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Total (RM)</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td className="py-1 px-2 text-xs border-t border-gray-200">{purchaseData.inventory.itemid}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200">{purchaseData.inventory.name}</td>
+                    <td className="py-1 px-2 text-xs border-t border-gray-200 uppercase">{purchaseData.inventory.name}</td>
                     <td className="py-1 px-2 text-xs border-t border-gray-200">{parseFloat(purchaseData.inventory.weight).toFixed(2)}</td>
                     <td className="py-1 px-2 text-xs border-t border-gray-200">{goldPrice}</td>
                     <td className="py-1 px-2 text-xs border-t border-gray-200">{calculateGoldPrice()}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200">{parseFloat(purchaseData.workmanship || 0).toFixed(2)}</td>
                     <td className="py-1 px-2 text-xs font-bold border-t border-gray-200">{calculateTotal()}</td>
                   </tr>
                 </tbody>
@@ -272,14 +268,6 @@ const PrintPurchase = () => {
                 <div className="flex justify-between mb-1">
                   <span className="text-xs font-medium text-gray-500">Subtotal:</span>
                   <span className="text-xs">RM {calculateGoldPrice()}</span>
-                </div>
-                <div className="flex justify-between mb-1">
-                  <span className="text-xs font-medium text-gray-500">Workmanship:</span>
-                  <span className="text-xs">RM {parseFloat(purchaseData.workmanship || 0).toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-xs font-medium text-gray-500">Making Charges:</span>
-                  <span className="text-xs">RM {parseFloat(purchaseData.inventory.makingcharges || 0).toFixed(2)}</span>
                 </div>
               </div>
             </div>

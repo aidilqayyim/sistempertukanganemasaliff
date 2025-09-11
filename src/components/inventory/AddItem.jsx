@@ -44,7 +44,6 @@ const AddItem = () => {
     name: '',
     weight: '',
     purity: '',
-    makingcharges: '',
     type: '',
     datecreated: getCurrentMalaysiaTimestampDisplay(),
     employeecreated: userData?.username || '',
@@ -77,14 +76,12 @@ const AddItem = () => {
   const handleChange = (e) => {
     const { name, value } = e.target;
     
-    if (name === 'makingcharges') {
-      const numValue = parseFloat(value);
-      if (numValue > 999999.99) {
-        window.alert("Making charges cannot exceed 999,999.99");
-        return;
-      }
+    let newValue = value;
+    // Ensure item name is stored in uppercase
+    if (name === 'name') {
+      newValue = value.toUpperCase();
     }
-
+    
     if (name === 'weight') {
       const numValue = parseFloat(value);
       if (numValue > 999999.9999) {
@@ -93,17 +90,16 @@ const AddItem = () => {
       }
     }
 
-    setForm(prev => ({ ...prev, [name]: value }));
+    setForm(prev => ({ ...prev, [name]: newValue }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     const payload = {
-      name: form.name,
+      name: form.name ? form.name.toUpperCase() : '',
       weight: formatWeight(form.weight),
       purity: form.purity,
-      makingcharges: form.makingcharges === '' ? '0.00' : parseFloat(form.makingcharges).toFixed(2),      
       type: form.type,
       datecreated: getCurrentMalaysiaTimestampDB(),
       employeecreated: form.employeecreated,
@@ -120,7 +116,6 @@ const AddItem = () => {
         name: '',
         weight: '',
         purity: '',
-        makingcharges: '',
         type: '',
         datecreated: getCurrentMalaysiaTimestampDisplay(),
         employeecreated: userData?.username || '',
@@ -179,17 +174,6 @@ const AddItem = () => {
                   className='border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase'
                   required
                   maxLength={10}                
-                />
-              </div>
-
-              <div className="mb-0 mt-3">
-                <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
-                <input
-                  type="text"
-                  name="makingcharges"
-                  value={form.makingcharges}
-                  onChange={handleChange}
-                  className='border border-gray-300 rounded px-3 py-2 w-full focus:outline-none uppercase'
                 />
               </div>
 

@@ -13,11 +13,9 @@ const PaymentSummary = ({ isDisabled = false }) => {
   // Payment Summary state
   const [currentGoldPrice, setCurrentGoldPrice] = useState('');
   const [goldPriceAtCreation, setGoldPriceAtCreation] = useState(0);
-  const [workmanshipPrice, setWorkmanshipPrice] = useState(0);
   const [total, setTotal] = useState(0);
   const [cashAmt, setCashAmt] = useState(0);
   const [qrAmt, setQrAmt] = useState(0);
-  const [cardAmt, setCardAmt] = useState(0);
   const [paymentType, setPaymentType] = useState('');
   const [notes, setNotes] = useState(''); // Add notes state
   
@@ -52,15 +50,9 @@ const PaymentSummary = ({ isDisabled = false }) => {
           setPaymentType(data.paymenttype.toLowerCase());
         }
         
-        // Set workmanship price if it exists in data
-        if (data.workmanship) {
-          setWorkmanshipPrice(data.workmanship);
-        }
-        
         // Set payment amounts if they exist in data
         if (data.cashamount) setCashAmt(data.cashamount);
         if (data.qramount) setQrAmt(data.qramount);
-        if (data.cardamount) setCardAmt(data.cardamount);
 
         // Set notes if it exists in data
         if (data.notes) setNotes(data.notes);
@@ -86,12 +78,10 @@ const PaymentSummary = ({ isDisabled = false }) => {
             // Calculate total after setting gold price (using fallback)
             const w = parseFloat(data.inventory.weight) || 0;
             const gold = parseFloat(currentGoldPrice) || 0;
-            const work = parseFloat(data.workmanship) || 0;
-            const mc = parseFloat(data.inventory.makingcharges) || 0;
             
             console.log('Using current price for calculation as fallback:', gold);
-            const calcTotal = (w * gold) + work + mc;
-            setTotal(calcTotal.toFixed(2));
+            const calcTotal = (w * gold);
+            setTotal(parseFloat(calcTotal.toFixed(2)));
           } else {
             console.log('Creation gold price data:', creationGoldPrice);
             const creationPrice = creationGoldPrice.price || 0;
@@ -101,12 +91,10 @@ const PaymentSummary = ({ isDisabled = false }) => {
             // Calculate total after setting gold price (using historical price)
             const w = parseFloat(data.inventory.weight) || 0;
             const gold = parseFloat(creationPrice) || 0;
-            const work = parseFloat(data.workmanship) || 0;
-            const mc = parseFloat(data.inventory.makingcharges) || 0;
             
             console.log('Using historical price for calculation:', gold);
-            const calcTotal = (w * gold) + work + mc;
-            setTotal(calcTotal.toFixed(2));
+            const calcTotal = (w * gold);
+            setTotal(parseFloat(calcTotal.toFixed(2)));
           }
         } else {
           // No historical price available, use current
@@ -116,11 +104,9 @@ const PaymentSummary = ({ isDisabled = false }) => {
           // Calculate total using current price
           const w = parseFloat(data.inventory.weight) || 0;
           const gold = parseFloat(currentGoldPrice) || 0;
-          const work = parseFloat(data.workmanship) || 0;
-          const mc = parseFloat(data.inventory.makingcharges) || 0;
           
-          const calcTotal = (w * gold) + work + mc;
-          setTotal(calcTotal.toFixed(2));
+          const calcTotal = (w * gold);
+          setTotal(parseFloat(calcTotal.toFixed(2)));
         }
       }
       setLoading(false);
@@ -155,10 +141,8 @@ const PaymentSummary = ({ isDisabled = false }) => {
             if (txnData) {
               const w = parseFloat(txnData.inventory.weight) || 0;
               const gold = parseFloat(goldPriceAtCreation) || parseFloat(data.price) || 0;
-              const work = parseFloat(txnData.workmanship) || 0;
-              const mc = parseFloat(txnData.inventory.makingcharges) || 0;
               
-              const calcTotal = w * gold + work + mc;
+              const calcTotal = w * gold;
               setTotal(calcTotal.toFixed(2));
             }
           };
@@ -185,12 +169,11 @@ const PaymentSummary = ({ isDisabled = false }) => {
     console.log('Auto-recalculating with goldPriceAtCreation:', goldPriceAtCreation);
     const w = parseFloat(data.inventory.weight) || 0;
     const gold = parseFloat(goldPriceAtCreation) || 0;
-    const work = parseFloat(workmanshipPrice) || 0;
-    const mc = parseFloat(data.inventory.makingcharges) || 0;
 
-    const calcTotal = w * gold + work + mc;
-    console.log(`Calculation: ${w} × ${gold} + ${work} + ${mc} = ${calcTotal}`);
-    setTotal(calcTotal.toFixed(2));
+    // Calculate total based on weight and gold price
+    const calcTotal = w * gold;
+    console.log(`Calculation: ${w} × ${gold} = ${calcTotal}`);
+    setTotal(parseFloat(calcTotal.toFixed(2)));
     
     // Mark as modified to enable the save button
     setSaveEnabled(true);
@@ -203,12 +186,11 @@ const PaymentSummary = ({ isDisabled = false }) => {
     console.log('Recalculating with goldPriceAtCreation:', goldPriceAtCreation);
     const w = parseFloat(data.inventory.weight) || 0;
     const gold = parseFloat(goldPriceAtCreation) || 0;
-    const work = parseFloat(workmanshipPrice) || 0;
-    const mc = parseFloat(data.inventory.makingcharges) || 0;
 
-    const calcTotal = w * gold + work + mc;
-    console.log(`Calculation: ${w} × ${gold} + ${work} + ${mc} = ${calcTotal}`);
-    setTotal(calcTotal.toFixed(2));
+    // Calculate total based on weight and gold price
+    const calcTotal = w * gold;
+    console.log(`Calculation: ${w} × ${gold} = ${calcTotal}`);
+    setTotal(parseFloat(calcTotal.toFixed(2)));
     
     // Update payment amount based on selected payment type
     const totalAmount = parseFloat(calcTotal.toFixed(2));
@@ -216,20 +198,13 @@ const PaymentSummary = ({ isDisabled = false }) => {
     if (paymentType === 'cash') {
       setCashAmt(totalAmount);
       setQrAmt(0);
-      setCardAmt(0);
     } else if (paymentType === 'qr transfer') {
       setCashAmt(0);
       setQrAmt(totalAmount);
-      setCardAmt(0);
-    } else if (paymentType === 'card') {
-      setCashAmt(0);
-      setQrAmt(0);
-      setCardAmt(totalAmount);
     } else {
       // Default case: distribute to other amount if no payment type selected
       setCashAmt(0);
       setQrAmt(0);
-      setCardAmt(0);
     }
     
     // Mark as modified to enable the save button
@@ -242,21 +217,14 @@ const PaymentSummary = ({ isDisabled = false }) => {
     setPaymentType(selectedType);
     
     // Update payment amounts based on the new payment type
-    // First calculate current total of all payment methods
     const currentTotal = parseFloat(total) || 0;
     
     if (selectedType === 'cash') {
       setCashAmt(currentTotal);
       setQrAmt(0);
-      setCardAmt(0);
     } else if (selectedType === 'qr transfer') {
       setCashAmt(0);
       setQrAmt(currentTotal);
-      setCardAmt(0);
-    } else if (selectedType === 'card') {
-      setCashAmt(0);
-      setQrAmt(0);
-      setCardAmt(currentTotal);
     }
     
     // Mark as modified
@@ -269,22 +237,10 @@ const PaymentSummary = ({ isDisabled = false }) => {
     const val = e.target.value;
     // Allow empty input or numbers with up to 2 decimals
     if (val === '' || /^\d*\.?\d{0,2}$/.test(val)) {
+      // Don't convert to parseFloat yet to allow typing decimal points
       setter(val);
       
       // Mark inputs as modified to enable save button
-      setSaveEnabled(true);
-    }
-  };
-
-  // Handle workmanship price change with auto-recalculate on blur
-  const handleWorkmanshipChange = (e) => {
-    if (isInputDisabled) return;
-    
-    const val = e.target.value;
-    if (val === '' || /^\d*\.?\d{0,2}$/.test(val)) {
-      setWorkmanshipPrice(val);
-      
-      // Mark inputs as modified
       setSaveEnabled(true);
     }
   };
@@ -303,10 +259,8 @@ const PaymentSummary = ({ isDisabled = false }) => {
       const { error } = await supabase
         .from('purchase')
         .update({
-          workmanship: parseFloat(workmanshipPrice) || 0,
-          cashamount: parseFloat(cashAmt) || 0,
-          qramount: parseFloat(qrAmt) || 0,
-          cardamount: parseFloat(cardAmt) || 0,
+          cashamount: parseFloat(cashAmt || 0),
+          qramount: parseFloat(qrAmt || 0),
           paymenttype: paymentType || 'cash',
           notes: notes || '', // Save notes
         })
@@ -317,7 +271,6 @@ const PaymentSummary = ({ isDisabled = false }) => {
         window.alert(`Error saving: ${error.message}`);
       } else {
         setSaveEnabled(false);
-        window.alert('Payment details saved successfully!');
       }
     } catch (error) {
       setError(error.message);
@@ -329,19 +282,25 @@ const PaymentSummary = ({ isDisabled = false }) => {
 
   // Calculate credit amount
   const calculateCreditAmount = () => {
-    const totalPayments = parseFloat(cashAmt || 0) + 
-                        parseFloat(qrAmt || 0) + 
-                        parseFloat(cardAmt || 0);
-    const totalAmount = parseFloat(total || 0);
+    const totalPayments = (parseFloat(cashAmt) || 0) + 
+                        (parseFloat(qrAmt) || 0);
+    const totalAmount = parseFloat(total) || 0;
     const diff = totalPayments - totalAmount;
-    return diff !== 0 ? (diff > 0 ? `+${diff.toFixed(2)}` : diff.toFixed(2)) : '0.00';
+    // Return the raw number for database operations (2 decimals)
+    return parseFloat(diff.toFixed(2));
   };
+
+  // Format credit amount for display
+  const formatCreditAmount = () => {
+    const creditValue = calculateCreditAmount();
+    return creditValue !== 0 ? (creditValue > 0 ? `+${creditValue.toFixed(2)}` : creditValue.toFixed(2)) : '0.00';
+  };
+
 
   // Handle Accept Payment button click - WITH CREDIT VALIDATION AND NOTES SAVING
   const handleAcceptPayment = async () => {
     // Check if there's a credit amount
-    const creditAmount = calculateCreditAmount();
-    const creditValue = parseFloat(creditAmount);
+    const creditValue = calculateCreditAmount();
     
     // If credit amount is not zero, show confirmation dialog
     if (creditValue !== 0) {
@@ -360,12 +319,11 @@ const PaymentSummary = ({ isDisabled = false }) => {
     const { error } = await supabase
       .from('purchase')
       .update({
-        workmanship: parseFloat(workmanshipPrice) || 0,
-        cashamount: parseFloat(cashAmt) || 0,
-        qramount: parseFloat(qrAmt) || 0,
-        cardamount: parseFloat(cardAmt) || 0,
+        cashamount: parseFloat(cashAmt || 0),
+        qramount: parseFloat(qrAmt || 0),
         paymenttype: paymentType || 'cash',
         status: 'pending',
+        credit: calculateCreditAmount(), // Save the calculated credit value
         notes: notes || '', // Save notes
       })
       .eq('purchaseno', purchaseno);
@@ -380,12 +338,11 @@ const PaymentSummary = ({ isDisabled = false }) => {
     }
   };
 
-  // Handle Complete button click - MODIFIED TO UPDATE ITEM STATUS AND SAVE NOTES
+  // Handle Complete button click - WITHOUT ITEM STATUS CHECKS
   const handleComplete = async () => {
     setLoading(true);
     
     try {
-
       // Get current time for paymenttime
       const currentTime = new Date().toTimeString().split(' ')[0];
 
@@ -393,14 +350,12 @@ const PaymentSummary = ({ isDisabled = false }) => {
       const { error: purchaseError } = await supabase
         .from('purchase')
         .update({
-          workmanship: parseFloat(workmanshipPrice) || 0,
-          cashamount: parseFloat(cashAmt) || 0,
-          qramount: parseFloat(qrAmt) || 0,
-          cardamount: parseFloat(cardAmt) || 0,
+          cashamount: parseFloat(cashAmt || 0),
+          qramount: parseFloat(qrAmt || 0),
           paymenttype: paymentType || 'cash',
           status: 'closed',
           paymenttime: currentTime, //add paymenttime
-          total: parseFloat(total).toFixed(2)|| 0, //add total from input
+          credit: calculateCreditAmount(), // Use the credit amount shown in the UI
           notes: notes || '', // Save notes
         })
         .eq('purchaseno', purchaseno);
@@ -409,24 +364,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
         throw purchaseError;
       }
 
-      // Update inventory item status to 'sold'
-      if (data?.inventory?.itemid) {
-        const { error: inventoryError } = await supabase
-          .from('inventory')
-          .update({ status: 'sold' })
-          .eq('itemid', data.inventory.itemid);
-        
-        if (inventoryError) {
-          console.error('Error updating inventory status:', inventoryError);
-          // Still show success message but log the inventory error
-          window.alert(`Purchase completed successfully, but there was an issue updating item status: ${inventoryError.message}`);
-        } else {
-          window.alert('Purchase completed successfully. Item status updated to SOLD.');
-        }
-      } else {
-        window.alert('Purchase completed successfully.');
-      }
-      
+      window.alert('Purchase completed successfully.');
       navigate(-1);
       
     } catch (error) {
@@ -437,147 +375,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
     }
   };
 
-  // Enhanced helper function to check item usage and handle status logic
-  const checkItemUsageAndStatus = async (itemid, currentPurchaseNo) => {
-    try {
-      // Check in transaction table (exclude cancelled status)
-      const { data: transactionData, error: transactionError } = await supabase
-        .from('transaction')
-        .select('itemid, status')
-        .eq('itemid', itemid)
-        .neq('status', 'cancelled');
-      
-      if (transactionError) throw transactionError;
-      
-      // Check in purchase table (excluding current purchase and cancelled status)
-      const { data: purchaseData, error: purchaseError } = await supabase
-        .from('purchase')
-        .select('itemid, purchaseno, status')
-        .eq('itemid', itemid)
-        .neq('purchaseno', currentPurchaseNo)
-        .neq('status', 'cancelled');
-      
-      if (purchaseError) throw purchaseError;
-      
-      // Check in booking table (exclude cancelled status)
-      const { data: bookingData, error: bookingError } = await supabase
-        .from('booking')
-        .select('itemid, status')
-        .eq('itemid', itemid)
-        .neq('status', 'cancelled');
-      
-      if (bookingError) throw bookingError;
-      
-      // Check in installments table (exclude cancelled status)
-      const { data: installmentData, error: installmentError } = await supabase
-        .from('installments')
-        .select('itemid, status')
-        .eq('itemid', itemid)
-        .neq('status', 'cancelled');
-      
-      if (installmentError) throw installmentError;
-
-      // Collect all statuses
-      const allStatuses = [
-        ...(transactionData || []).map(item => item.status),
-        ...(purchaseData || []).map(item => item.status),
-        ...(bookingData || []).map(item => item.status),
-        ...(installmentData || []).map(item => item.status)
-      ];
-
-      // Check different status conditions
-      const hasCompletedStatus = allStatuses.some(status => 
-        status.toLowerCase() === 'closed' || status.toLowerCase() === 'completed'
-      );
-
-      const allStatusesAreCancelled = allStatuses.length > 0 && 
-        allStatuses.every(status => status.toLowerCase() === 'cancelled');
-
-      const hasOpenOrPendingStatus = allStatuses.some(status => {
-        const lowerStatus = status.toLowerCase();
-        return lowerStatus === 'open' || lowerStatus === 'pending' || lowerStatus === 'in repair';
-      });
-
-      // Check if item is used in any table
-      const isUsed = (
-        (transactionData && transactionData.length > 0) ||
-        (purchaseData && purchaseData.length > 0) ||
-        (bookingData && bookingData.length > 0) ||
-        (installmentData && installmentData.length > 0)
-      );
-
-      return {
-        isUsed,
-        hasCompletedStatus,
-        allStatusesAreCancelled,
-        hasOpenOrPendingStatus,
-        statusCounts: {
-          transaction: transactionData?.length || 0,
-          purchase: purchaseData?.length || 0,
-          booking: bookingData?.length || 0,
-          installments: installmentData?.length || 0
-        },
-        allStatuses
-      };
-    } catch (error) {
-      console.error('Error checking item usage:', error);
-      throw error;
-    }
-  };
-
-  // Enhanced function to update inventory status based on usage
-  const updateInventoryStatus = async (itemid, targetStatus, currentPurchaseNo) => {
-    try {
-      const usageInfo = await checkItemUsageAndStatus(itemid, currentPurchaseNo);
-      
-      let finalStatus = targetStatus;
-      let reason = '';
-      
-      // Logic for determining final status:
-      // 1. If all statuses are cancelled only -> available
-      // 2. If any status is completed/closed -> sold
-      // 3. If any status is open/pending/repair -> reserved
-      
-      if (usageInfo.allStatusesAreCancelled) {
-        finalStatus = 'available';
-        reason = 'All related records are cancelled';
-      } else if (usageInfo.hasCompletedStatus) {
-        finalStatus = 'sold';
-        reason = 'Item has completed/closed status in other records';
-      } else if (usageInfo.hasOpenOrPendingStatus) {
-        finalStatus = 'reserved';
-        reason = 'Item has open/pending/repair status in other records';
-      } else if (!usageInfo.isUsed) {
-        // Item not used elsewhere, use target status
-        finalStatus = targetStatus;
-        reason = 'Item not used in other records';
-      } else {
-        // Item is used but status unclear, keep as reserved to be safe
-        finalStatus = 'reserved';
-        reason = 'Item is used elsewhere, setting as reserved for safety';
-      }
-
-      const { error: updateError } = await supabase
-        .from('inventory')
-        .update({ status: finalStatus })
-        .eq('itemid', itemid);
-
-      if (updateError) throw updateError;
-
-      return { 
-        success: true, 
-        statusChanged: true, 
-        finalStatus,
-        reason
-      };
-
-    } catch (error) {
-      console.error('Error updating inventory status:', error);
-      throw error;
-    }
-  };
-
-  // Updated Handle Open Payment button click with enhanced logic
+  // Updated Handle Open Payment button click - simplified without item status checks
   const handleOpenPayment = async () => {
     setLoading(true);
     
@@ -594,25 +392,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
         throw purchaseError;
       }
 
-      // Update inventory status based on usage with enhanced logic
-      if (data?.inventory?.itemid) {
-        const result = await updateInventoryStatus(data.inventory.itemid, 'reserved', purchaseno);
-        
-        let statusMessage = 'Purchase reopened for payment!';
-        if (result.statusChanged) {
-          statusMessage += ` Item status updated to ${result.finalStatus.toUpperCase()}.`;
-          if (result.reason) {
-            statusMessage += ` (${result.reason})`;
-          }
-        } else {
-          statusMessage += ' Item status remains unchanged as it is used elsewhere.';
-        }
-        
-        window.alert(statusMessage);
-      } else {
-        window.alert('Purchase reopened for payment!');
-      }
-      
+      window.alert('Purchase reopened for payment!');
       window.location.reload();
       
     } catch (error) {
@@ -698,34 +478,6 @@ const PaymentSummary = ({ isDisabled = false }) => {
                             />
                         </div>
 
-                        {/* Making Charges Input */}
-                        <div className='flex items-center mb-3'>
-                            <label htmlFor="makingCharges" className='w-48 text-gray-700 mr-2'>Making Charges (RM)</label>
-                            <input
-                                id="makingCharges"
-                                name="makingCharges"
-                                type="text"
-                                value={formData.inventory.makingcharges?.toString() ?? ''}
-                                readOnly
-                                className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
-                            />
-                        </div>
-
-                        {/* Workmanship Price Input - NOW WITH AUTO-RECALCULATE */}
-                        <div className='flex items-center mb-3'>
-                            <label htmlFor="workmanshipPrice" className='w-48 text-gray-700 mr-2'>Workmanship Price (RM)</label>
-                            <input
-                                id="workmanshipPrice"
-                                name="workmanshipPrice"
-                                type="text"
-                                value={`${workmanshipPrice}`}
-                                onChange={handleWorkmanshipChange}
-                                onBlur={handlePaymentBlur}
-                                readOnly={isInputDisabled}
-                                className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
-                            />
-                        </div>
-
                         {/* Weight Input */}
                         <div className='flex items-center mb-3'>
                             <label htmlFor="weight" className='w-48 text-gray-700 mr-2'>Weight (g)</label>
@@ -751,7 +503,6 @@ const PaymentSummary = ({ isDisabled = false }) => {
                                 <option disabled value="">[Please Select]</option>
                                 <option value="cash">Cash</option>
                                 <option value="qr transfer">QR Transfer</option>
-                                <option value="card">Card</option>
                             </select>
                             <ChevronDown
                                 size={20}
@@ -762,7 +513,6 @@ const PaymentSummary = ({ isDisabled = false }) => {
 
                     {/* Right Column */}
                     <div>
-                        {/* Cash Amount Input - WITH AUTO-RECALCULATE */}
                         <div className='flex items-center mb-3'>
                             <label htmlFor="cashAmount" className='w-48 text-gray-700 mr-2'>Cash Amt.</label>
                             <input
@@ -777,7 +527,6 @@ const PaymentSummary = ({ isDisabled = false }) => {
                             />
                         </div>
 
-                        {/* QR Transfer Amount Input - WITH AUTO-RECALCULATE */}
                         <div className='flex items-center mb-3'>
                             <label htmlFor="qrAmount" className='w-48 text-gray-700 mr-2'>QR Transfer Amt.</label>
                             <input
@@ -786,21 +535,6 @@ const PaymentSummary = ({ isDisabled = false }) => {
                             type="text"
                             value={qrAmt}
                             onChange={handlePaymentValueChange(setQrAmt)}
-                            onBlur={handlePaymentBlur}
-                            readOnly={isInputDisabled}
-                            className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
-                            />
-                        </div>
-
-                        {/* Card Amount Input - WITH AUTO-RECALCULATE */}
-                        <div className='flex items-center mb-3'>
-                            <label htmlFor="cardAmount" className='w-48 text-gray-700 mr-2'>Card Amt.</label>
-                            <input
-                            id="cardAmount"
-                            name="cardAmount"
-                            type="text"
-                            value={cardAmt}
-                            onChange={handlePaymentValueChange(setCardAmt)}
                             onBlur={handlePaymentBlur}
                             readOnly={isInputDisabled}
                             className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
@@ -816,26 +550,25 @@ const PaymentSummary = ({ isDisabled = false }) => {
                             id="creditAmount"
                             name="creditAmount"
                             type="text"
-                            value={calculateCreditAmount()}
+                            value={formatCreditAmount()}
                             readOnly
                             className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
                             />
                         </div>
-                
-                        <div className='mt-8'></div>
-                
-                        {/* Total Input */}
+
+                        {/* Total Amount */}
                         <div className='flex items-center mb-3'>
-                            <label htmlFor="total" className='w-48 text-gray-700 mr-2'>Total (RM)</label>
+                            <label htmlFor="totalAmount" className='w-48 text-gray-700 mr-2'>Total Amt.</label>
                             <input
-                            id="total"
-                            name="total"
+                            id="totalAmount"
+                            name="totalAmount"
                             type="text"
-                            value={total}
+                            value={parseFloat(total).toFixed(2)}
                             readOnly
                             className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
                             />
                         </div>
+
                     </div>
                 </>
             )}

@@ -26,19 +26,19 @@ const PaymentSummary = ({ isDisabled = false }) => {
   const [transactionStatus, setTransactionStatus] = useState('open');
 
   const search = new URLSearchParams(useLocation().search);
-  const refno = search.get("RefNo");
+  const bookno = search.get("bookingNo");
 
-  // Fetch transaction data
+  // Fetch booking data
   useEffect(() => {
-    if (!refno) return;
+    if (!bookno) return;
 
     const getData = async () => {
       setLoading(true);
 
       const { data, error } = await supabase
-        .from('transaction')
+        .from('booking')
         .select('*, inventory(*)')
-        .ilike('refno', refno)
+        .ilike('bookno', bookno)
         .limit(1)
         .single();
 
@@ -65,66 +65,19 @@ const PaymentSummary = ({ isDisabled = false }) => {
         // Set notes if it exists in data
         if (data.notes) setNotes(data.notes);
         
-        // Set transaction status
+        // Set booking status
         if (data.status) {
           setTransactionStatus(data.status.toLowerCase());
         }
 
-        // Fetch gold price at creation time if timeofprice exists
-        if (data.timeofprice) {
-          const { data: creationGoldPrice, error: creationGoldPriceError } = await supabase
-            .from('goldprice')
-            .select('price')
-            .eq('priceid', data.timeofprice)
-            .single();
-
-          if (creationGoldPriceError) {
-            console.error('Error fetching creation gold price:', creationGoldPriceError);
-            console.error('Price ID used:', data.timeofprice);
-            setGoldPriceAtCreation(parseFloat(currentGoldPrice) || 0); // Fall back to current price
-            
-            // Calculate total after setting gold price (using fallback)
-            const w = parseFloat(data.inventory.weight) || 0;
-            const gold = parseFloat(currentGoldPrice) || 0;
-            const work = parseFloat(data.workmanship) || 0;
-            const mc = parseFloat(data.inventory.makingcharges) || 0;
-            
-            const calcTotal = (w * gold) + work + mc;
-            setTotal(calcTotal.toFixed(2));
-          } else {
-            console.log('Creation gold price data:', creationGoldPrice);
-            const creationPrice = creationGoldPrice.price || 0;
-            console.log('Setting gold price at creation to:', parseFloat(creationPrice));
-            setGoldPriceAtCreation(parseFloat(creationPrice));
-            
-            // Calculate total after setting gold price (using historical price)
-            const w = parseFloat(data.inventory.weight) || 0;
-            const gold = parseFloat(creationPrice) || 0;
-            const work = parseFloat(data.workmanship) || 0;
-            const mc = parseFloat(data.inventory.makingcharges) || 0;
-            
-            const calcTotal = (w * gold) + work + mc;
-            setTotal(calcTotal.toFixed(2));
-          }
-        } else {
-          // No historical price available, use current
-          console.log('No timeofprice field found, using current price');
-          setGoldPriceAtCreation(parseFloat(currentGoldPrice) || 0);
-          
-          // Calculate total using current price
-          const w = parseFloat(data.inventory.weight) || 0;
-          const gold = parseFloat(currentGoldPrice) || 0;
-          const work = parseFloat(data.workmanship) || 0;
-          const mc = parseFloat(data.inventory.makingcharges) || 0;
-          
-          const calcTotal = (w * gold) + work + mc;
-          setTotal(calcTotal.toFixed(2));
-        }
+        // Calculate total based only on workmanship
+        const work = parseFloat(data.workmanship) || 0;
+        setTotal(work.toFixed(2));
       }
       setLoading(false);
     };
     getData();
-  }, [refno, currentGoldPrice]);
+  }, [bookno, currentGoldPrice]);
 
   // Fetch current gold price
   useEffect(() => {
@@ -140,24 +93,19 @@ const PaymentSummary = ({ isDisabled = false }) => {
       else {
         setCurrentGoldPrice(data.price);
         
-        // If we have transaction data, recalculate total when gold price loads
-        if (data.price && refno) {
+        // If we have booking data, just set total based on workmanship
+        if (data.price && bookno) {
           const recalculateTotal = async () => {
-            const { data: txnData } = await supabase
-              .from('transaction')
+            const { data: bookingData } = await supabase
+              .from('booking')
               .select('*, inventory(*)')
-              .ilike('refno', refno)
+              .ilike('bookno', bookno)
               .limit(1)
               .single();
               
-            if (txnData) {
-              const w = parseFloat(txnData.inventory.weight) || 0;
-              const gold = parseFloat(goldPriceAtCreation) || parseFloat(data.price) || 0;
-              const work = parseFloat(txnData.workmanship) || 0;
-              const mc = parseFloat(txnData.inventory.makingcharges) || 0;
-              
-              const calcTotal = w * gold + work + mc;
-              setTotal(calcTotal.toFixed(2));
+            if (bookingData) {
+              const work = parseFloat(bookingData.workmanship) || 0;
+              setTotal(work.toFixed(2));
             }
           };
           
@@ -167,7 +115,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
     };
 
     getGoldPrice();
-  }, [refno, goldPriceAtCreation]);
+  }, [bookno, goldPriceAtCreation]);
 
   // Handle notes change
   const handleNotesChange = (e) => {
@@ -178,15 +126,10 @@ const PaymentSummary = ({ isDisabled = false }) => {
 
   // Auto-recalculate function - called on blur of payment inputs
   const autoRecalculate = () => {
-    if (!data || !data.inventory || isInputDisabled) return;
+    if (!data || isInputDisabled) return;
     
-    const w = parseFloat(data.inventory.weight) || 0;
-    const gold = parseFloat(goldPriceAtCreation) || 0;
     const work = parseFloat(workmanshipPrice) || 0;
-    const mc = parseFloat(data.inventory.makingcharges) || 0;
-
-    const calcTotal = w * gold + work + mc;
-    setTotal(calcTotal.toFixed(2));
+    setTotal(work.toFixed(2));
     
     // Mark as modified to enable the save button
     setSaveEnabled(true);
@@ -194,14 +137,10 @@ const PaymentSummary = ({ isDisabled = false }) => {
 
   // Calculate total and update payment amounts based on payment type
   const handleRecalculate = () => {
-    if (!data || !data.inventory) return;
+    if (!data) return;
     
-    const w = parseFloat(data.inventory.weight) || 0;
-    const gold = parseFloat(goldPriceAtCreation) || 0;
     const work = parseFloat(workmanshipPrice) || 0;
-    const mc = parseFloat(data.inventory.makingcharges) || 0;
-
-    const calcTotal = w * gold + work + mc;
+    const calcTotal = work;
     setTotal(calcTotal.toFixed(2));
     
     // Update payment amount based on selected payment type
@@ -288,13 +227,13 @@ const PaymentSummary = ({ isDisabled = false }) => {
     autoRecalculate();
   };
 
-  // Handle Save button click - MODIFIED TO INCLUDE NOTES
+  // Handle Save button click - MODIFIED TO USE BOOKING TABLE
   const handleSave = async () => {
     setLoading(true);
     
     try {
       const { error } = await supabase
-        .from('transaction')
+        .from('booking')
         .update({
           workmanship: parseFloat(workmanshipPrice) || 0,
           cashamount: parseFloat(cashAmt) || 0,
@@ -303,14 +242,13 @@ const PaymentSummary = ({ isDisabled = false }) => {
           paymenttype: paymentType || 'cash',
           notes: notes || null,
         })
-        .eq('refno', refno);
+        .eq('bookno', bookno);
       
       if (error) {
         setError(error.message);
         window.alert(`Error saving: ${error.message}`);
       } else {
         setSaveEnabled(false);
-        window.alert('Payment details saved successfully!');
       }
     } catch (error) {
       window.alert(`Error saving: ${error.message}`);
@@ -348,9 +286,9 @@ const PaymentSummary = ({ isDisabled = false }) => {
     
     setLoading(true);
     
-    // Update transaction status to pending in Supabase
+    // Update booking status to pending in Supabase
     const { error } = await supabase
-      .from('transaction')
+      .from('booking')
       .update({
         workmanship: parseFloat(workmanshipPrice) || 0,
         cashamount: parseFloat(cashAmt) || 0,
@@ -360,7 +298,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
         notes: notes || null,
         status: 'pending',
       })
-      .eq('refno', refno);
+      .eq('bookno', bookno);
     
     if (error) {
       setError(error.message);
@@ -372,7 +310,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
     }
   };
 
-  // Handle Complete button click - MODIFIED TO UPDATE ITEM STATUS AND INCLUDE NOTES
+  // Handle Complete button click - MODIFIED TO UPDATE ITEM STATUS AND USE BOOKING TABLE
   const handleComplete = async () => {
     setLoading(true);
     
@@ -381,9 +319,9 @@ const PaymentSummary = ({ isDisabled = false }) => {
       // Get current timestamp for paymenttime
         const currentTime = new Date().toTimeString().split(' ')[0];
 
-      // Update transaction status to closed in Supabase
-      const { error: transactionError } = await supabase
-        .from('transaction')
+      // Update booking status to closed in Supabase
+      const { error: bookingError } = await supabase
+        .from('booking')
         .update({
           workmanship: parseFloat(workmanshipPrice) || 0,
           cashamount: parseFloat(cashAmt) || 0,
@@ -393,12 +331,11 @@ const PaymentSummary = ({ isDisabled = false }) => {
           notes: notes || null,
           status: 'closed',
           paymenttime: currentTime,  // Add paymenttime
-          total: parseFloat(total).toFixed(2) || 0  // Add total from input
         })
-        .eq('refno', refno);
+        .eq('bookno', bookno);
       
-      if (transactionError) {
-        throw transactionError;
+      if (bookingError) {
+        throw bookingError;
       }
 
       // Update inventory item status to 'sold'
@@ -411,51 +348,42 @@ const PaymentSummary = ({ isDisabled = false }) => {
         if (inventoryError) {
           console.error('Error updating inventory status:', inventoryError);
           // Still show success message but log the inventory error
-          window.alert(`Transaction completed successfully, but there was an issue updating item status: ${inventoryError.message}`);
+          window.alert(`Booking completed successfully, but there was an issue updating item status: ${inventoryError.message}`);
         } else {
-          window.alert('Transaction completed successfully. Item status updated to SOLD.');
+          window.alert('Booking completed successfully. Item status updated to SOLD.');
         }
       } else {
-        window.alert('Transaction completed successfully.');
+        window.alert('Booking completed successfully.');
       }
       
       navigate(-1);
       
     } catch (error) {
       setError(error.message);
-      window.alert(`Error completing transaction: ${error.message}`);
+      window.alert(`Error completing booking: ${error.message}`);
     } finally {
       setLoading(false);
     }
   };
 
 // Enhanced helper function to check item usage and handle status logic
-const checkItemUsageAndStatus = async (itemid, currentRefno) => {
+const checkItemUsageAndStatus = async (itemid, currentBookno) => {
   try {
-    // Check in purchase table (exclude cancelled status)
-    const { data: purchaseData, error: purchaseError } = await supabase
-      .from('purchase')
-      .select('itemid, status')
-      .eq('itemid', itemid)
-      .neq('status', 'cancelled');
-    
-    if (purchaseError) throw purchaseError;
-    
-    // Check in transaction table (excluding current transaction and cancelled status)
+    // Check in transaction table (exclude cancelled status)
     const { data: transactionData, error: transactionError } = await supabase
       .from('transaction')
-      .select('itemid, refno, status')
+      .select('itemid, status')
       .eq('itemid', itemid)
-      .neq('refno', currentRefno)
       .neq('status', 'cancelled');
     
     if (transactionError) throw transactionError;
     
-    // Check in booking table (exclude cancelled status)
+    // Check in booking table (excluding current booking and cancelled status)
     const { data: bookingData, error: bookingError } = await supabase
       .from('booking')
-      .select('itemid, status')
+      .select('itemid, bookno, status')
       .eq('itemid', itemid)
+      .neq('bookno', currentBookno)
       .neq('status', 'cancelled');
     
     if (bookingError) throw bookingError;
@@ -471,28 +399,24 @@ const checkItemUsageAndStatus = async (itemid, currentRefno) => {
 
     // Collect all statuses
     const allStatuses = [
-      ...(purchaseData || []).map(item => item.status),
       ...(transactionData || []).map(item => item.status),
       ...(bookingData || []).map(item => item.status),
       ...(installmentData || []).map(item => item.status)
     ];
 
     // Check different status conditions
-    const hasCompletedStatus = allStatuses.some(status => 
-      status.toLowerCase() === 'closed' || status.toLowerCase() === 'completed'
-    );
+    const hasCompletedStatus = allStatuses.some(status => status.toLowerCase() === 'closed');
 
     const allStatusesAreCancelled = allStatuses.length > 0 && 
       allStatuses.every(status => status.toLowerCase() === 'cancelled');
 
     const hasOpenOrPendingStatus = allStatuses.some(status => {
       const lowerStatus = status.toLowerCase();
-      return lowerStatus === 'open' || lowerStatus === 'pending' || lowerStatus === 'in repair';
+      return lowerStatus === 'open' || lowerStatus === 'pending' || lowerStatus === 'reopened';
     });
 
     // Check if item is used in any table
     const isUsed = (
-      (purchaseData && purchaseData.length > 0) ||
       (transactionData && transactionData.length > 0) ||
       (bookingData && bookingData.length > 0) ||
       (installmentData && installmentData.length > 0)
@@ -504,7 +428,6 @@ const checkItemUsageAndStatus = async (itemid, currentRefno) => {
       allStatusesAreCancelled,
       hasOpenOrPendingStatus,
       statusCounts: {
-        purchase: purchaseData?.length || 0,
         transaction: transactionData?.length || 0,
         booking: bookingData?.length || 0,
         installments: installmentData?.length || 0
@@ -518,9 +441,9 @@ const checkItemUsageAndStatus = async (itemid, currentRefno) => {
 };
 
 // Enhanced function to update inventory status based on usage
-const updateInventoryStatus = async (itemid, targetStatus, currentRefno) => {
+const updateInventoryStatus = async (itemid, targetStatus, currentBookno) => {
   try {
-    const usageInfo = await checkItemUsageAndStatus(itemid, currentRefno);
+    const usageInfo = await checkItemUsageAndStatus(itemid, currentBookno);
     
     let finalStatus = targetStatus;
     let reason = '';
@@ -574,23 +497,23 @@ const handleOpenPayment = async () => {
   setLoading(true);
   
   try {
-    // Update transaction status to open in Supabase
-    const { error: transactionError } = await supabase
-      .from('transaction')
+    // Update booking status to open in Supabase
+    const { error: bookingError } = await supabase
+      .from('booking')
       .update({
         status: 'open'
       })
-      .eq('refno', refno);
+      .eq('bookno', bookno);
     
-    if (transactionError) {
-      throw transactionError;
+    if (bookingError) {
+      throw bookingError;
     }
 
     // Update inventory status based on usage with enhanced logic
     if (data?.inventory?.itemid) {
-      const result = await updateInventoryStatus(data.inventory.itemid, 'reserved', refno);
+      const result = await updateInventoryStatus(data.inventory.itemid, 'reserved', bookno);
       
-      let statusMessage = 'Transaction reopened for payment!';
+      let statusMessage = 'Booking reopened for payment!';
       if (result.statusChanged) {
         statusMessage += ` Item status updated to ${result.finalStatus.toUpperCase()}.`;
         if (result.reason) {
@@ -602,14 +525,14 @@ const handleOpenPayment = async () => {
       
       window.alert(statusMessage);
     } else {
-      window.alert('Transaction reopened for payment!');
+      window.alert('Booking reopened for payment!');
     }
     
     window.location.reload();
     
   } catch (error) {
     setError(error.message);
-    window.alert(`Error reopening transaction: ${error.message}`);
+    window.alert(`Error reopening booking: ${error.message}`);
   } finally {
     setLoading(false);
   }
@@ -617,13 +540,13 @@ const handleOpenPayment = async () => {
 
   // Handle Print Receipt button click - MODIFIED TO OPEN IN NEW WINDOW
   const handlePrintReceipt = () => {
-    if (!data || !data.refno) {
-      window.alert('Transaction data not loaded yet. Please wait and try again.');
+    if (!data || !data.bookno) {
+      window.alert('Booking data not loaded yet. Please wait and try again.');
       return;
     }
 
     // Open the print page in a new window
-    const printWindow = window.open(`/transaction/printTransaction?RefNo=${data.refno}`, '_blank','noopener','noreferrer');
+    const printWindow = window.open(`/booking/printBooking?bookingNo=${data.bookno}`, '_blank','noopener','noreferrer');
     if (printWindow) {
       printWindow.blur();
       window.focus();
@@ -632,7 +555,7 @@ const handleOpenPayment = async () => {
   };
 
   if (error) window.alert(`Error: ${error}`);
-  if (!data) return <div className='text-gray-600 text-sm p-6'>Loading transaction details</div>;
+  if (!data) return <div className='text-gray-600 text-sm p-6'>Loading booking details</div>;
   
   const formData = data;
   const isPaymentDisabled = transactionStatus === 'closed';
@@ -677,30 +600,6 @@ const handleOpenPayment = async () => {
                     <div className='grid grid-cols-2 gap-x-8'>
                         {/* Left Column */}
                         <div>
-                            <div className='flex items-center mb-3'>
-                              <label htmlFor="priceAtTime" className='w-48 text-gray-700 mr-2'>Gold Price (at the time of transaction) (RM/g)</label>
-                              <input
-                                id="priceAtTime"
-                                name="priceAtTime"
-                                type="text"
-                                value={goldPriceAtCreation.toFixed(2)}
-                                readOnly
-                                className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
-                              />
-                            </div>
-                            {/* Making Charges Input */}
-                            <div className='flex items-center mb-3'>
-                                <label htmlFor="makingCharges" className='w-48 text-gray-700 mr-2'>Making Charges (RM)</label>
-                                <input
-                                    id="makingCharges"
-                                    name="makingCharges"
-                                    type="text"
-                                    value={formData.inventory.makingcharges?.toString() ?? ''}
-                                    readOnly
-                                    className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
-                                />
-                            </div>
-
                             {/* Workmanship Price Input - NOW WITH AUTO-RECALCULATE */}
                             <div className='flex items-center mb-3'>
                                 <label htmlFor="workmanshipPrice" className='w-48 text-gray-700 mr-2'>Workmanship Price (RM)</label>
@@ -716,28 +615,6 @@ const handleOpenPayment = async () => {
                                 />
                             </div>
 
-                            {/* Weight Input */}
-                            <div className='flex items-center mb-3'>
-                              <label htmlFor="weight" className='w-48 text-gray-700 mr-2'>Weight (g)</label>
-                              <input
-                                id="weight"
-                                name="weight"
-                                type="text"
-                                value={(() => {
-                                  const weight = parseFloat(formData.inventory.weight);
-                                  if (Number.isInteger(weight)) {
-                                    return weight.toFixed(2);
-                                  } else if (weight.toString().split('.')[1]?.length === 1) {
-                                    return weight.toFixed(2);
-                                  } else {
-                                    return weight;
-                                  }
-                                })()}
-                                readOnly
-                                className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
-                              />
-                            </div>
-
                             {/* Payment Type Select */}
                             <div className="mb-3 relative flex w-[90%] text-gray-700 justify-between items-center">
                                 <label className="mb-1">Payment Type</label>
@@ -751,13 +628,28 @@ const handleOpenPayment = async () => {
                                     <option value="cash">Cash</option>
                                     <option value="qr transfer">QR Transfer</option>
                                     <option value="card">Card</option>
-                                    <option value="trade in">Trade In</option>
                                     <option value="other">Other</option>
                                 </select>
                                 <ChevronDown
                                     size={20}
                                     className="pointer-events-none absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"
                                 />
+                            </div>
+
+                            {/* Notes Section */}
+                            <div className='mt-4'>
+                                <div className='flex items-start'>
+                                    <label htmlFor="notes" className='w-24 text-gray-700 mr-2 mt-1'>Notes</label>
+                                    <textarea
+                                        id="notes"
+                                        name="notes"
+                                        value={notes}
+                                        onChange={handleNotesChange}
+                                        readOnly={isInputDisabled}
+                                        rows="3"
+                                        className={`border border-gray-300 rounded px-3 py-2 flex-1 text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500 resize-none ${isInputDisabled ? 'bg-gray-100' : ''}`}
+                                    />
+                                </div>
                             </div>
                         </div>
 
@@ -837,22 +729,6 @@ const handleOpenPayment = async () => {
                                 className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
                                 />
                             </div>
-                        </div>
-                    </div>
-
-                    {/* Notes Section - Full Width Below */}
-                    <div className='mt-4 border-t pt-4'>
-                        <div className='flex items-start'>
-                            <label htmlFor="notes" className='w-24 text-gray-700 mr-2 mt-1'>Notes</label>
-                            <textarea
-                                id="notes"
-                                name="notes"
-                                value={notes}
-                                onChange={handleNotesChange}
-                                readOnly={isInputDisabled}
-                                rows="3"
-                                className={`border border-gray-300 rounded px-3 py-2 flex-1 text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500 resize-none ${isInputDisabled ? 'bg-gray-100' : ''}`}
-                            />
                         </div>
                     </div>
                 </>

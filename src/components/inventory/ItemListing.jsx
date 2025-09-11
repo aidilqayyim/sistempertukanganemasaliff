@@ -214,7 +214,6 @@ const ItemListing = () => {
                 <th className="p-2 border w-[120px] font-semibold">Type</th>
                 <th className="p-2 border w-[100px] font-semibold">Weight (g)</th>
                 <th className="p-2 border w-[80px] font-semibold">Purity</th>
-                <th className="p-2 border w-[150px] font-semibold">Making Charges (RM)</th>
                 <th className="p-2 border w-[180px] font-semibold">Date Created</th>
                 <th className="p-2 border w-[100px] font-semibold">Status</th>
               </tr>
@@ -228,7 +227,6 @@ const ItemListing = () => {
                 </tr>
               ) : currentData.length > 0 ? (
                 currentData.map((item, index) => {
-                  const formattedMakingCharges = parseFloat(item.makingcharges).toFixed(2);
                   return (
                     <tr
                       key={item.itemid}
@@ -243,7 +241,6 @@ const ItemListing = () => {
                       <td className="px-2 py-2 border text-center uppercase">{item.type}</td>
                       <td className="px-2 py-2 border text-center uppercase">{item.weight}</td>
                       <td className="px-2 py-2 border text-center uppercase">{item.purity}</td>
-                      <td className="px-2 py-2 border text-center uppercase">{formattedMakingCharges}</td>
                       <td className="px-2 py-2 border text-center uppercase">{item.datecreated? new Date(item.datecreated)
                             .toLocaleString('en-MY', {
                               day: '2-digit',

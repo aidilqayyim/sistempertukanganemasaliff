@@ -240,7 +240,7 @@ const InstallmentsListing = () => {
                     className={`${
                       item.status === 'closed'
                         ? 'bg-green-100 text-green-800'
-                        : item.status === 'pending' 
+                        : item.status === 'pending' || item.status === 'reopened'
                         ? 'bg-pink-100 text-pink-800'
                         : item.status === 'cancelled'
                         ? 'bg-red-100 text-red-600'

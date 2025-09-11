@@ -4,7 +4,6 @@ import { supabase } from '../../supabaseClient';
 
 const PaymentSummaryInstallment = ({ isDisabled = false }) => {
   const [goldPrice, setGoldPrice] = useState(0);
-  const [makingCharges, setMakingCharges] = useState(0);
   const [workmanship, setWorkmanship] = useState('');
   const [weight, setWeight] = useState(0);
   const [total, setTotal] = useState(0);
@@ -73,7 +72,6 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
 
         console.log('Installment data:', installment);
         console.log('Installment timeofprice:', installment.timeofprice);
-        setMakingCharges(parseFloat(installment.inventory?.makingcharges || 0));
         setWorkmanship(installment.workmanship || '');
         setWeight(parseFloat(installment.inventory?.weight || 0));
         setInstallmentStatus(installment.status || 'open');
@@ -115,9 +113,9 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
   useEffect(() => {
     const goldValue = goldPriceAtCreation * weight;
     const workmanshipValue = parseFloat(workmanship || 0);
-    const calculatedTotal = goldValue + makingCharges + workmanshipValue;
+    const calculatedTotal = goldValue + workmanshipValue;
     setTotal(calculatedTotal);
-  }, [goldPriceAtCreation, weight, makingCharges, workmanship]);
+  }, [goldPriceAtCreation, weight, workmanship]);
 
   // Fetch old credit left
   useEffect(() => {
@@ -173,6 +171,8 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
   };
 
   const handleSave = async () => {
+
+
     const confirmSave = window.confirm("Are you sure you want to save these changes? This will change the status to PENDING.");
     if (!confirmSave) return;
 
@@ -264,7 +264,7 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
   const handleCalculate = () => {
     const goldValue = goldPriceAtCreation * weight;
     const workmanshipValue = parseFloat(workmanship || 0);
-    const calculatedTotal = goldValue + makingCharges + workmanshipValue;
+    const calculatedTotal = goldValue + workmanshipValue;
     setTotal(calculatedTotal);
 
     const calculatedSubtotal = parseFloat(cashAmount || 0) + parseFloat(qrAmount || 0) + parseFloat(cardAmount || 0);
@@ -330,7 +330,7 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
 
       const hasOpenOrPendingStatus = allStatuses.some(status => {
         const lowerStatus = status.toLowerCase();
-        return lowerStatus === 'open' || lowerStatus === 'pending' || lowerStatus === 'in repair';
+        return lowerStatus === 'open' || lowerStatus === 'pending' || lowerStatus === 'reopened';
       });
 
       // Check if item is used in any table
@@ -482,7 +482,7 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
           </button>
           <button 
             onClick={async () => {
-              const confirmOpen = window.confirm('Are you sure you want to open this payment? This will change the status to OPEN.');
+              const confirmOpen = window.confirm('Are you sure you want to reopen this payment? This will change the status to REOPENED.');
               if (!confirmOpen) return;
 
               setLoading(true);
@@ -505,7 +505,7 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
                 // Use enhanced inventory status checks
                 const result = await updateInventoryStatus(itemid, 'reserved', installmentno);
 
-                let statusMessage = 'Payment status changed to OPEN successfully!';
+                let statusMessage = 'Payment status changed to REOPENED successfully!';
                 if (result.statusChanged) {
                   statusMessage += ` Item status updated to ${result.finalStatus.toUpperCase()}.`;
                   if (result.reason) {
@@ -517,7 +517,7 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
 
                 const { error: updateInstallmentError } = await supabase
                   .from('installments')
-                  .update({ status: 'open' })
+                  .update({ status: 'reopened' })
                   .eq('installmentno', installmentno);
 
                 if (updateInstallmentError) {
@@ -560,17 +560,6 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
                 />
             </div>
 
-            {/* Making Charges Input */}
-              <div>
-                <label className="block text-gray-700 mb-1">Making Charges (RM)</label>
-                <input
-                  type="text"
-                  value={makingCharges.toFixed(2)}
-                  readOnly
-                  className="border border-gray-300 rounded px-3 py-1.5 w-full text-sm focus:outline-none bg-gray-100 font-semibold"
-                />
-              </div>
-
               {/* Workmanship Input */}
               <div>
                 <label className="block text-gray-700 mb-1">Workmanship (RM)</label>
@@ -607,12 +596,12 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
                     />
                 </div>
                 {/* Buttons */}
-                <div className='flex justify-end space-x-2 mt-4 text-sm items-center'>
+                <div className='flex justify-end space-x-2 mt-4 text-sm items-center col-span-2'>
                     <button
                     onClick={handleEdit}
-                    disabled={isDisabled || installmentStatus === 'open' || installmentStatus === 'closed' || installmentStatus === 'cancelled'}
+                    disabled={isDisabled || installmentStatus === 'open' || installmentStatus === 'closed' || installmentStatus === 'cancelled' || installmentStatus === 'reopened'}
                     className={`bg-gray-800 hover:bg-gray-900 duration-100 text-white px-5 py-0 rounded h-8 ${
-                        isDisabled || installmentStatus === 'open' || installmentStatus === 'closed' || installmentStatus === 'cancelled'
+                        isDisabled || installmentStatus === 'open' || installmentStatus === 'closed' || installmentStatus === 'cancelled' || installmentStatus === 'reopened'
                         ? 'opacity-50 cursor-not-allowed' : ''
                     }`}
                     >
@@ -620,9 +609,9 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
                     </button>
                     <button
                     onClick={handleSave}
-                    disabled={isDisabled || installmentStatus === 'pending' || loading || installmentStatus === 'closed' || installmentStatus === 'cancelled'}
+                    disabled={isDisabled || installmentStatus === 'pending' || loading || installmentStatus === 'closed' || installmentStatus === 'cancelled' || installmentStatus === 'reopened'}
                     className={`bg-gray-800 hover:bg-gray-900 duration-100 text-white px-5 py-0 rounded h-8 ${
-                        isDisabled || installmentStatus === 'pending' || loading || installmentStatus === 'closed' || installmentStatus === 'cancelled'
+                        isDisabled || installmentStatus === 'pending' || loading || installmentStatus === 'closed' || installmentStatus === 'cancelled' || installmentStatus === 'reopened'
                         ? 'opacity-50 cursor-not-allowed' : ''
                     }`}
                     >

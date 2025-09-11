@@ -102,15 +102,6 @@ const BookingDetails = () => {
   // Enhanced helper function to check item usage and handle status logic
   const checkItemUsageAndStatus = async (itemid, currentBookno) => {
     try {
-      // Check in purchase table (exclude cancelled status)
-      const { data: purchaseData, error: purchaseError } = await supabase
-        .from('purchase')
-        .select('itemid, status')
-        .eq('itemid', itemid)
-        .neq('status', 'cancelled');
-      
-      if (purchaseError) throw purchaseError;
-      
       // Check in transaction table (exclude cancelled status)
       const { data: transactionData, error: transactionError } = await supabase
         .from('transaction')
@@ -141,7 +132,6 @@ const BookingDetails = () => {
       
       // Check if item is used in any other table/booking (excluding cancelled)
       const isUsed = (
-        (purchaseData && purchaseData.length > 0) ||
         (transactionData && transactionData.length > 0) ||
         (bookingData && bookingData.length > 0) ||
         (installmentData && installmentData.length > 0)
@@ -149,7 +139,6 @@ const BookingDetails = () => {
 
       // NEW LOGIC: Check if all usages have "open" status
       const allStatuses = [
-        ...(purchaseData || []).map(item => item.status),
         ...(transactionData || []).map(item => item.status),
         ...(bookingData || []).map(item => item.status),
         ...(installmentData || []).map(item => item.status)
@@ -161,7 +150,6 @@ const BookingDetails = () => {
         isUsed,
         allStatusesAreOpen,
         statusCounts: {
-          purchase: purchaseData?.length || 0,
           transaction: transactionData?.length || 0,
           booking: bookingData?.length || 0,
           installments: installmentData?.length || 0
@@ -714,7 +702,7 @@ const handlePrintCompletionReceipt = () => {
                   type="text"
                   value={formData.inventory.purity}
                   readOnly
-                  className="border border-gray-300 rounded px-3 py-2 w-20 bg-gray-50 focus:outline-none uppercase"
+                  className="border border-gray-300 rounded px-3 py-2 w-[90%] bg-gray-50 focus:outline-none uppercase"
                 />
               </div>
               <div>
@@ -723,16 +711,7 @@ const handlePrintCompletionReceipt = () => {
                   type="text"
                   value={formData.inventory.weight}
                   readOnly
-                  className="border border-gray-300 rounded px-3 py-2 w-20 bg-gray-50 focus:outline-none uppercase"
-                />
-              </div>
-              <div>
-                <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
-                <input
-                  type="text"
-                  value={parseFloat(formData.inventory.makingcharges).toFixed(2)}
-                  readOnly
-                  className="border border-gray-300 rounded px-3 py-2 w-32 bg-gray-50 focus:outline-none uppercase"
+                  className="border border-gray-300 rounded px-3 py-2 w-[90%] bg-gray-50 focus:outline-none uppercase"
                 />
               </div>
             </div>

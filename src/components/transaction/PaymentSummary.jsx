@@ -87,9 +87,8 @@ const PaymentSummary = ({ isDisabled = false }) => {
             const w = parseFloat(data.inventory.weight) || 0;
             const gold = parseFloat(currentGoldPrice) || 0;
             const work = parseFloat(data.workmanship) || 0;
-            const mc = parseFloat(data.inventory.makingcharges) || 0;
             
-            const calcTotal = (w * gold) + work + mc;
+            const calcTotal = (w * gold) + work;
             setTotal(calcTotal.toFixed(2));
           } else {
             console.log('Creation gold price data:', creationGoldPrice);
@@ -101,9 +100,8 @@ const PaymentSummary = ({ isDisabled = false }) => {
             const w = parseFloat(data.inventory.weight) || 0;
             const gold = parseFloat(creationPrice) || 0;
             const work = parseFloat(data.workmanship) || 0;
-            const mc = parseFloat(data.inventory.makingcharges) || 0;
             
-            const calcTotal = (w * gold) + work + mc;
+            const calcTotal = (w * gold) + work;
             setTotal(calcTotal.toFixed(2));
           }
         } else {
@@ -115,9 +113,8 @@ const PaymentSummary = ({ isDisabled = false }) => {
           const w = parseFloat(data.inventory.weight) || 0;
           const gold = parseFloat(currentGoldPrice) || 0;
           const work = parseFloat(data.workmanship) || 0;
-          const mc = parseFloat(data.inventory.makingcharges) || 0;
           
-          const calcTotal = (w * gold) + work + mc;
+          const calcTotal = (w * gold) + work;
           setTotal(calcTotal.toFixed(2));
         }
       }
@@ -154,9 +151,8 @@ const PaymentSummary = ({ isDisabled = false }) => {
               const w = parseFloat(txnData.inventory.weight) || 0;
               const gold = parseFloat(goldPriceAtCreation) || parseFloat(data.price) || 0;
               const work = parseFloat(txnData.workmanship) || 0;
-              const mc = parseFloat(txnData.inventory.makingcharges) || 0;
               
-              const calcTotal = w * gold + work + mc;
+              const calcTotal = w * gold + work;
               setTotal(calcTotal.toFixed(2));
             }
           };
@@ -183,9 +179,8 @@ const PaymentSummary = ({ isDisabled = false }) => {
     const w = parseFloat(data.inventory.weight) || 0;
     const gold = parseFloat(goldPriceAtCreation) || 0;
     const work = parseFloat(workmanshipPrice) || 0;
-    const mc = parseFloat(data.inventory.makingcharges) || 0;
 
-    const calcTotal = w * gold + work + mc;
+    const calcTotal = w * gold + work;
     setTotal(calcTotal.toFixed(2));
     
     // Mark as modified to enable the save button
@@ -199,9 +194,8 @@ const PaymentSummary = ({ isDisabled = false }) => {
     const w = parseFloat(data.inventory.weight) || 0;
     const gold = parseFloat(goldPriceAtCreation) || 0;
     const work = parseFloat(workmanshipPrice) || 0;
-    const mc = parseFloat(data.inventory.makingcharges) || 0;
 
-    const calcTotal = w * gold + work + mc;
+    const calcTotal = w * gold + work;
     setTotal(calcTotal.toFixed(2));
     
     // Update payment amount based on selected payment type
@@ -310,7 +304,6 @@ const PaymentSummary = ({ isDisabled = false }) => {
         window.alert(`Error saving: ${error.message}`);
       } else {
         setSaveEnabled(false);
-        window.alert('Payment details saved successfully!');
       }
     } catch (error) {
       window.alert(`Error saving: ${error.message}`);
@@ -487,7 +480,7 @@ const checkItemUsageAndStatus = async (itemid, currentRefno) => {
 
     const hasOpenOrPendingStatus = allStatuses.some(status => {
       const lowerStatus = status.toLowerCase();
-      return lowerStatus === 'open' || lowerStatus === 'pending' || lowerStatus === 'in repair';
+      return lowerStatus === 'open' || lowerStatus === 'pending' || lowerStatus === 'reopened';
     });
 
     // Check if item is used in any table
@@ -687,18 +680,6 @@ const handleOpenPayment = async () => {
                                 readOnly
                                 className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
                               />
-                            </div>
-                            {/* Making Charges Input */}
-                            <div className='flex items-center mb-3'>
-                                <label htmlFor="makingCharges" className='w-48 text-gray-700 mr-2'>Making Charges (RM)</label>
-                                <input
-                                    id="makingCharges"
-                                    name="makingCharges"
-                                    type="text"
-                                    value={formData.inventory.makingcharges?.toString() ?? ''}
-                                    readOnly
-                                    className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
-                                />
                             </div>
 
                             {/* Workmanship Price Input - NOW WITH AUTO-RECALCULATE */}

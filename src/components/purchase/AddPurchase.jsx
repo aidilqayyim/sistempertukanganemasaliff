@@ -41,7 +41,6 @@ const AddPurchase = () => {
     type: '',
     purity: '',
     weight: '0.00',
-    makingcharges: '0.00',
     employeecreated: ''
   });
 
@@ -74,7 +73,6 @@ const AddPurchase = () => {
           type: inventoryData.type || '',
           purity: inventoryData.purity || '',
           weight: inventoryData.weight || '0.00',
-          makingcharges: inventoryData.makingcharges || '0.00',
           employeecreated: inventoryData.employeecreated || ''
         });
       }
@@ -170,7 +168,6 @@ const AddPurchase = () => {
         type: '',
         purity: '',
         weight: '0.00',
-        makingcharges: '0.00',
         employeecreated: ''
       });
 
@@ -328,16 +325,6 @@ const AddPurchase = () => {
               <input
                 type="text"
                 value={parseFloat(itemDetails.weight).toFixed(2)}
-                readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
-              />
-            </div>
-
-            <div>
-              <label className="block text-gray-600 mb-1">Making Charges (RM)</label>
-              <input
-                type="text"
-                value={parseFloat(itemDetails.makingcharges).toFixed(2)}
                 readOnly
                 className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase"
               />

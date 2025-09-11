@@ -219,7 +219,17 @@ const ItemPopup = () => {
                           {item.status?.toUpperCase() || 'N/A'}
                         </span>
                       </td>
-                      <td className="px-2 py-2 border text-center">{item.datecreated}</td>
+                      <td className="px-2 py-2 border text-center">
+                        {item.datecreated ? new Date(item.datecreated).toLocaleString('en-MY', {
+                          day: '2-digit',
+                          month: '2-digit', 
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          second: '2-digit',
+                          hour12: true
+                        }).replace(',', '') : 'N/A'}
+                      </td>
                     </tr>
                   );
                 })
