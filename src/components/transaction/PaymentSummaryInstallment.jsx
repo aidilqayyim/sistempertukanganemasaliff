@@ -433,7 +433,7 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
     }
 
     // Check if new credit is not zero and show confirmation
-    const creditValue = parseFloat(currentCredit.replace(/[+\-]/g, '')) || 0;
+    const creditValue = parseFloat(currentCredit.replace(/[+-]/g, '')) || 0;
     if (creditValue !== 0) {
       const confirmWithCredit = window.confirm(
         `Warning: The new credit is RM${currentCredit}, which is not zero. Are you sure you want to mark this installment as complete?`

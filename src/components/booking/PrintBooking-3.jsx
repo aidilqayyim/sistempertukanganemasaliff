@@ -146,7 +146,26 @@ const BookingInvoice2 = () => {
       pickup: formatDate(bookingData.pickupdate),
       invoice: formatDate(new Date()) // Current date for invoice
     },
-    invoiceNumber: bookingData.bookno || ''
+    invoiceNumber: bookingData.bookno || '',
+    workmanship: parseFloat(bookingData.workmanship || 0).toFixed(2),
+    cashamount: parseFloat(bookingData.cashamount || 0).toFixed(2),
+    qramount: parseFloat(bookingData.qramount || 0).toFixed(2),
+    cardamount: parseFloat(bookingData.cardamount || 0).toFixed(2)
+  };
+
+  // Calculate payment total
+  const calculatePaymentTotal = () => {
+    const cash = parseFloat(invoiceData.cashamount) || 0;
+    const qr = parseFloat(invoiceData.qramount) || 0;
+    const card = parseFloat(invoiceData.cardamount) || 0;
+    return (cash + qr + card).toFixed(2);
+  };
+
+  // Calculate credit balance (total payments - workmanship)
+  const calculateCreditBalance = () => {
+    const totalPayments = parseFloat(calculatePaymentTotal()) || 0;
+    const workmanship = parseFloat(invoiceData.workmanship) || 0;
+    return (totalPayments - workmanship).toFixed(2);
   };
 
   return (
@@ -175,7 +194,7 @@ const BookingInvoice2 = () => {
           <div className="flex justify-between mb-1">
             <div className="w-1/2">
               <h3 className="text-sm font-semibold text-gray-600 mb-1">Customer Details</h3>
-              <div className="bg-gray-50 p-2 rounded-md">
+              <div className="bg-gray-50 rounded-md">
                 <div className="flex mb-1">
                   <span className="text-xs font-medium text-gray-500 w-24">Name:</span>
                   <span className="text-sm font-semibold">{invoiceData.customer.name.toUpperCase()}</span>
@@ -188,7 +207,7 @@ const BookingInvoice2 = () => {
             </div>
             <div className="w-1/2 pl-4">
               <h3 className="text-sm font-semibold text-gray-600 mb-1">Invoice Information</h3>
-              <div className="bg-gray-50 p-2 rounded-md">
+              <div className="bg-gray-50 rounded-md">
                 <div className="flex justify-between mb-1">
                   <span className="text-xs text-gray-500">Invoice Date:</span>
                   <span className="text-xs">{invoiceData.dates.invoice}</span>
@@ -202,7 +221,7 @@ const BookingInvoice2 = () => {
           </div>
 
           {/* Item Details */}
-          <div className="mb-2">
+          <div className="mb-0">
             <h3 className="text-sm font-semibold text-gray-600 mb-2">Item Details</h3>
             <div className="overflow-x-auto">
               <table className="min-w-full bg-white border border-gray-200 p-2 flex-grow">
@@ -234,13 +253,65 @@ const BookingInvoice2 = () => {
             </div>
           </div>
 
-          {/* Notes */}
-          <div className="mb-1">
-            <h3 className="text-sm font-semibold text-gray-600 mb-1">Notes</h3>
+        <div className='flex justify-between items-start mt-2 mb-2'>
+          {/* Notes - Left side */}
+          <div className="w-1/2 pr-0">
+            <h3 className="text-xs font-semibold text-gray-600 mb-1">Notes</h3>
             <div className="bg-gray-50 p-2 rounded-md">
-              <p className="text-sm">{invoiceData.item.notes.toUpperCase()}</p>
+              <p className="text-xs leading-tight">{invoiceData.item.notes.toUpperCase()}</p>
             </div>
           </div>
+          
+          {/* Payment section - Right side */}
+          <div className="w-[35%]">
+            {/* Service Summary */}
+            <div className="mb-0">
+              <div className="bg-gray-50 p-2 rounded-md">
+                <div className="flex justify-between font-bold">
+                  <span className="text-xs font-medium text-gray-700">Total Amount:</span>
+                  <span className="text-sm">RM {invoiceData.workmanship}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Payment Details */}
+            <div>
+              <div className="bg-blue-50 rounded-md px-2">
+                <h4 className="text-xs font-semibold text-gray-700 mb-1">Payment Breakdown:</h4>
+                {invoiceData.cashamount > 0 && (
+                  <div className="flex justify-between mb-1">
+                    <span className="text-xs text-gray-600">Cash:</span>
+                    <span className="text-xs">RM {parseFloat(invoiceData.cashamount).toFixed(2)}</span>
+                  </div>
+                )}
+                {invoiceData.qramount > 0 && (
+                  <div className="flex justify-between mb-1">
+                    <span className="text-xs text-gray-600">QR Transfer:</span>
+                    <span className="text-xs">RM {parseFloat(invoiceData.qramount).toFixed(2)}</span>
+                  </div>
+                )}
+                {invoiceData.cardamount > 0 && (
+                  <div className="flex justify-between mb-1">
+                    <span className="text-xs text-gray-600">Card:</span>
+                    <span className="text-xs">RM {parseFloat(invoiceData.cardamount).toFixed(2)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between font-bold">
+                  <span className="text-xs text-gray-700">TOTAL:</span>
+                  <span className="text-sm text-[#059669]">RM {calculatePaymentTotal()}</span>
+                </div>
+                {parseFloat(calculateCreditBalance()) !== 0 && (
+                  <div className="flex justify-between mt-1 pt-1 border-t border-gray-300">
+                    <span className="text-xs text-gray-600">Credit Balance:</span>
+                    <span className={`text-xs ${parseFloat(calculateCreditBalance()) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      {parseFloat(calculateCreditBalance()) > 0 ? '+' : ''}RM {calculateCreditBalance()}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
 
           {/* Footer with Terms */}
           <div className="border-t border-gray-200 pt-2 mt-auto mb-1 text-[10.5px]">

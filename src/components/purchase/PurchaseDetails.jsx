@@ -86,7 +86,7 @@ const PurchaseDetails = () => {
       // Step 2: Update the inventory status to lost
       const { error: inventoryError } = await supabase
         .from('inventory')
-        .update({ status: 'lost' })
+        .update({ status: 'lost (cancelled purchase)' })
         .eq('itemid', inventory.itemid);
         
       if (inventoryError) {

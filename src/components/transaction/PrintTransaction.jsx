@@ -278,9 +278,9 @@ const PrintTransaction = () => {
                 </tbody>
                 </table>
             </div>
-           </div>
-
-            {/* Notes Section - Same style as PrintPurchase */}
+          </div>
+          
+          {/* Notes Section - Same style as PrintPurchase */}
           {transactionData.notes && (
             <div className="mb-0">
               <h3 className="text-xs font-semibold text-gray-600 mb-0">Notes</h3>

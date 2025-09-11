@@ -285,62 +285,6 @@ const handleSave = async () => {
   setLoading(false);
 };
 
-const handleCompleteBooking = async () => {
-  const confirmed = window.confirm("Are you sure you want to complete this booking?");
-  if (!confirmed) return;
-
-  setLoading(true);
-
-  const { bookno, inventory } = formData;
-
-  try {
-    // Step 1: Update the booking status
-    const { error: updateBookingError } = await supabase
-      .from('booking')
-      .update({ status: 'completed' })
-      .eq('bookno', bookno);
-
-    if (updateBookingError) {
-      setError(updateBookingError.message);
-      setLoading(false);
-      return;
-    }
-
-    // Step 2: Update the inventory status to "sold"
-    const { error: updateInventoryError } = await supabase
-      .from('inventory')
-      .update({ status: 'sold' })
-      .eq('itemid', inventory.itemid);
-
-    if (updateInventoryError) {
-      setError(updateInventoryError.message);
-      setLoading(false);
-      return;
-    }
-
-    // Step 3: Refresh booking data
-    const { data: updatedData, error: refreshError } = await supabase
-      .from('booking')
-      .select('*, inventory(*)')
-      .eq('bookno', bookno)
-      .single();
-
-    if (refreshError) {
-      setError(refreshError.message);
-    } else {
-      setData(updatedData);
-      setEditData(JSON.parse(JSON.stringify(updatedData)));
-      window.alert('Booking has been completed and item marked as sold.');
-      navigate(-1);
-    }
-
-  } catch (error) {
-    setError(error.message);
-  }
-
-  setLoading(false);
-};
-
 const handleCancelBooking = async () => {
   const confirmed = window.confirm("Are you sure you want to cancel this booking?");
   if (!confirmed) return;
@@ -362,8 +306,18 @@ const handleCancelBooking = async () => {
       return;
     }
 
-    // Step 2: Update inventory status based on usage
-    const result = await updateInventoryStatus(inventory.itemid, 'available', bookno);
+    // Step 2: Update inventory status to 'lost (cancelled booking)'
+    const { error: updateInventoryError } = await supabase
+      .from('inventory')
+      .update({ status: 'lost (cancelled booking)' })
+      .eq('itemid', inventory.itemid);
+    
+    if (updateInventoryError) {
+      console.error('Error updating inventory status:', updateInventoryError);
+      window.alert(`Error updating inventory status: ${updateInventoryError.message}`);
+      setLoading(false);
+      return;
+    }
     
     // Step 3: Refresh booking data
     const { data: updatedData, error: refreshError } = await supabase
@@ -378,71 +332,8 @@ const handleCancelBooking = async () => {
       setData(updatedData);
       setEditData(JSON.parse(JSON.stringify(updatedData)));
       
-      let statusMessage = 'Booking has been cancelled.';
-      if (result.statusChanged) {
-        statusMessage += ` Item status updated to ${result.finalStatus}.`;
-        if (result.reason) {
-          statusMessage += ` (${result.reason})`;
-        }
-      }
-      
-      window.alert(statusMessage);
+      window.alert('Booking has been cancelled and item status updated to "lost (cancelled booking)".');
       navigate(-1);
-    }
-
-  } catch (error) {
-    setError(error.message);
-  }
-
-  setLoading(false);
-};
-
-const handleReopenBooking = async () => {
-  const confirmed = window.confirm("Are you sure you want to reopen this completed booking? This will change the status back to 'in repair'.");
-  if (!confirmed) return;
-
-  setLoading(true);
-
-  const { bookno, inventory } = formData;
-
-  try {
-    // Step 1: Update the booking status from 'completed' back to 'in repair'
-    const { error: updateBookingError } = await supabase
-      .from('booking')
-      .update({ status: 'in repair' })
-      .eq('bookno', bookno);
-
-    if (updateBookingError) {
-      setError(updateBookingError.message);
-      setLoading(false);
-      return;
-    }
-
-    // Step 2: Update inventory status based on usage
-    const result = await updateInventoryStatus(inventory.itemid, 'reserved', bookno);
-
-    // Step 3: Refresh booking data
-    const { data: updatedData, error: refreshError } = await supabase
-      .from('booking')
-      .select('*, inventory(*)')
-      .eq('bookno', bookno)
-      .single();
-
-    if (refreshError) {
-      setError(refreshError.message);
-    } else {
-      setData(updatedData);
-      setEditData(JSON.parse(JSON.stringify(updatedData)));
-      
-      let statusMessage = 'Booking has been reopened and is now back in repair status.';
-      if (result.statusChanged) {
-        statusMessage += ` Item status updated to ${result.finalStatus}.`;
-        if (result.reason) {
-          statusMessage += ` (${result.reason})`;
-        }
-      }
-      
-      window.alert(statusMessage);
     }
 
   } catch (error) {
@@ -474,16 +365,6 @@ const handlePrintStoreReceipt = () => {
   window.open(`/booking/bookingDetails/printBooking2?bookingNo=${bookno}`, '_blank','noopener','noreferrer');
   };
 
-const handlePrintCompletionReceipt = () => {
-  if (!data || !data.bookno) {
-    window.alert('Booking data not loaded yet. Please wait and try again.');
-    return;
-  }
-  
-  // Open the print page in a new window without blocking the main window
-  window.open(`/booking/bookingDetails/printBooking3?bookingNo=${bookno}`, '_blank','noopener','noreferrer');
-  
-};
 
   if (error) window.alert(`Error: ${error}`);
   if (loading) return <div className="text-gray-600 text-sm p-6">Loading...</div>;
@@ -648,6 +529,34 @@ const handlePrintCompletionReceipt = () => {
         </div>
       </div>
 
+      {/* Print Receipt Panel */}
+      { formData.status.toLowerCase() !== 'cancelled' && (
+      <>
+        <div className="bg-yellow-600 text-white pl-4 py-3 rounded-t-md">
+          <h2 className="font-semibold">Print Receipt</h2>
+        </div>
+        <div className="bg-white px-6 py-4 rounded-b-md shadow-sm mb-6 text-sm">
+          <div className="grid grid-cols-2 gap-4">
+            {/* Customer's Receipt Button */}
+            <button
+              onClick={handlePrintCustomerReceipt}
+              className="bg-blue-600 text-white px-4 py-3 rounded hover:bg-blue-700 transition duration-200 text-sm font-medium"
+            >
+              Customer's Receipt
+            </button>
+            
+            {/* Store's Receipt Button */}
+            <button
+              onClick={handlePrintStoreReceipt}
+              className="bg-green-600 text-white px-4 py-3 rounded hover:bg-green-700 transition duration-200 text-sm font-medium"
+            >
+              Store's Receipt
+            </button>
+          </div>
+        </div>
+      </>
+      )}
+
       <div className='bg-white px-6 py-4 rounded-b-md shadow-sm mb-6 text-sm'>
         <div className='flex space-x-5'>
           {/* Item Information Section */}
@@ -728,63 +637,6 @@ const handlePrintCompletionReceipt = () => {
         </div>    
       </div>      
 
-      {/* Print Receipt Panel */}
-
-      { formData.status.toLowerCase() !== 'cancelled' && (
-      <>
-        <div className="bg-yellow-600 text-white pl-4 py-3 rounded-t-md">
-          <h2 className="font-semibold">Print Receipt</h2>
-        </div>
-        <div className="bg-white px-6 py-4 rounded-b-md shadow-sm mb-6 text-sm">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Customer's Receipt Button */}
-            <button
-              onClick={handlePrintCustomerReceipt}
-              className="bg-blue-600 text-white px-4 py-3 rounded hover:bg-blue-700 transition duration-200 text-sm font-medium"
-            >
-              Customer's Receipt
-            </button>
-            
-            {/* Store's Receipt Button */}
-            <button
-              onClick={handlePrintStoreReceipt}
-              className="bg-green-600 text-white px-4 py-3 rounded hover:bg-green-700 transition duration-200 text-sm font-medium"
-            >
-              Store's Receipt
-            </button>
-            
-            {/* Completion Receipt Button */}
-            <button
-              onClick={handlePrintCompletionReceipt}
-              className="bg-gray-800 text-white px-4 py-3 rounded hover:bg-gray-900 transition duration-200 text-sm font-medium"
-            >
-              Completion Receipt
-            </button>
-          </div>
-        </div>
-
-        {/* Action Buttons Section */}
-        <div className='flex justify-end'>
-            <button
-              onClick={handleCompleteBooking}
-              disabled={isEditMode}
-              className={`bg-gray-700 text-white px-3 py-2 rounded transition duration-200 text-sm ${
-                isEditMode ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-800'
-              }`}
-            >
-              Complete Booking
-            </button>
-          
-            <button
-              onClick={handleReopenBooking}
-              className="bg-green-900 text-white px-3 py-2 rounded hover:bg-green-800 transition duration-200 text-sm"
-            >
-              Reopen Booking
-            </button>
-          
-        </div>
-      </>
-      )}
     </div>
   );
 };

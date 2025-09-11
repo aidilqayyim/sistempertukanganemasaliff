@@ -138,7 +138,8 @@ const AddBooking = () => {
       // Now insert the booking with the referenced itemid
       const bookingData = {
         ...form,
-        itemid: generatedItemId
+        itemid: generatedItemId,
+        date: getCurrentMalaysiaTimestamp()
       };
 
       const { error: bookingError } = await supabase

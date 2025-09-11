@@ -42,6 +42,12 @@ const Finance = () => {
       return { amount, credit };
     }
 
+    // If this is a booking row (has bookno) apply booking-specific rules
+    if (item && (item.bookno || item._source === 'booking')) {
+      const amount = (parseFloat(item.cashamount || 0) || 0) + (parseFloat(item.qramount || 0) || 0) + (parseFloat(item.cardamount || 0) || 0);
+      return { amount: parseFloat(amount.toFixed(2)), credit: 0.00 };
+    }
+
     // If this is an installment row (including individual installment payments),
     // amount = cash + qr, credit = 0.00
     if (item && (item.installmentno || item._source === 'installment' || item._source === 'installment_payment')) {
@@ -146,10 +152,13 @@ const Finance = () => {
         // Apply fixed status filters per table:
         // - transaction & purchase: only 'closed'
         // - installments: 'closed', 'pending', 'reopened'
+        // - booking: 'completed', 'closed'
         if (table === 'installments') {
           query = query.in('status', ['closed', 'pending', 'reopened']);
         } else if (table === 'transaction' || table === 'purchase') {
           query = query.eq('status', 'closed');
+        } else if (table === 'booking') {
+          query = query.in('status', ['closed']);
         }
         if (createdby.trim() !== '') {
           query = query.eq('employeecreated', createdby);
@@ -231,15 +240,17 @@ const Finance = () => {
 
       let results = [];
       if (type === 'all') {
-        const [transactionData, purchaseData, installmentsData] = await Promise.all([
+        const [transactionData, purchaseData, installmentsData, bookingData] = await Promise.all([
           fetchTable('transaction'),
           fetchTable('purchase'),
           fetchInstallments(),
+          fetchTable('booking'),
         ]);
         results = [
           ...transactionData.map((item) => ({ ...item, _source: 'transaction' })),
           ...purchaseData.map((item) => ({ ...item, _source: 'purchase' })),
           ...installmentsData.map((item) => ({ ...item, _source: 'installment' })),
+          ...bookingData.map((item) => ({ ...item, _source: 'booking' })),
         ];
       } else if (type === 'transactions') {
         results = await fetchTable('transaction');
@@ -247,6 +258,8 @@ const Finance = () => {
         results = await fetchTable('purchase');
       } else if (type === 'installments') {
         results = await fetchInstallments();
+      } else if (type === 'booking') {
+        results = await fetchTable('booking');
       } else {
         // unknown type, return empty
         results = [];
@@ -353,6 +366,7 @@ const Finance = () => {
                   <option value="transactions">Transactions</option>
                   <option value="goldpurchase">Gold Purchase</option>
                   <option value="installments">Installments</option>
+                  <option value="booking">Booking</option>
                 </select>
                 <ChevronDown size={18} className="pointer-events-none -ml-7 bg-transparent" />
               </div>
@@ -454,7 +468,7 @@ const Finance = () => {
                             className={`uppercase text-sm hover:bg-gray-200 duration-200 ${index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'}`}
                           >
                             <td className="px-1 py-2 border text-center align-top">{startIndex + index + 1}</td>
-                            <td className="px-1 py-2 border text-center align-top break-words">{item.refno || item.purchaseno || ''}</td>
+                            <td className="px-1 py-2 border text-center align-top break-words">{item.refno || item.purchaseno || item.bookno || ''}</td>
                             <td className="px-1 py-2 border text-center align-top break-words">{item.customername}</td>
                             <td className="px-1 py-2 border text-center align-top break-words">{item.inventory?.name || ''}</td>
                             <td className="px-1 py-2 border text-center align-top break-words">{getPaymentTypes(item)}</td>

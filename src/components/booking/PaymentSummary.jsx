@@ -12,7 +12,6 @@ const PaymentSummary = ({ isDisabled = false }) => {
   
   // Payment Summary state
   const [currentGoldPrice, setCurrentGoldPrice] = useState('');
-  const [goldPriceAtCreation, setGoldPriceAtCreation] = useState(0);
   const [workmanshipPrice, setWorkmanshipPrice] = useState(0);
   const [total, setTotal] = useState(0);
   const [cashAmt, setCashAmt] = useState(0);
@@ -115,7 +114,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
     };
 
     getGoldPrice();
-  }, [bookno, goldPriceAtCreation]);
+  }, [bookno]);
 
   // Handle notes change
   const handleNotesChange = (e) => {
@@ -546,21 +545,17 @@ const handleOpenPayment = async () => {
   }
 };
 
-  // Handle Print Receipt button click - MODIFIED TO OPEN IN NEW WINDOW
-  const handlePrintReceipt = () => {
+  const handlePrintCompletionReceipt = () => {
     if (!data || !data.bookno) {
       window.alert('Booking data not loaded yet. Please wait and try again.');
       return;
     }
-
-    // Open the print page in a new window
-    const printWindow = window.open(`/booking/printBooking?bookingNo=${data.bookno}`, '_blank','noopener','noreferrer');
-    if (printWindow) {
-      printWindow.blur();
-      window.focus();
-    }
+    
+    // Open the print page in a new window without blocking the main window
+    window.open(`/booking/bookingDetails/printBooking3?bookingNo=${bookno}`, '_blank','noopener','noreferrer');
     
   };
+
 
   if (error) window.alert(`Error: ${error}`);
   if (!data) return <div className='text-gray-600 text-sm p-6'>Loading booking details</div>;
@@ -762,10 +757,10 @@ const handleOpenPayment = async () => {
                 </button>
                 <button 
                     className={`bg-gray-800 hover:bg-gray-900 duration-100 text-white px-4 py-2 rounded ${!isOpenPaymentEnabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    onClick={handlePrintReceipt}
+                    onClick={handlePrintCompletionReceipt}
                     disabled={!isOpenPaymentEnabled}
                 >
-                    Print Receipt
+                    Print Completion Receipt
                 </button>
             </div>
             <div>

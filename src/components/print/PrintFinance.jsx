@@ -28,6 +28,12 @@ const PrintFinance = () => {
       return { amount, credit };
     }
 
+    // If this is a booking row (has bookno) apply booking-specific rules
+    if (item && (item.bookno || item._source === 'booking')) {
+      const amount = (parseFloat(item.cashamount || 0) || 0) + (parseFloat(item.qramount || 0) || 0) + (parseFloat(item.cardamount || 0) || 0);
+      return { amount: parseFloat(amount.toFixed(2)), credit: 0.00 };
+    }
+
     // If this is an installment row (including individual installment payments),
     // amount = cash + qr + card, credit = 0.00
     if (item && (item.installmentno || item._source === 'installment' || item._source === 'installment_payment')) {
@@ -129,6 +135,8 @@ const PrintFinance = () => {
             query = query.in('status', ['closed', 'pending', 'reopened']);
           } else if (table === 'transaction' || table === 'purchase') {
             query = query.eq('status', 'closed');
+          } else if (table === 'booking') {
+            query = query.in('status', ['closed']);
           }
           if (createdby.trim() !== '') query = query.eq('employeecreated', createdby);
           return query;
@@ -198,15 +206,17 @@ const PrintFinance = () => {
 
         let results = [];
         if (type === 'all') {
-          const [transactionData, purchaseData, installmentsData] = await Promise.all([
+          const [transactionData, purchaseData, installmentsData, bookingData] = await Promise.all([
             fetchTable('transaction'),
             fetchTable('purchase'),
             fetchInstallments(),
+            fetchTable('booking'),
           ]);
           results = [
             ...transactionData.map((item) => ({ ...item, _source: 'transaction' })),
             ...purchaseData.map((item) => ({ ...item, _source: 'purchase' })),
             ...installmentsData.map((item) => ({ ...item, _source: 'installment' })),
+            ...bookingData.map((item) => ({ ...item, _source: 'booking' })),
           ];
         } else if (type === 'transactions') {
           results = await fetchTable('transaction');
@@ -214,6 +224,8 @@ const PrintFinance = () => {
           results = await fetchTable('purchase');
         } else if (type === 'installments') {
           results = await fetchInstallments();
+        } else if (type === 'booking') {
+          results = await fetchTable('booking');
         } else {
           results = [];
         }
@@ -343,7 +355,7 @@ const PrintFinance = () => {
                   style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}
                 >
                   <td className="px-1 py-2 break-words max-w-0">{index + 1}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{item.refno || item.purchaseno || ''}</td>
+                  <td className="px-1 py-2 break-words max-w-0">{item.refno || item.purchaseno || item.bookno || ''}</td>
                   <td className="px-1 py-2 break-words max-w-0">{item.customername}</td>
                   <td className="px-1 py-2 break-words max-w-0">{item.inventory?.name}</td>
                   <td className="px-1 py-2 break-words max-w-0">{getPaymentTypes(item)}</td>
@@ -355,27 +367,6 @@ const PrintFinance = () => {
                 
               );
             })}
-                        {data.map((item, index) => {
-              const { amount, credit } = calculateAmountAndCredit(item);
-              return (
-                <tr
-                  key={index}
-                  className="break-inside-avoid uppercase border-b border-gray-300 align-top"
-                  style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}
-                >
-                  <td className="px-1 py-2 break-words max-w-0">{index + 1}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{item.refno || item.purchaseno || ''}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{item.customername}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{item.inventory?.name}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{getPaymentTypes(item)}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{formatDateTimeMY(item.date)}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{formatDateTimeMY(item.paymenttime)}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{amount.toFixed(2)}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{formatCredit(credit)}</td>
-                </tr>
-              );
-            })}
-
           </tbody>
         </table>
       </div>

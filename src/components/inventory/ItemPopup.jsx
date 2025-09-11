@@ -192,7 +192,6 @@ const ItemPopup = () => {
                 </tr>
               ) : currentData.length > 0 ? (
                 currentData.map((item, index) => {
-                  const formattedMakingCharges = parseFloat(item.makingcharges).toFixed(2);
                   return (
                     <tr
                       key={item.itemid}
