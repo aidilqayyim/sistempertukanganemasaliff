@@ -61,6 +61,16 @@ const PurchaseDetails = () => {
     setIsEditMode(!isEditMode);
   };
 
+  const getCurrentDateTimeLocal = () => {
+    const now = new Date();
+
+    // Convert to Malaysia Time (UTC+8)
+    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    const malaysiaTime = new Date(utc + 8 * 60 * 60000);
+
+    return malaysiaTime.toISOString(); // Return ISO string for database compatibility
+  };
+
   // Updated Cancel Purchase function
   const handleCancelPurchase = async () => {
     const confirmed = window.confirm('Are you sure you want to cancel this purchase?');
@@ -71,10 +81,13 @@ const PurchaseDetails = () => {
     try {
       const { purchaseno, inventory } = data;
 
-      // Step 1: Update the purchase status to cancelled
+      // Step 1: Update the purchase status to cancelled with the current timestamp
       const { error: cancelError } = await supabase
         .from('purchase')
-        .update({ status: 'cancelled' })
+        .update({
+          status: 'cancelled',
+          dateupdated: getCurrentDateTimeLocal(), // Add timestamp
+        })
         .eq('purchaseno', purchaseno);
 
       if (cancelError) {
@@ -82,13 +95,13 @@ const PurchaseDetails = () => {
         setLoading(false);
         return;
       }
-      
+
       // Step 2: Update the inventory status to lost
       const { error: inventoryError } = await supabase
         .from('inventory')
         .update({ status: 'lost (cancelled purchase)' })
         .eq('itemid', inventory.itemid);
-        
+
       if (inventoryError) {
         setError(inventoryError.message);
         setLoading(false);
@@ -107,13 +120,12 @@ const PurchaseDetails = () => {
       } else {
         setData(updatedData);
         setEditData(JSON.parse(JSON.stringify(updatedData)));
-        
+
         window.alert('Purchase has been cancelled.');
 
         navigate('/purchase/purchaseListing');
         return;
       }
-
     } catch (error) {
       setError(error.message);
       window.alert(`Error cancelling purchase: ${error.message}`);
@@ -124,28 +136,24 @@ const PurchaseDetails = () => {
 
   // Updated Save function - removed item change handling
   const handleSave = async () => {
-    const {
-      customername,
-      phoneno,
-      icno,
-      purchaseno
-    } = editData;
+    const { customername, phoneno, icno, purchaseno } = editData;
 
     if (!customername || !phoneno || !icno) {
-      window.alert("Please fill in all required fields.");
+      window.alert('Please fill in all required fields.');
       return;
     }
 
     setLoading(true);
 
     try {
-      // Update the purchase record
+      // Update the purchase record with the current timestamp
       const { error: purchaseError } = await supabase
         .from('purchase')
         .update({
           customername,
           phoneno,
-          icno
+          icno,
+          dateupdated: getCurrentDateTimeLocal(), // Add timestamp
         })
         .eq('purchaseno', purchaseno);
 
@@ -170,7 +178,6 @@ const PurchaseDetails = () => {
         setIsEditMode(false);
         window.alert('Purchase updated successfully.');
       }
-
     } catch (error) {
       setError(error.message);
       window.alert(`Error updating purchase: ${error.message}`);
@@ -324,14 +331,14 @@ const PurchaseDetails = () => {
                 name='date'
                 value={formData.date
                         ? new Date(formData.date)
-                            .toLocaleString('en-GB', {
+                            .toLocaleString('en-MY', {
                               day: '2-digit',
                               month: '2-digit',
                               year: '2-digit',
                               hour: '2-digit',
                               minute: '2-digit',
                               second: '2-digit',
-                              hour12: false
+                              hour12: true
                             })
                             .replace(',', '')
                         : '-'}

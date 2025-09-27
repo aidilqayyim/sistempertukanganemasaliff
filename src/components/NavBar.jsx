@@ -118,14 +118,17 @@ const NavBar = () => {
                     <Plus size={16} className="mr-3" />
                     <span>Add Transaction</span>
                   </NavLink>
-                              <div className="mt-1">
+                </div>
+              )}
+            </div>
+            <div className="mt-1">
               <button 
                 onClick={() => setBulkOrderOpen(!bulkOrderOpen)}
                 className="w-full flex items-center justify-between px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out group"
               >
                 <div className="flex items-center">
                   <Layers size={18} className="mr-3" />
-                  <span>Bulk Purchase</span>
+                  <span>Bulk Order</span>
                 </div>
                 {bulkOrderOpen || isBulkOrderPage ? 
                   <ChevronDown size={16} /> : 
@@ -135,21 +138,19 @@ const NavBar = () => {
               
               {(bulkOrderOpen || isBulkOrderPage) && (
                 <div className="ml-2 mt-1 border-l border-gray-700 pl-2 space-y-1">
-                  <NavLink to="" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
+                  <NavLink to="/bulkorder/bulkorderListing" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
                     <History size={16} className="mr-3" />
-                    <span>Bulk Purchase History</span>
+                    <span>Bulk Order History</span>
                   </NavLink>
-                  <NavLink to="" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
+                  <NavLink to="/bulkorder/addBulkOrder" className={({isActive}) => isActive ? "flex items-center px-3 py-2 text-white bg-yellow-800 rounded" : "flex items-center px-3 py-2 text-gray-300 rounded hover:bg-yellow-800 hover:text-white duration-100 ease-in-out"}>
                     <Plus size={16} className="mr-3" />
-                    <span>Add Bulk Purchase</span>
+                    <span>Add Bulk Order</span>
                   </NavLink>
                 </div>
               )}
             </div>
 
-                </div>
-              )}
-            </div>
+
             
             <div className="mt-1">
               <button 

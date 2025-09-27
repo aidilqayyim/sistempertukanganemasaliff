@@ -205,7 +205,8 @@ const handleSave = async () => {
   purchase: [],
   booking: [],
   transaction: [],
-  installments: []
+  installments: [],
+  bulkorder: []
 });
 
 useEffect(() => {
@@ -214,11 +215,12 @@ useEffect(() => {
   const fetchRelatedRecords = async () => {
     setLoading(true);
 
-    const [purchaseRes, bookingRes, transactionRes, installmentsRes] = await Promise.all([
+    const [purchaseRes, bookingRes, transactionRes, installmentsRes, bulkOrderItemsRes] = await Promise.all([
       supabase.from('purchase').select('*').eq('itemid', itemid).order('purchaseno', { ascending: true }),
       supabase.from('booking').select('*').eq('itemid', itemid).order('bookno', { ascending: true }),
       supabase.from('transaction').select('*').eq('itemid', itemid).order('refno', { ascending: true }),
       supabase.from('installments').select('*').eq('itemid', itemid).order('installmentno', { ascending: true }),
+      supabase.from('bulkorder_items').select('bulkno').eq('itemid', itemid)
     ]);
 
     // ✅ DEBUGGING: Log each result here
@@ -226,15 +228,30 @@ useEffect(() => {
     console.log('Booking Records:', bookingRes.data);
     console.log('Transaction Records:', transactionRes.data);
     console.log('Installment Records:', installmentsRes.data);
+    console.log('Bulk Order Items:', bulkOrderItemsRes.data);
 
-    if (purchaseRes.error || bookingRes.error || transactionRes.error || installmentsRes.error) {
-      setError(purchaseRes.error?.message || bookingRes.error?.message || transactionRes.error?.message || installmentsRes.error?.message);
+    // Fetch bulk order details if bulk order items exist
+    let bulkOrderRes = { data: [], error: null };
+    if (bulkOrderItemsRes.data && bulkOrderItemsRes.data.length > 0) {
+      const bulknos = bulkOrderItemsRes.data.map(item => item.bulkno);
+      bulkOrderRes = await supabase
+        .from('bulkorder')
+        .select('*')
+        .in('bulkno', bulknos)
+        .order('bulkno', { ascending: true });
+      
+      console.log('Bulk Order Records:', bulkOrderRes.data);
+    }
+
+    if (purchaseRes.error || bookingRes.error || transactionRes.error || installmentsRes.error || bulkOrderItemsRes.error || bulkOrderRes.error) {
+      setError(purchaseRes.error?.message || bookingRes.error?.message || transactionRes.error?.message || installmentsRes.error?.message || bulkOrderItemsRes.error?.message || bulkOrderRes.error?.message);
     } else {
       setRelatedRecords({
         purchase: purchaseRes.data || [],
         booking: bookingRes.data || [],
         transaction: transactionRes.data || [],
-        installments: installmentsRes.data || []
+        installments: installmentsRes.data || [],
+        bulkorder: bulkOrderRes.data || []
       });
     }
 
@@ -555,7 +572,8 @@ const handleMarkAsFound = async () => {
                 {(relatedRecords.purchase.length === 0 &&
                   relatedRecords.booking.length === 0 &&
                   relatedRecords.transaction.length === 0 &&
-                  relatedRecords.installments.length === 0) ? (
+                  relatedRecords.installments.length === 0 &&
+                  relatedRecords.bulkorder.length === 0) ? (
                   <div className="text-center text-gray-500">No existing record found</div>
                 ) : (
                   <>
@@ -584,7 +602,7 @@ const handleMarkAsFound = async () => {
                                 <td className="border px-2 py-2">                      
                                   {record.date
                                     ? new Date(record.date)
-                                        .toLocaleString('en-GB', {
+                                        .toLocaleString('en-MY', {
                                           day: '2-digit',
                                           month: '2-digit',
                                           year: '2-digit',
@@ -630,7 +648,7 @@ const handleMarkAsFound = async () => {
                                 <td className="border px-2 py-2">                      
                                   {record.date
                                     ? new Date(record.date)
-                                        .toLocaleString('en-GB', {
+                                        .toLocaleString('en-MY', {
                                           day: '2-digit',
                                           month: '2-digit',
                                           year: '2-digit',
@@ -707,7 +725,52 @@ const handleMarkAsFound = async () => {
                                 <td className="border px-2 py-2">                       
                                   {record.date
                                     ? new Date(record.date)
-                                        .toLocaleString('en-GB', {
+                                        .toLocaleString('en-MY', {
+                                          day: '2-digit',
+                                          month: '2-digit',
+                                          year: '2-digit',
+                                          hour: '2-digit',
+                                          minute: '2-digit',
+                                          second: '2-digit',
+                                          hour12: true
+                                        })
+                                        .replace(',', '')
+                                    : '-'
+                                  }
+                                </td>
+                                <td className="border px-2 py-2">{record.customername}</td>
+                                <td className="border px-2 py-2">{record.status.toUpperCase()}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </>
+                    )}
+
+                    {relatedRecords.bulkorder && relatedRecords.bulkorder.length > 0 && (
+                      <>
+                        <div className="font-medium text-gray-700 mt-2 mb-2 text-base">Bulk Orders</div>
+                        <table className="w-full border text-sm mb-4 text-center text-gray-600">
+                          <thead className="bg-gray-100">
+                            <tr className='bg-yellow-600 text-white text-sm'>
+                              <th className="border px-2 py-2 font-semibold">Bulk Order No</th>
+                              <th className="border px-2 py-2 font-semibold">Date</th>
+                              <th className="border px-2 py-2 font-semibold">Customer Name</th>
+                              <th className="border px-2 py-2 font-semibold">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className='uppercase'>
+                            {relatedRecords.bulkorder.map((record, index) => (
+                              <tr key={record.bulkno} className={`text-sm hover:bg-gray-200 duration-200 ${index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'}`}>
+                                <td className="p-2 border text-center">
+                                  <Link to={`/bulktransaction/bulkorderDetails?bulkNo=${record.bulkno}`} className="text-blue-500 hover:text-blue-700 underline uppercase">
+                                    {record.bulkno}
+                                  </Link>
+                                </td>
+                                <td className="border px-2 py-2">                       
+                                  {record.date
+                                    ? new Date(record.date)
+                                        .toLocaleString('en-MY', {
                                           day: '2-digit',
                                           month: '2-digit',
                                           year: '2-digit',

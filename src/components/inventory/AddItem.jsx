@@ -7,37 +7,21 @@ const AddItem = () => {
   const { userData } = UserAuth();
   const navigate = useNavigate();
 
-  // Malaysia timestamp for display (DD/MM/YY HH:mm AM/PM)
-  const getCurrentMalaysiaTimestampDisplay = () => {
+  const getCurrentDateTimeLocal = () => {
     const now = new Date();
-    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
-    const malaysiaTime = new Date(utc + 8 * 60 * 60000);
-    
-    return malaysiaTime.toLocaleString('en-MY', {
-      day: '2-digit',
-      month: '2-digit',
-      year: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
-    }).replace(',', '');
-  };
 
-  // Malaysia timestamp for database (DD/MM/YY HH:mm:ss)
-  const getCurrentMalaysiaTimestampDB = () => {
-    const now = new Date();
+    // Convert to Malaysia Time (UTC+8)
     const utc = now.getTime() + now.getTimezoneOffset() * 60000;
     const malaysiaTime = new Date(utc + 8 * 60 * 60000);
-    
-    return malaysiaTime.toLocaleString('en-MY', {
-      day: '2-digit',
-      month: '2-digit',
-      year: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
-    }).replace(',', '');
+
+    const year = malaysiaTime.getFullYear();
+    const month = String(malaysiaTime.getMonth() + 1).padStart(2, '0');
+    const day = String(malaysiaTime.getDate()).padStart(2, '0');
+    const hours = String(malaysiaTime.getHours()).padStart(2, '0');
+    const minutes = String(malaysiaTime.getMinutes()).padStart(2, '0');
+    const seconds = String(malaysiaTime.getSeconds()).padStart(2, '0');
+
+    return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`; // Include seconds
   };
 
   const [form, setForm] = useState({
@@ -45,7 +29,7 @@ const AddItem = () => {
     weight: '',
     purity: '',
     type: '',
-    datecreated: getCurrentMalaysiaTimestampDisplay(),
+    datecreated: getCurrentDateTimeLocal(),
     employeecreated: userData?.username || '',
     status: 'available',
   });
@@ -101,7 +85,7 @@ const AddItem = () => {
       weight: formatWeight(form.weight),
       purity: form.purity,
       type: form.type,
-      datecreated: getCurrentMalaysiaTimestampDB(),
+      datecreated: getCurrentDateTimeLocal(),
       employeecreated: form.employeecreated,
       status: form.status,
     };
@@ -117,7 +101,7 @@ const AddItem = () => {
         weight: '',
         purity: '',
         type: '',
-        datecreated: getCurrentMalaysiaTimestampDisplay(),
+        datecreated: getCurrentDateTimeLocal(),
         employeecreated: userData?.username || '',
         status: 'available',
       });
@@ -201,7 +185,7 @@ const AddItem = () => {
                 <label className="block text-gray-600 mb-1">Date Created</label>
                 <input
                   name="datecreated"
-                  type="text"
+                  type="datetime-local"
                   value={form.datecreated}
                   readOnly
                   className='border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase mb-3'

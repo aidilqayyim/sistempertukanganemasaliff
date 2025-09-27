@@ -21,8 +21,9 @@ const AddTransaction = () => {
     const day = String(malaysiaTime.getDate()).padStart(2, '0');
     const hours = String(malaysiaTime.getHours()).padStart(2, '0');
     const minutes = String(malaysiaTime.getMinutes()).padStart(2, '0');
+    const seconds = String(malaysiaTime.getSeconds()).padStart(2, '0');
 
-    return `${year}-${month}-${day}T${hours}:${minutes}`;
+    return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`; // Include seconds
   };
 
   const [form, setForm] = useState({

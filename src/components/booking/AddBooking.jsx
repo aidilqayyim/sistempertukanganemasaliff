@@ -37,21 +37,21 @@ const AddBooking = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   
-  // Get current Malaysia timestamp
-  const getCurrentMalaysiaTimestamp = () => {
+  const getCurrentDateTimeLocal = () => {
     const now = new Date();
+
+    // Convert to Malaysia Time (UTC+8)
     const utc = now.getTime() + now.getTimezoneOffset() * 60000;
     const malaysiaTime = new Date(utc + 8 * 60 * 60000);
-    
-    return malaysiaTime.toLocaleString('en-MY', {
-      day: '2-digit',
-      month: '2-digit',
-      year: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
-    }).replace(',', '');
+
+    const year = malaysiaTime.getFullYear();
+    const month = String(malaysiaTime.getMonth() + 1).padStart(2, '0');
+    const day = String(malaysiaTime.getDate()).padStart(2, '0');
+    const hours = String(malaysiaTime.getHours()).padStart(2, '0');
+    const minutes = String(malaysiaTime.getMinutes()).padStart(2, '0');
+    const seconds = String(malaysiaTime.getSeconds()).padStart(2, '0');
+
+    return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`; // Include seconds
   };
   
   const [itemDetails, setItemDetails] = useState({
@@ -108,7 +108,7 @@ const AddBooking = () => {
         weight: formatWeight(itemDetails.weight),
         status: 'reserved',
         employeecreated: userData.username,
-        datecreated: getCurrentMalaysiaTimestamp()
+        datecreated: getCurrentDateTimeLocal()
       };
 
       const { error: inventoryError } = await supabase
@@ -139,7 +139,7 @@ const AddBooking = () => {
       const bookingData = {
         ...form,
         itemid: generatedItemId,
-        date: getCurrentMalaysiaTimestamp()
+        date: getCurrentDateTimeLocal()
       };
 
       const { error: bookingError } = await supabase

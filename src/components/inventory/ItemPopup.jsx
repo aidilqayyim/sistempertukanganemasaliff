@@ -180,7 +180,7 @@ const ItemPopup = () => {
                 <th className="p-2 border w-[100px]">Weight (g)</th>
                 <th className="p-2 border w-[100px]">Purity</th>
                 <th className="p-2 border w-[120px]">Status</th>
-                <th className="p-2 border w-[130px]">Date Created</th>
+                <th className="p-2 border w-[150px]">Date Created</th>
               </tr>
             </thead>
             <tbody className="text-gray-600 text-xs">
