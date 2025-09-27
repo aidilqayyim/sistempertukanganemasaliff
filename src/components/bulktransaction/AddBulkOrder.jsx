@@ -35,16 +35,6 @@ const AddBulkOrder = () => {
     status: 'open'
   });
 
-  const [isInstallment, setIsInstallment] = useState(false);
-
-  const [itemDetails, setItemDetails] = useState({
-    name: '',
-    type: '',
-    purity: '',
-    weight: '0.00',
-    employeecreated: ''
-  });
-
   const [items, setItems] = useState([]); // State to store multiple items
 
   useEffect(() => {
@@ -64,21 +54,6 @@ const AddBulkOrder = () => {
       const itemId = event.data.selectedItem;
       setForm(prev => ({ ...prev, itemid: itemId }));
 
-      const { data: inventoryData, error } = await supabase
-        .from('inventory')
-        .select('*')
-        .eq('itemid', itemId)
-        .single();
-
-      if (!error && inventoryData) {
-        setItemDetails({
-          name: inventoryData.name || '',
-          type: inventoryData.type || '',
-          purity: inventoryData.purity || '',
-          weight: inventoryData.weight || '0.00',
-          employeecreated: inventoryData.employeecreated || ''
-        });
-      }
     }
   };
 
