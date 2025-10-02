@@ -210,12 +210,22 @@ const TransactionDetails = () => {
 
       if (installmentError) throw installmentError;
 
+      // Check in bulk orders (exclude cancelled status)
+      const { data: bulkOrderData, error: bulkOrderError } = await supabase
+        .from('bulkorder_items')
+        .select('itemid, bulkno, bulkorder!inner(status)')
+        .eq('itemid', itemid)
+        .neq('bulkorder.status', 'cancelled');
+
+      if (bulkOrderError) throw bulkOrderError;
+
       // Return true if item is used in any other table/transaction (excluding cancelled)
       return (
         (purchaseData && purchaseData.length > 0) ||
         (transactionData && transactionData.length > 0) ||
         (bookingData && bookingData.length > 0) ||
-        (installmentData && installmentData.length > 0)
+        (installmentData && installmentData.length > 0) ||
+        (bulkOrderData && bulkOrderData.length > 0)
       );
     } catch (error) {
       console.error('Error checking item usage:', error);

@@ -206,7 +206,7 @@ const AddBulkOrder = () => {
         status: 'open',
       });
       setItems([]);
-      navigate('/bulktransaction/bulkOrderListing');
+      navigate('/bulkorder/bulkorderListing');
     } catch (error) {
       window.alert('An error occurred while adding the bulk order.');
     } finally {

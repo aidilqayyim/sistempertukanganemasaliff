@@ -129,19 +129,30 @@ const BookingDetails = () => {
         .neq('status', 'cancelled');
       
       if (installmentError) throw installmentError;
+
+      // Check in bulk orders (exclude cancelled status)
+      const { data: bulkOrderData, error: bulkOrderError } = await supabase
+        .from('bulkorder_items')
+        .select('itemid, bulkno, bulkorder!inner(status)')
+        .eq('itemid', itemid)
+        .neq('bulkorder.status', 'cancelled');
+
+      if (bulkOrderError) throw bulkOrderError;
       
       // Check if item is used in any other table/booking (excluding cancelled)
       const isUsed = (
         (transactionData && transactionData.length > 0) ||
         (bookingData && bookingData.length > 0) ||
-        (installmentData && installmentData.length > 0)
+        (installmentData && installmentData.length > 0) ||
+        (bulkOrderData && bulkOrderData.length > 0)
       );
 
       // NEW LOGIC: Check if all usages have "open" status
       const allStatuses = [
         ...(transactionData || []).map(item => item.status),
         ...(bookingData || []).map(item => item.status),
-        ...(installmentData || []).map(item => item.status)
+        ...(installmentData || []).map(item => item.status),
+        ...(bulkOrderData || []).map(item => item.bulkorder.status)
       ];
 
       const allStatusesAreOpen = allStatuses.length > 0 && allStatuses.every(status => status.toLowerCase() === 'open');
@@ -152,7 +163,8 @@ const BookingDetails = () => {
         statusCounts: {
           transaction: transactionData?.length || 0,
           booking: bookingData?.length || 0,
-          installments: installmentData?.length || 0
+          installments: installmentData?.length || 0,
+          bulkorders: bulkOrderData?.length || 0
         }
       };
     } catch (error) {

@@ -763,7 +763,7 @@ const handleMarkAsFound = async () => {
                             {relatedRecords.bulkorder.map((record, index) => (
                               <tr key={record.bulkno} className={`text-sm hover:bg-gray-200 duration-200 ${index % 2 === 0 ? 'bg-gray-50' : 'bg-gray-100'}`}>
                                 <td className="p-2 border text-center">
-                                  <Link to={`/bulktransaction/bulkorderDetails?bulkNo=${record.bulkno}`} className="text-blue-500 hover:text-blue-700 underline uppercase">
+                                  <Link to={`/bulkorder/bulkorderDetails?bulkNo=${record.bulkno}`} className="text-blue-500 hover:text-blue-700 underline uppercase">
                                     {record.bulkno}
                                   </Link>
                                 </td>

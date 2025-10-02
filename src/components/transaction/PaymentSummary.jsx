@@ -470,12 +470,22 @@ const checkItemUsageAndStatus = async (itemid, currentRefno) => {
     
     if (installmentError) throw installmentError;
 
-    // Collect all statuses
+    // Check in bulk orders (exclude cancelled status)
+    const { data: bulkOrderData, error: bulkOrderError } = await supabase
+      .from('bulkorder_items')
+      .select('itemid, bulkno, bulkorder!inner(status)')
+      .eq('itemid', itemid)
+      .neq('bulkorder.status', 'cancelled');
+
+    if (bulkOrderError) throw bulkOrderError;
+
+    // Collect all statuses including bulk orders
     const allStatuses = [
       ...(purchaseData || []).map(item => item.status),
       ...(transactionData || []).map(item => item.status),
       ...(bookingData || []).map(item => item.status),
-      ...(installmentData || []).map(item => item.status)
+      ...(installmentData || []).map(item => item.status),
+      ...(bulkOrderData || []).map(item => item.bulkorder.status)
     ];
 
     // Check different status conditions
@@ -496,7 +506,8 @@ const checkItemUsageAndStatus = async (itemid, currentRefno) => {
       (purchaseData && purchaseData.length > 0) ||
       (transactionData && transactionData.length > 0) ||
       (bookingData && bookingData.length > 0) ||
-      (installmentData && installmentData.length > 0)
+      (installmentData && installmentData.length > 0) ||
+      (bulkOrderData && bulkOrderData.length > 0)
     );
 
     return {
@@ -508,7 +519,8 @@ const checkItemUsageAndStatus = async (itemid, currentRefno) => {
         purchase: purchaseData?.length || 0,
         transaction: transactionData?.length || 0,
         booking: bookingData?.length || 0,
-        installments: installmentData?.length || 0
+        installments: installmentData?.length || 0,
+        bulkorders: bulkOrderData?.length || 0
       },
       allStatuses
     };

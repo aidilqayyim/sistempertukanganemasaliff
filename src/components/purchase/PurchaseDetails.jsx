@@ -61,16 +61,6 @@ const PurchaseDetails = () => {
     setIsEditMode(!isEditMode);
   };
 
-  const getCurrentDateTimeLocal = () => {
-    const now = new Date();
-
-    // Convert to Malaysia Time (UTC+8)
-    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
-    const malaysiaTime = new Date(utc + 8 * 60 * 60000);
-
-    return malaysiaTime.toISOString(); // Return ISO string for database compatibility
-  };
-
   // Updated Cancel Purchase function
   const handleCancelPurchase = async () => {
     const confirmed = window.confirm('Are you sure you want to cancel this purchase?');
@@ -86,7 +76,6 @@ const PurchaseDetails = () => {
         .from('purchase')
         .update({
           status: 'cancelled',
-          dateupdated: getCurrentDateTimeLocal(), // Add timestamp
         })
         .eq('purchaseno', purchaseno);
 
@@ -153,7 +142,6 @@ const PurchaseDetails = () => {
           customername,
           phoneno,
           icno,
-          dateupdated: getCurrentDateTimeLocal(), // Add timestamp
         })
         .eq('purchaseno', purchaseno);
 

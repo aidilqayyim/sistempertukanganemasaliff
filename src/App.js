@@ -33,6 +33,7 @@ import PrintInstallment from "./components/transaction/printInstallment";
 import BulkListing from "./components/bulktransaction/BulkListing";
 import BulkDetails from "./components/bulktransaction/BulkDetails";
 import AddBulkOrder from "./components/bulktransaction/AddBulkOrder";
+import PrintBulkOrder from "./components/bulktransaction/PrintBulkOrder";
 
 function App() {
   return (
@@ -42,6 +43,7 @@ function App() {
           
           <Route path="/transaction/printInstallment" element={<ProtectedRoute><PrintInstallment /></ProtectedRoute>}/>
           <Route path="/transaction/printTransaction" element={<PrintTransaction />}/>
+          <Route path="/bulkorder/printBulkOrder" element={<PrintBulkOrder />}/>
           <Route path="/purchase/printPurchase" element={<PrintPurchase />}/>
           <Route path="/inventory/itemPopup" element={<ItemPopup />}/>
           <Route path="/finance/print" element={<PrintFinance />}/>

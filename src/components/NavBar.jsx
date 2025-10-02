@@ -25,7 +25,7 @@ const NavBar = () => {
   const isTransactionPage = location.pathname.startsWith("/transaction");
   const isInventoryPage = location.pathname.startsWith("/inventory");
   const isPurchasePage = location.pathname.startsWith("/purchase");
-  const isBulkOrderPage = location.pathname.startsWith("/bulk-order");
+  const isBulkOrderPage = location.pathname.startsWith("/bulkorder");
 
   const [inventoryOpen, setInventoryOpen] = useState(isInventoryPage);
   const [bookingOpen, setBookingOpen] = useState(isBookingPage);
