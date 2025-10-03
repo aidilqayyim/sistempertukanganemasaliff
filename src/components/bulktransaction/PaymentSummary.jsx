@@ -29,6 +29,23 @@ const PaymentSummary = ({ isDisabled = false }) => {
   const search = new URLSearchParams(useLocation().search);
   const bulkno = search.get("bulkNo");
 
+  const getCurrentDateTimeLocal = () => {
+    const now = new Date();
+
+    // Convert to Malaysia Time (UTC+8)
+    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    const malaysiaTime = new Date(utc + 8 * 60 * 60000);
+
+    const year = malaysiaTime.getFullYear();
+    const month = String(malaysiaTime.getMonth() + 1).padStart(2, '0');
+    const day = String(malaysiaTime.getDate()).padStart(2, '0');
+    const hours = String(malaysiaTime.getHours()).padStart(2, '0');
+    const minutes = String(malaysiaTime.getMinutes()).padStart(2, '0');
+    const seconds = String(malaysiaTime.getSeconds()).padStart(2, '0');
+
+    return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`; // Include seconds
+  };
+
   // Fetch bulk order data
   useEffect(() => {
     if (!bulkno) return;
@@ -284,7 +301,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
           qramount: parseFloat(qrAmt) || 0,
           cardamount: parseFloat(cardAmt) || 0,
           paymenttype: paymentType || null,
-          total: parseFloat(total).toFixed(2) || 0,
+          // total removed
           notes: notes || null,
         })
         .eq('bulkno', bulkno);
@@ -316,31 +333,17 @@ const PaymentSummary = ({ isDisabled = false }) => {
   const handleAcceptPayment = async () => {
     const creditAmount = calculateCreditAmount();
     const creditValue = parseFloat(creditAmount);
-    
     if (creditValue !== 0) {
       const creditDisplay = creditValue > 0 ? `+RM${Math.abs(creditValue).toFixed(2)}` : `-RM${Math.abs(creditValue).toFixed(2)}`;
       const message = `There is a credit amount of ${creditDisplay}. Do you still want to accept payment?`;
-      
       const confirmAccept = window.confirm(message);
       if (!confirmAccept) {
         return;
       }
     }
-    
     setLoading(true);
-
+    // Get current date in DD/MM/YYYY format
     try {
-      // Get current timestamp for paymenttime
-      const currentTime = new Date().toLocaleString('en-MY', {
-        day: '2-digit',
-        month: '2-digit',
-        year: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-      }).replace(',', '');
-
       const { error } = await supabase
         .from('bulkorder')
         .update({
@@ -349,13 +352,12 @@ const PaymentSummary = ({ isDisabled = false }) => {
           qramount: parseFloat(qrAmt) || 0,
           cardamount: parseFloat(cardAmt) || 0,
           paymenttype: paymentType || null,
-          total: parseFloat(total).toFixed(2) || 0,
+          // total removed
           notes: notes || null,
           status: 'pending',
-          paymenttime: currentTime,
+          paymenttime: getCurrentDateTimeLocal(),
         })
         .eq('bulkno', bulkno);
-      
       if (error) {
         setError(error.message);
         window.alert(`Error accepting payment: ${error.message}`);
@@ -375,15 +377,6 @@ const PaymentSummary = ({ isDisabled = false }) => {
     setLoading(true);
     
     try {
-      const currentTime = new Date().toLocaleString('en-MY', {
-        day: '2-digit',
-        month: '2-digit',
-        year: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-      }).replace(',', '');
 
       // Update bulk order status to closed
       const { error: bulkOrderError } = await supabase
@@ -396,8 +389,8 @@ const PaymentSummary = ({ isDisabled = false }) => {
           paymenttype: paymentType || null,
           notes: notes || null,
           status: 'closed',
-          paymenttime: currentTime,
-          total: parseFloat(total).toFixed(2) || 0
+          paymenttime: getCurrentDateTimeLocal(),
+          // total removed
         })
         .eq('bulkno', bulkno);
       

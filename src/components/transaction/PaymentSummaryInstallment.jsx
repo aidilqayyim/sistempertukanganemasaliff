@@ -22,6 +22,23 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
   const search = new URLSearchParams(useLocation().search);
   const installmentno = search.get("InstallmentNo");
 
+  const getCurrentDateTimeLocal = () => {
+    const now = new Date();
+
+    // Convert to Malaysia Time (UTC+8)
+    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    const malaysiaTime = new Date(utc + 8 * 60 * 60000);
+
+    const year = malaysiaTime.getFullYear();
+    const month = String(malaysiaTime.getMonth() + 1).padStart(2, '0');
+    const day = String(malaysiaTime.getDate()).padStart(2, '0');
+    const hours = String(malaysiaTime.getHours()).padStart(2, '0');
+    const minutes = String(malaysiaTime.getMinutes()).padStart(2, '0');
+    const seconds = String(malaysiaTime.getSeconds()).padStart(2, '0');
+
+    return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`; // Include seconds
+  };
+
   // Fetch installment data and gold price
   console.log('PaymentSummaryInstallment isDisabled:', isDisabled);
 
@@ -188,7 +205,6 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
         .from('installments')
         .update({
           workmanship: workmanshipToSave.toFixed(2),
-          total: total.toFixed(2),
           status: 'pending'
         })
         .eq('installmentno', installmentno);
@@ -233,35 +249,22 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
         window.alert('Installment number is missing.');
         return;
       }
-
       const confirmUpdate = window.confirm(`Are you sure you want to update the payment? Subtotal: RM${subtotal}`);
       if (!confirmUpdate) return;
-
-      const currentDateTime = new Date().toLocaleString('en-MY', {
-        day: '2-digit',
-        month: '2-digit',
-        year: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      }).replace(',', '');
 
       const paymentData = {
         installmentno,
         cashamount: parseFloat(cashAmount) || 0,
         qramount: parseFloat(qrAmount) || 0,
         cardamount: parseFloat(cardAmount) || 0,
-        paymenttime: currentDateTime,
+        paymenttime: getCurrentDateTimeLocal(),
         creditleft: parseFloat(currentCredit) || 0,
       };
-
+      
       try {
         const { error } = await supabase
           .from('installments_payment')
           .insert(paymentData);
-
         if (error) {
           console.error('Error updating payment:', error);
           window.alert(`Error updating payment: ${error.message}`);

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../../supabaseClient';
 import { useLocation } from 'react-router-dom';
 import '../print/finance.css';
@@ -10,40 +10,38 @@ const PrintFinance = () => {
   const customername = queryParams.get('customername') || '';
   const datefrom = queryParams.get('datefrom') || '';
   const dateto = queryParams.get('dateto') || '';
-  const type = queryParams.get('type') || 'all';
-  const paymenttype = queryParams.get('paymenttype') || '';
+  const typeParam = queryParams.get('type') || '';
+  const type = useMemo(() => typeParam ? typeParam.split(',') : ['transactions', 'goldpurchase', 'installments', 'booking', 'bulkorder'], [typeParam]);
+  const paymenttypeParam = queryParams.get('paymenttype') || '';
+  const paymenttype = useMemo(() => paymenttypeParam ? paymenttypeParam.split(',') : ['qr transfer', 'cash', 'card'], [paymenttypeParam]);
   const createdby = queryParams.get('createdby') || '';
 
   const [data, setData] = useState([]);
   const [error, setError] = useState(null);
 
   const calculateAmountAndCredit = (item) => {
-    // If this is a purchase row (has purchaseno) apply purchase-specific rules
+    // PURCHASE: amount = 0.00, credit = -(cashamount + qramount)
     if (item && item.purchaseno) {
-      const paidCashQr = (parseFloat(item.cashamount || 0) || 0) + (parseFloat(item.qramount || 0) || 0);
-      const total = parseFloat(item.total || 0) || 0;
-      const amount = parseFloat((total - paidCashQr).toFixed(2));
-      // Put sum(cash+qr) into credit with inverted sign per requirements
-      const credit = parseFloat((-paidCashQr).toFixed(2));
-      return { amount, credit };
+      const cash = parseFloat(item.cashamount || 0) || 0;
+      const qr = parseFloat(item.qramount || 0) || 0;
+      return { amount: 0.00, credit: parseFloat((-1 * (cash + qr)).toFixed(2)) };
     }
 
-    // If this is a booking row (has bookno) apply booking-specific rules
-    if (item && (item.bookno || item._source === 'booking')) {
-      const amount = (parseFloat(item.cashamount || 0) || 0) + (parseFloat(item.qramount || 0) || 0) + (parseFloat(item.cardamount || 0) || 0);
-      return { amount: parseFloat(amount.toFixed(2)), credit: 0.00 };
+    // BOOKING, INSTALLMENTS, BULKORDER, TRANSACTIONS: amount = cash + qr + card, credit = 0.00
+    if (
+      (item && (item.bookno || item._source === 'booking')) ||
+      (item && (item.installmentno || item._source === 'installment' || item._source === 'installment_payment')) ||
+      (item && (item.bulkno || item._source === 'bulkorder')) ||
+      (item && (item.refno || item._source === 'transaction'))
+    ) {
+      const cash = parseFloat(item.cashamount || 0) || 0;
+      const qr = parseFloat(item.qramount || 0) || 0;
+      const card = parseFloat(item.cardamount || 0) || 0;
+      return { amount: parseFloat((cash + qr + card).toFixed(2)), credit: 0.00 };
     }
 
-    // If this is an installment row (including individual installment payments),
-    // amount = cash + qr + card, credit = 0.00
-    if (item && (item.installmentno || item._source === 'installment' || item._source === 'installment_payment')) {
-      const amount = (parseFloat(item.cashamount || 0) || 0) + (parseFloat(item.qramount || 0) || 0) + (parseFloat(item.cardamount || 0) || 0);
-      return { amount: parseFloat(amount.toFixed(2)), credit: 0.00 };
-    }
-
-    // Transactions and other non-purchase rows: amount = cash + qr + card, credit = 0.00
-    const amount = (parseFloat(item.cashamount || 0) || 0) + (parseFloat(item.qramount || 0) || 0) + (parseFloat(item.cardamount || 0) || 0);
-    return { amount: parseFloat(amount.toFixed(2)), credit: 0.00 };
+    // Default fallback
+    return { amount: 0.00, credit: 0.00 };
   };
 
   const getPaymentTypes = (item) => {
@@ -86,9 +84,11 @@ const PrintFinance = () => {
 
   const getCurrentDate = () => {
     const today = new Date();
-    return `${today.getDate().toString().padStart(2, '0')}/${(today.getMonth() + 1)
-      .toString()
-      .padStart(2, '0')}/${today.getFullYear()}`;
+    return today.toLocaleDateString('en-MY', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
   };
 
   const getCurrentTime = () => {
@@ -97,7 +97,7 @@ const PrintFinance = () => {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
-      hour12: true,
+      hour12: false,
     });
   };
 
@@ -108,7 +108,7 @@ const PrintFinance = () => {
     return date.toLocaleString('en-MY', {
       day: '2-digit',
       month: '2-digit',
-      year: '2-digit',
+      year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
@@ -124,12 +124,11 @@ const PrintFinance = () => {
 
         const filters = (query, table) => {
           if (customername.trim() !== '') query = query.ilike('customername', `%${customername}%`);
-          if (datefrom && dateto) query = query.gte('date', datefrom).lte('date', dateto);
+          if (datefrom && dateto) query = query.gte('paymenttime', datefrom).lte('paymenttime', dateto);
           else {
-            if (datefrom) query = query.gte('date', datefrom);
-            if (dateto) query = query.lte('date', dateto);
+            if (datefrom) query = query.gte('paymenttime', datefrom);
+            if (dateto) query = query.lte('paymenttime', dateto);
           }
-          if (paymenttype && paymenttype !== 'all') query = query.eq('paymenttype', paymenttype);
           // Apply fixed status filters per table
           if (table === 'installments') {
             query = query.in('status', ['closed', 'pending', 'reopened']);
@@ -137,6 +136,8 @@ const PrintFinance = () => {
             query = query.eq('status', 'closed');
           } else if (table === 'booking') {
             query = query.in('status', ['closed']);
+          } else if (table === 'bulkorder') {
+            query = query.eq('status', 'closed');
           }
           if (createdby.trim() !== '') query = query.eq('employeecreated', createdby);
           return query;
@@ -149,23 +150,68 @@ const PrintFinance = () => {
             .order('date', { ascending: false })
             .order('paymenttime', { ascending: false });
           if (error) throw error;
-          return data || [];
+          let filtered = data || [];
+          if (paymenttype && paymenttype.length > 0) {
+            filtered = filtered.filter(row => {
+              // For purchase: only cashamount and qramount
+              if (table === 'purchase') {
+                let match = false;
+                if (paymenttype.includes('cash') && parseFloat(row.cashamount || 0)) match = true;
+                if (paymenttype.includes('qr transfer') && parseFloat(row.qramount || 0)) match = true;
+                return match;
+              } else {
+                let match = false;
+                if (paymenttype.includes('cash') && parseFloat(row.cashamount || 0)) match = true;
+                if (paymenttype.includes('qr transfer') && parseFloat(row.qramount || 0)) match = true;
+                if (paymenttype.includes('card') && parseFloat(row.cardamount || 0)) match = true;
+                return match;
+              }
+            });
+          }
+          return filtered;
         };
 
         const fetchInstallments = async () => {
-          let query = supabase.from('installments').select(`*, inventory:itemid ( name )`);
-          query = filters(query, 'installments');
+          // For installments, filter by paymenttime and payment type (by amount columns) from installments_payment table
+          let paymentQuery = supabase.from('installments_payment').select('*');
+          if (datefrom && dateto) {
+            paymentQuery = paymentQuery.gte('paymenttime', datefrom).lte('paymenttime', dateto);
+          } else {
+            if (datefrom) paymentQuery = paymentQuery.gte('paymenttime', datefrom);
+            if (dateto) paymentQuery = paymentQuery.lte('paymenttime', dateto);
+          }
+          const { data: allPaymentsRaw, error: paymentError } = await paymentQuery.order('paymenttime', { ascending: false });
+          if (paymentError) throw paymentError;
+
+          // Filter payments by selected paymenttype(s) using amount columns only
+          let allPayments = allPaymentsRaw || [];
+          if (paymenttype && paymenttype.length > 0) {
+            allPayments = allPayments.filter(p => {
+              let match = false;
+              if (paymenttype.includes('cash') && parseFloat(p.cashamount || 0)) match = true;
+              if (paymenttype.includes('qr transfer') && parseFloat(p.qramount || 0)) match = true;
+              if (paymenttype.includes('card') && parseFloat(p.cardamount || 0)) match = true;
+              return match;
+            });
+          }
+
+          // Get unique installment numbers from filtered payments
+          const paymentInstallmentNos = [...new Set(allPayments.map(p => p.installmentno).filter(Boolean))];
+          if (paymentInstallmentNos.length === 0) return [];
+
+          // Fetch all installments for those installmentnos, EXCLUDING status 'cancelled'
+          let query = supabase.from('installments').select(`*, inventory:itemid ( name )`).in('installmentno', paymentInstallmentNos).not('status', 'eq', 'cancelled');
+          if (customername.trim() !== '') {
+            query = query.ilike('customername', `%${customername}%`);
+          }
+          if (createdby.trim() !== '') {
+            query = query.eq('employeecreated', createdby);
+          }
           const { data: instData, error: instError } = await query.order('date', { ascending: false });
           if (instError) throw instError;
           if (!instData || instData.length === 0) return [];
 
-          const installmentNos = instData.map(i => i.installmentno);
-          const { data: allPayments } = await supabase
-            .from('installments_payment')
-            .select('*')
-            .in('installmentno', installmentNos)
-            .order('paymenttime', { ascending: false });
-
+          // Group payments by installmentno for easy lookup
           const paymentsByInstallment = (allPayments || []).reduce((acc, p) => {
             const key = p.installmentno;
             if (!acc[key]) acc[key] = [];
@@ -176,27 +222,81 @@ const PrintFinance = () => {
           const results = [];
           for (const inst of instData) {
             const payments = paymentsByInstallment[inst.installmentno] || [];
-            if (payments.length > 0) {
-              for (const p of payments) {
+            for (const p of payments) {
+              results.push({
+                ...inst,
+                cashamount: parseFloat(p.cashamount || 0) || 0,
+                qramount: parseFloat(p.qramount || 0) || 0,
+                cardamount: parseFloat(p.cardamount || 0) || 0,
+                paymenttime: p.paymenttime || inst.paymenttime || null,
+                refno: inst.installmentno,
+                _source: 'installment_payment',
+              });
+            }
+          }
+
+          return results;
+        };
+
+        const fetchBulkOrders = async () => {
+          // Fetch bulk orders applying the same filters
+          let query = supabase.from('bulkorder').select('*');
+          query = filters(query, 'bulkorder');
+          const { data: bulkData, error: bulkError } = await query.order('date', { ascending: false });
+          if (bulkError) throw bulkError;
+
+          if (!bulkData || bulkData.length === 0) return [];
+
+          // Collect bulknos from closed bulk orders and fetch all related items in one call
+          const bulkNos = bulkData.map(b => b.bulkno);
+          const { data: allItems } = await supabase
+            .from('bulkorder_items')
+            .select('*, inventory:itemid ( name )')
+            .in('bulkno', bulkNos)
+            .order('bulkno', { ascending: false });
+
+          // Group items by bulkno for easy lookup
+          const itemsByBulk = (allItems || []).reduce((acc, item) => {
+            const key = item.bulkno;
+            if (!acc[key]) acc[key] = [];
+            acc[key].push(item);
+            return acc;
+          }, {});
+
+          const results = [];
+
+          for (const bulk of bulkData) {
+            // Payment type filtering for bulkorder: check cashamount, qramount, cardamount
+            let includeBulk = true;
+            if (paymenttype && paymenttype.length > 0) {
+              includeBulk = false;
+              if (paymenttype.includes('cash') && parseFloat(bulk.cashamount || 0)) includeBulk = true;
+              if (paymenttype.includes('qr transfer') && parseFloat(bulk.qramount || 0)) includeBulk = true;
+              if (paymenttype.includes('card') && parseFloat(bulk.cardamount || 0)) includeBulk = true;
+            }
+            if (!includeBulk) continue;
+
+            const items = itemsByBulk[bulk.bulkno] || [];
+
+            if (items.length > 0) {
+              // create one report row per item
+              for (const item of items) {
                 results.push({
-                  ...inst,
-                  cashamount: parseFloat(p.cashamount || 0) || 0,
-                  qramount: parseFloat(p.qramount || 0) || 0,
-                  cardamount: parseFloat(p.cardamount || 0) || 0,
-                  paymenttime: p.paymenttime || inst.paymenttime || null,
-                  refno: inst.installmentno,
-                  _source: 'installment_payment',
+                  ...bulk,
+                  // include item-specific data
+                  inventory: item.inventory,
+                  itemid: item.itemid,
+                  quantity: item.quantity,
+                  refno: bulk.bulkno,
+                  _source: 'bulkorder',
                 });
               }
             } else {
+              // no items: include single row
               results.push({
-                ...inst,
-                cashamount: 0,
-                qramount: 0,
-                cardamount: 0,
-                paymenttime: inst.paymenttime || null,
-                refno: inst.installmentno,
-                _source: 'installment',
+                ...bulk,
+                refno: bulk.bulkno,
+                _source: 'bulkorder',
               });
             }
           }
@@ -205,29 +305,27 @@ const PrintFinance = () => {
         };
 
         let results = [];
-        if (type === 'all') {
-          const [transactionData, purchaseData, installmentsData, bookingData] = await Promise.all([
-            fetchTable('transaction'),
-            fetchTable('purchase'),
-            fetchInstallments(),
-            fetchTable('booking'),
-          ]);
-          results = [
-            ...transactionData.map((item) => ({ ...item, _source: 'transaction' })),
-            ...purchaseData.map((item) => ({ ...item, _source: 'purchase' })),
-            ...installmentsData.map((item) => ({ ...item, _source: 'installment' })),
-            ...bookingData.map((item) => ({ ...item, _source: 'booking' })),
-          ];
-        } else if (type === 'transactions') {
-          results = await fetchTable('transaction');
-        } else if (type === 'goldpurchase') {
-          results = await fetchTable('purchase');
-        } else if (type === 'installments') {
-          results = await fetchInstallments();
-        } else if (type === 'booking') {
-          results = await fetchTable('booking');
-        } else {
-          results = [];
+        const fetchPromises = [];
+        
+        if (type.includes('transactions')) {
+          fetchPromises.push(fetchTable('transaction').then(data => data.map(item => ({ ...item, _source: 'transaction' }))));
+        }
+        if (type.includes('goldpurchase')) {
+          fetchPromises.push(fetchTable('purchase').then(data => data.map(item => ({ ...item, _source: 'purchase' }))));
+        }
+        if (type.includes('installments')) {
+          fetchPromises.push(fetchInstallments().then(data => data.map(item => ({ ...item, _source: 'installment' }))));
+        }
+        if (type.includes('booking')) {
+          fetchPromises.push(fetchTable('booking').then(data => data.map(item => ({ ...item, _source: 'booking' }))));
+        }
+        if (type.includes('bulkorder')) {
+          fetchPromises.push(fetchBulkOrders().then(data => data.map(item => ({ ...item, _source: 'bulkorder' }))));
+        }
+        
+        if (fetchPromises.length > 0) {
+          const allResults = await Promise.all(fetchPromises);
+          results = allResults.flat();
         }
 
         // Ensure overall ordering: date desc, then paymenttime desc
@@ -256,16 +354,67 @@ const PrintFinance = () => {
     fetchData();
   }, [customername, datefrom, dateto, type, paymenttype, createdby]);
 
-  // Calculate total amounts and credits
-  const totals = data.reduce((acc, item) => {
+  // Group bulk order items by bulkno for display
+  const processDataForDisplay = (data) => {
+    const processedData = [];
+    const bulkGroups = {};
+    let displayIndex = 0;
+    
+    // First, group bulk order items by bulkno and assign display indices
+    data.forEach((item, index) => {
+      if (item._source === 'bulkorder' && item.bulkno) {
+        if (!bulkGroups[item.bulkno]) {
+          bulkGroups[item.bulkno] = {
+            items: [],
+            displayIndex: displayIndex++,
+            originalIndex: index
+          };
+        }
+        bulkGroups[item.bulkno].items.push({ ...item, originalIndex: index });
+      } else {
+        processedData.push({ 
+          ...item, 
+          originalIndex: index, 
+          displayIndex: displayIndex++,
+          isGrouped: false 
+        });
+      }
+    });
+    
+    // Add grouped bulk items as single rows with combined item names
+    Object.values(bulkGroups).forEach(group => {
+      const firstItem = group.items[0];
+      const combinedItemNames = group.items
+        .map(item => item.inventory?.name || '')
+        .filter(name => name)
+        .join(', ');
+      
+      processedData.push({
+        ...firstItem,
+        displayIndex: group.displayIndex,
+        originalIndex: group.originalIndex,
+        combinedItemNames: combinedItemNames,
+        isGrouped: true,
+        isSingleRow: true
+      });
+    });
+    
+    // Sort by original index to maintain order
+    return processedData.sort((a, b) => a.originalIndex - b.originalIndex);
+  };
+
+  const processedData = processDataForDisplay(data);
+
+  // Calculate total amounts and credits using processed data to avoid double counting bulk orders
+  const totals = processedData.reduce((acc, item) => {
     const { amount, credit } = calculateAmountAndCredit(item);
     acc.totalAmount += amount;
     acc.totalCredit += credit;
     return acc;
   }, { totalAmount: 0, totalCredit: 0 });
 
-  // Breakdown totals by payment method
-  const paymentBreakdown = data.reduce((acc, item) => {
+  // Breakdown totals by payment method using processed data
+  const paymentBreakdown = processedData.reduce((acc, item) => {
     // Ignore purchase rows when calculating collected amounts
     if (item && (item._source === 'purchase' || item.purchaseno)) return acc;
     acc.cash += parseFloat(item.cashamount || 0) || 0;
@@ -277,7 +426,7 @@ const PrintFinance = () => {
   const totalPayments = paymentBreakdown.cash + paymentBreakdown.qr + paymentBreakdown.card;
 
   // Credit breakdown (for purchases only): sum cash and qr used as credit/deductions
-  const creditBreakdown = data.reduce((acc, item) => {
+  const creditBreakdown = processedData.reduce((acc, item) => {
     if (item && item.purchaseno) {
       acc.cash += parseFloat(item.cashamount || 0) || 0;
       acc.qr += parseFloat(item.qramount || 0) || 0;
@@ -346,25 +495,59 @@ const PrintFinance = () => {
             </tr>
           </thead>
           <tbody>
-            {data.map((item, index) => {
+            {processedData.map((item, index) => {
               const { amount, credit } = calculateAmountAndCredit(item);
+              
               return (
                 <tr
-                  key={index}
-                  className="break-inside-avoid uppercase border-b border-gray-300 align-top"
-                  style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}
+                  key={`${item.refno || item.purchaseno || item.bookno || item.bulkno}-${index}`}
+                  className="uppercase border-b border-gray-300 align-top"
                 >
-                  <td className="px-1 py-2 break-words max-w-0">{index + 1}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{item.refno || item.purchaseno || item.bookno || ''}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{item.customername}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{item.inventory?.name}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{getPaymentTypes(item)}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{formatDateTimeMY(item.date)}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{formatDateTimeMY(item.paymenttime)}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{amount.toFixed(2)}</td>
-                  <td className="px-1 py-2 break-words max-w-0">{formatCredit(credit)}</td>
+                  {/* No. */}
+                  <td className="px-1 py-2 break-words max-w-0">
+                    {item.displayIndex + 1}
+                  </td>
+                  
+                  {/* ID */}
+                  <td className="px-1 py-2 break-words max-w-0">
+                    {item.refno || item.purchaseno || item.bookno || item.bulkno || ''}
+                  </td>
+                  
+                  {/* Customer Name */}
+                  <td className="px-1 py-2 break-words max-w-0">
+                    {item.customername}
+                  </td>
+                  
+                  {/* Item - combined for bulk orders */}
+                  <td className="px-1 py-2 break-words max-w-0">
+                    {item.isGrouped && item.combinedItemNames ? item.combinedItemNames : (item.inventory?.name || '')}
+                  </td>
+                  
+                  {/* Payment Type */}
+                  <td className="px-1 py-2 break-words max-w-0">
+                    {getPaymentTypes(item)}
+                  </td>
+                  
+                  {/* Date Created */}
+                  <td className="px-1 py-2 break-words max-w-0">
+                    {formatDateTimeMY(item.date)}
+                  </td>
+                  
+                  {/* Date & Time Pay */}
+                  <td className="px-1 py-2 break-words max-w-0">
+                    {formatDateTimeMY(item.paymenttime)}
+                  </td>
+                  
+                  {/* Amount */}
+                  <td className="px-1 py-2 break-words max-w-0">
+                    {amount.toFixed(2)}
+                  </td>
+                  
+                  {/* Credit */}
+                  <td className="px-1 py-2 break-words max-w-0">
+                    {formatCredit(credit)}
+                  </td>
                 </tr>
-                
               );
             })}
           </tbody>
@@ -375,9 +558,9 @@ const PrintFinance = () => {
       <div className="text-right text-sm mt-4 border-t-2 pt-2 font-semibold">
         <div className="mb-3 flex justify-end space-x-8">
           {/* Total Amount Collected */}
-          <table className="text-sm border-2 border-black w-80" style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+          <table className="text-sm border-2 border-black w-80" style={{ pageBreakInside: 'avoid', breakInside: 'avoid', marginTop: '0', paddingTop: '0' }}>
             <thead>
-              <tr><th className="px-4 py-2 font-medium">Total Amount Collected</th></tr>
+              <tr><th className="px-4 py-2 font-medium text-base" style={{ paddingTop: '2px' }}>Total Amount Collected</th></tr>
             </thead>
             <tbody>
               <tr>
@@ -396,9 +579,9 @@ const PrintFinance = () => {
           </table>
 
           {/* Total Credit Deducted */}
-          <table className="text-sm border-2 border-black w-80" style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+          <table className="text-sm border-2 border-black w-80" style={{ pageBreakInside: 'avoid', breakInside: 'avoid', marginTop: '0', paddingTop: '0' }}>
             <thead>
-              <tr><th className="px-4 py-2 font-medium">Total Credit Deducted</th></tr>
+              <tr><th className="px-4 py-2 font-medium text-base" style={{ paddingTop: '2px' }}>Total Credit Deducted</th></tr>
             </thead>
             <tbody>
               <tr>

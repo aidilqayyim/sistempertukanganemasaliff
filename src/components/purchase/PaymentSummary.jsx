@@ -26,6 +26,23 @@ const PaymentSummary = ({ isDisabled = false }) => {
   const search = new URLSearchParams(useLocation().search);
   const purchaseno = search.get("purchaseNo");
 
+  const getCurrentDateTimeLocal = () => {
+    const now = new Date();
+
+    // Convert to Malaysia Time (UTC+8)
+    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    const malaysiaTime = new Date(utc + 8 * 60 * 60000);
+
+    const year = malaysiaTime.getFullYear();
+    const month = String(malaysiaTime.getMonth() + 1).padStart(2, '0');
+    const day = String(malaysiaTime.getDate()).padStart(2, '0');
+    const hours = String(malaysiaTime.getHours()).padStart(2, '0');
+    const minutes = String(malaysiaTime.getMinutes()).padStart(2, '0');
+    const seconds = String(malaysiaTime.getSeconds()).padStart(2, '0');
+
+    return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`; // Include seconds
+  };
+
   // Fetch purchase data
   useEffect(() => {
     if (!purchaseno) return;
@@ -63,55 +80,40 @@ const PaymentSummary = ({ isDisabled = false }) => {
         }
 
         // Fetch gold price at creation time if timeofprice exists
-        if (data.timeofprice) {
-          const { data: creationGoldPrice, error: creationGoldPriceError } = await supabase
-            .from('goldprice')
-            .select('price')
-            .eq('priceid', data.timeofprice)
-            .single();
+            if (data.timeofprice) {
+              const { data: creationGoldPrice, error: creationGoldPriceError } = await supabase
+                .from('goldprice')
+                .select('price')
+                .eq('priceid', data.timeofprice)
+                .single();
 
-          if (creationGoldPriceError) {
-            console.error('Error fetching creation gold price:', creationGoldPriceError);
-            console.error('Price ID used:', data.timeofprice);
-            setGoldPriceAtCreation(parseFloat(currentGoldPrice) || 0); // Fall back to current price
-            
-            // Calculate total after setting gold price (using fallback)
-            const w = parseFloat(data.inventory.weight) || 0;
-            const gold = parseFloat(currentGoldPrice) || 0;
-            
-            console.log('Using current price for calculation as fallback:', gold);
-            const calcTotal = (w * gold);
-            setTotal(parseFloat(calcTotal.toFixed(2)));
-          } else {
-            console.log('Creation gold price data:', creationGoldPrice);
-            const creationPrice = creationGoldPrice.price || 0;
-            console.log('Setting gold price at creation to:', parseFloat(creationPrice));
-            setGoldPriceAtCreation(parseFloat(creationPrice));
-            
-            // Calculate total after setting gold price (using historical price)
-            const w = parseFloat(data.inventory.weight) || 0;
-            const gold = parseFloat(creationPrice) || 0;
-            
-            console.log('Using historical price for calculation:', gold);
-            const calcTotal = (w * gold);
-            setTotal(parseFloat(calcTotal.toFixed(2)));
+              if (creationGoldPriceError || !creationGoldPrice) {
+                console.error('Error fetching creation gold price:', creationGoldPriceError);
+                console.error('Price ID used:', data.timeofprice);
+                setGoldPriceAtCreation(0); // Show 0 if not found
+                setTotal(0);
+              } else {
+                const creationPrice = parseFloat(creationGoldPrice.price) || 0;
+                setGoldPriceAtCreation(creationPrice);
+                // Calculate total after setting gold price (using historical price)
+                const w = parseFloat(data.inventory.weight) || 0;
+                const calcTotal = w * creationPrice;
+                setTotal(parseFloat(calcTotal.toFixed(2)));
+              }
+            } else {
+              // No historical price available, use current
+              setGoldPriceAtCreation(parseFloat(currentGoldPrice) || 0);
+              // Calculate total using current price
+              const w = parseFloat(data.inventory.weight) || 0;
+              const gold = parseFloat(currentGoldPrice) || 0;
+              const calcTotal = (w * gold);
+              setTotal(parseFloat(calcTotal.toFixed(2)));
+            }
           }
-        } else {
-          // No historical price available, use current
-          console.log('No timeofprice field found, using current price');
-          setGoldPriceAtCreation(parseFloat(currentGoldPrice) || 0);
-          
-          // Calculate total using current price
-          const w = parseFloat(data.inventory.weight) || 0;
-          const gold = parseFloat(currentGoldPrice) || 0;
-          
-          const calcTotal = (w * gold);
-          setTotal(parseFloat(calcTotal.toFixed(2)));
-        }
-      }
-      setLoading(false);
-    };
-    getData();
+          setLoading(false);
+        };
+        getData();
+
   }, [purchaseno, currentGoldPrice]);
 
   // Fetch current gold price
@@ -128,27 +130,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
       else {
         setCurrentGoldPrice(data.price);
         
-        // Only recalculate if we don't have goldPriceAtCreation set yet
-        if (goldPriceAtCreation === 0 && data.price && purchaseno) {
-          const recalculateTotal = async () => {
-            const { data: txnData } = await supabase
-              .from('purchase')
-              .select('*, inventory(*)')
-              .ilike('purchaseno', purchaseno)
-              .limit(1)
-              .single();
-              
-            if (txnData) {
-              const w = parseFloat(txnData.inventory.weight) || 0;
-              const gold = parseFloat(goldPriceAtCreation) || parseFloat(data.price) || 0;
-              
-              const calcTotal = w * gold;
-              setTotal(calcTotal.toFixed(2));
-            }
-          };
-          
-          recalculateTotal();
-        }
+            // Do not recalculate using current price if timeofprice exists; goldPriceAtCreation is set only from timeofprice or 0
       }
     };
 
@@ -263,7 +245,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
           qramount: parseFloat(qrAmt || 0),
           paymenttype: paymentType || 'cash',
           notes: notes || '', // Save notes
-          total: parseFloat(total) || 0, // Save total payout amount
+          // total removed
         })
         .eq('purchaseno', purchaseno);
       
@@ -312,21 +294,18 @@ const PaymentSummary = ({ isDisabled = false }) => {
   const handleAcceptPayment = async () => {
     // Check if there's a credit amount
     const creditValue = calculateCreditAmount();
-    
     // If credit amount is not zero, show confirmation dialog
     if (creditValue !== 0) {
       const creditDisplay = creditValue > 0 ? `+RM${Math.abs(creditValue).toFixed(2)}` : `-RM${Math.abs(creditValue).toFixed(2)}`;
       const message = `There is a credit amount of ${creditDisplay}. Do you still want to accept payment?`;
-      
       const confirmAccept = window.confirm(message);
       if (!confirmAccept) {
         return; // User cancelled, don't proceed
       }
     }
-    
     setLoading(true);
-    
-    // Update purchase status to pending in Supabase including notes
+
+    // Update purchase status to pending in Supabase including notes and paymenttime
     const { error } = await supabase
       .from('purchase')
       .update({
@@ -334,17 +313,16 @@ const PaymentSummary = ({ isDisabled = false }) => {
         qramount: parseFloat(qrAmt || 0),
         paymenttype: paymentType || 'cash',
         status: 'pending',
-        notes: notes || '', // Save notes
-        total: parseFloat(total) || 0, // Save total payout amount
+        notes: notes || '',
+  // total removed
+        paymenttime: getCurrentDateTimeLocal(),
       })
       .eq('purchaseno', purchaseno);
-    
     if (error) {
       setError(error.message);
       window.alert(`Error accepting payment: ${error.message}`);
       setLoading(false);
     } else {
-      // Reload the page
       window.location.reload();
     }
   };
@@ -354,16 +332,6 @@ const PaymentSummary = ({ isDisabled = false }) => {
     setLoading(true);
     
     try {
-      // Get current time for paymenttime
-      const currentTime = new Date().toLocaleString('en-MY', {
-        day: '2-digit',
-        month: '2-digit',
-        year: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-      }).replace(',', '');
 
       // Update purchase status to closed in Supabase including notes
       const { error: purchaseError } = await supabase
@@ -373,9 +341,9 @@ const PaymentSummary = ({ isDisabled = false }) => {
           qramount: parseFloat(qrAmt || 0),
           paymenttype: paymentType || 'cash',
           status: 'closed',
-          paymenttime: currentTime, 
+          paymenttime: getCurrentDateTimeLocal(),
           notes: notes || '', // Save notes
-          total: parseFloat(total) || 0, // Save total payout amount
+          // total removed
         })
         .eq('purchaseno', purchaseno);
       
@@ -573,21 +541,6 @@ const PaymentSummary = ({ isDisabled = false }) => {
                             />
                         </div>
 
-
-                        {/* Total Amount */}
-                        <div className='flex items-center mb-5'>
-                            <label htmlFor="totalAmount" className='w-48 text-gray-700 mr-2'>Total Payout Amt.</label>
-                            <input
-                            id="totalAmount"
-                            name="totalAmount"
-                            type="text"
-                            value={parseFloat(total).toFixed(2)}
-                            readOnly
-                            className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
-                            />
-                        </div>
-
-                
                         {/* Credit Amount Input */}
                         <div className='flex items-center mb-3'>
                             <label htmlFor="creditAmount" className='w-48 text-gray-700 mr-2'>Remaining to Pay Amt.</label>
@@ -600,8 +553,6 @@ const PaymentSummary = ({ isDisabled = false }) => {
                             className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
                             />
                         </div>
-
-
                     </div>
                 </>
             )}
