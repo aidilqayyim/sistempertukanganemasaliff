@@ -38,7 +38,7 @@ const PrintPurchase = () => {
           // Fetch gold price using timeofprice from purchase table
           if (data.timeofprice) {
             const { data: goldPriceData, error: goldPriceError } = await supabase
-              .from('goldprice')
+              .from('goldprice_goldpurchase')
               .select('price')
               .eq('priceid', data.timeofprice)
               .single();
@@ -175,7 +175,7 @@ const PrintPurchase = () => {
             <div>
               <h1 className="text-2xl font-bold text-gray-700">Pertukangan Emas Aliff</h1>
               <p className="text-xs text-gray-500">Jewelry Repair Services</p>
-              <p className="text-xs text-gray-500">Tel: 03-1234 5678</p>
+              <p className="text-xs text-gray-500">Tel: 019-5557417</p>
             </div>
           </div>
           <div className="text-right">
@@ -233,7 +233,6 @@ const PrintPurchase = () => {
                     <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left w-32">Description</th>
                     <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Weight (g)</th>
                     <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">RM/gram</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Gold Price</th>
                     <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Total (RM)</th>
                   </tr>
                 </thead>
@@ -243,7 +242,6 @@ const PrintPurchase = () => {
                     <td className="py-1 px-2 text-xs border-t border-gray-200 uppercase">{purchaseData.inventory.name}</td>
                     <td className="py-1 px-2 text-xs border-t border-gray-200">{parseFloat(purchaseData.inventory.weight).toFixed(2)}</td>
                     <td className="py-1 px-2 text-xs border-t border-gray-200">{goldPrice}</td>
-                    <td className="py-1 px-2 text-xs border-t border-gray-200">{calculateGoldPrice()}</td>
                     <td className="py-1 px-2 text-xs font-bold border-t border-gray-200">{calculateTotal()}</td>
                   </tr>
                 </tbody>
@@ -310,6 +308,20 @@ const PrintPurchase = () => {
               </div>
             </div>
           </div>
+
+          {/* Signature Lines - bottom left using grid */}
+          <div className="flex justify-start items-end space-x-4 mb-2 h-full">
+            <div className=" flex flex-col items-center">
+              <div className="border-b border-black w-24 mb-1"></div>
+              <p className="text-[11px] font-medium">Signature</p>
+            </div>
+            <div className=" flex flex-col items-center">
+              <div className="border-b border-black w-24 mb-1"></div>
+              <p className="text-[11px] font-medium">Received by</p>
+            </div>
+          </div>
+
+
 
           {/* Terms */}
           <div className="border-t border-gray-200 pt-2 mt-auto mb-1 text-[10.5px]">

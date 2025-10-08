@@ -11,7 +11,6 @@ const PaymentSummary = ({ isDisabled = false }) => {
   const [loading, setLoading] = useState(false);
   
   // Payment Summary state
-  const [currentGoldPrice, setCurrentGoldPrice] = useState('');
   const [workmanshipPrice, setWorkmanshipPrice] = useState(0);
   const [total, setTotal] = useState(0);
   const [cashAmt, setCashAmt] = useState(0);
@@ -92,44 +91,6 @@ const PaymentSummary = ({ isDisabled = false }) => {
       setLoading(false);
     };
     getData();
-  }, [bookno, currentGoldPrice]);
-
-  // Fetch current gold price
-  useEffect(() => {
-    const getGoldPrice = async () => {
-      const { data, error } = await supabase
-        .from('goldprice')
-        .select('*')
-        .order('dateupdated', { ascending: false })
-        .limit(1)
-        .single();
-
-      if (error) setError(error.message);
-      else {
-        setCurrentGoldPrice(data.price);
-        
-        // If we have booking data, just set total based on workmanship
-        if (data.price && bookno) {
-          const recalculateTotal = async () => {
-            const { data: bookingData } = await supabase
-              .from('booking')
-              .select('*, inventory(*)')
-              .ilike('bookno', bookno)
-              .limit(1)
-              .single();
-              
-            if (bookingData) {
-              const work = parseFloat(bookingData.workmanship) || 0;
-              setTotal(work.toFixed(2));
-            }
-          };
-          
-          recalculateTotal();
-        }
-      }
-    };
-
-    getGoldPrice();
   }, [bookno]);
 
   // Handle notes change

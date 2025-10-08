@@ -104,7 +104,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
         // Fetch gold price at creation time if timeofprice exists
         if (bulkOrderData.timeofprice) {
           const { data: creationGoldPrice, error: creationGoldPriceError } = await supabase
-            .from('goldprice')
+            .from('goldprice_bulkorder')
             .select('price')
             .eq('priceid', bulkOrderData.timeofprice)
             .single();
@@ -151,7 +151,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
   useEffect(() => {
     const getGoldPrice = async () => {
       const { data, error } = await supabase
-        .from('goldprice')
+        .from('goldprice_bulkorder')
         .select('*')
         .order('dateupdated', { ascending: false })
         .limit(1)

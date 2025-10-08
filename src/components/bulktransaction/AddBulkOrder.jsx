@@ -130,7 +130,7 @@ const AddBulkOrder = () => {
 
       // Fetch the latest gold price UUID
       const { data: goldPriceData, error: goldPriceError } = await supabase
-        .from('goldprice')
+        .from('goldprice_bulkorder')
         .select('priceid')
         .order('dateupdated', { ascending: false })
         .limit(1)

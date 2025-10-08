@@ -40,7 +40,7 @@ const PrintTransaction = () => {
           // Fetch gold price using timeofprice from transaction table
           if (data.timeofprice) {
             const { data: goldPriceData, error: goldPriceError } = await supabase
-              .from('goldprice')
+              .from('goldprice_transaction')
               .select('price')
               .eq('priceid', data.timeofprice)
               .single();
@@ -206,7 +206,7 @@ const PrintTransaction = () => {
             <div>
               <h1 className="text-2xl font-bold text-gray-700">Pertukangan Emas Aliff</h1>
               <p className="text-xs text-gray-500">Jewelry Repair Services</p>
-              <p className="text-xs text-gray-500">Tel: 03-1234 5678</p>
+              <p className="text-xs text-gray-500">Tel: 019-5557417</p>
             </div>
           </div>
           <div className="text-right">
@@ -349,6 +349,18 @@ const PrintTransaction = () => {
             </div>
           </div>
 
+          {/* Signature Lines - bottom left using grid */}
+          <div className="flex justify-start items-end space-x-4 mb-2 h-full">
+            <div className=" flex flex-col items-center">
+              <div className="border-b border-black w-24 mb-1"></div>
+              <p className="text-[11px] font-medium">Signature</p>
+            </div>
+            <div className=" flex flex-col items-center">
+              <div className="border-b border-black w-24 mb-1"></div>
+              <p className="text-[11px] font-medium">Received by</p>
+            </div>
+          </div>
+
           {/* Footer with Terms */}
           <div className="border-t border-gray-200 pt-2 mt-auto mb-1 text-[10.5px]">
           {/* Added company address, SSM number and terms */}
@@ -356,7 +368,6 @@ const PrintTransaction = () => {
               <p className="font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
               <p className="font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>
             </div>
-            
             <div>
               <p className="font-semibold">TERMS AND CONDITION</p>
               <ol className="list-decimal pl-5 pt-0 mb-0">

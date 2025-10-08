@@ -58,7 +58,7 @@ const BulkDetails = () => {
   useEffect(() => {
     const getGoldPrice = async () => {
       const { error } = await supabase
-        .from('goldprice')
+        .from('goldprice_bulkorder')
         .select('*')
         .order('dateupdated', { ascending: false })
         .limit(1)

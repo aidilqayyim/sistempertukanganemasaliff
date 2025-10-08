@@ -460,150 +460,166 @@ const PrintFinance = () => {
   }, [data]);
 
   return (
-    <div className="print-finance print-container font-sans p-6">
-      {/* Header */}
-      <div className="text-center mt-4 mb-8">
-        <h1 className="text-2xl font-bold">PERTUKANGAN EMAS ALIFF</h1>
-        <h2 className="text-lg font-semibold">PAYMENT COLLECTION</h2>
-      </div>
-
-      <div className="flex justify-between text-sm mb-4">
-        <div>
-          <p><span className="font-semibold">Date from:</span> <span className="uppercase">{formatDateTimeMY(datefrom)}</span></p>
-          <p><span className="font-semibold">Date to:</span> <span className="uppercase">{formatDateTimeMY(dateto) || formatDateTimeMY(datefrom)}</span></p>
+    <div className="bg-white min-h-screen" style={{ backgroundColor: 'white' }}>
+      <div className="print-container font-sans p-6" style={{ padding: '24px', fontFamily: 'Arial, sans-serif', backgroundColor: 'white' }}>
+        {/* Header */}
+        <div className="text-center mb-4">
+          <h1 className="text-3xl font-bold text-black">PERTUKANGAN EMAS ALIFF</h1>
+          <h2 className="text-2xl font-bold text-black">PAYMENT COLLECTION</h2>
         </div>
-        <div>
-          <p>Print Date: {getCurrentDate()}</p>
-          <p>Print Time: {getCurrentTime()}</p>
-        </div>
-      </div>
 
-      {/* Table */}
-      <div className="table-wrapper print-table mb-0">
-        <table className="w-full text-xs border-collapse table-fixed">
-          <thead>
-            <tr className="border-y-[1.5px] border-black">
-              <th className="text-left py-2 px-1 w-8 break-words">No.</th>
-              <th className="text-left py-2 px-1 w-20 break-words">ID</th>
-              <th className="text-left py-2 px-1 w-24 break-words">Customer Name</th>
-              <th className="text-left py-2 px-1 w-20 break-words">Item</th>
-              <th className="text-left py-2 px-1 w-24 break-words">Payment Type</th>
-              <th className="text-left py-2 px-1 w-20 break-words">Date Created</th>
-              <th className="text-left py-2 px-1 w-16 break-words">Date & Time Pay</th>
-              <th className="text-left py-2 px-1 w-16 break-words">Amount</th>
-              <th className="text-left py-2 px-1 w-16 break-words">Credit</th>
-            </tr>
-          </thead>
-          <tbody>
-            {processedData.map((item, index) => {
-              const { amount, credit } = calculateAmountAndCredit(item);
-              
-              return (
-                <tr
-                  key={`${item.refno || item.purchaseno || item.bookno || item.bulkno}-${index}`}
-                  className="uppercase border-b border-gray-300 align-top"
-                >
-                  {/* No. */}
-                  <td className="px-1 py-2 break-words max-w-0">
-                    {item.displayIndex + 1}
-                  </td>
-                  
-                  {/* ID */}
-                  <td className="px-1 py-2 break-words max-w-0">
-                    {item.refno || item.purchaseno || item.bookno || item.bulkno || ''}
-                  </td>
-                  
-                  {/* Customer Name */}
-                  <td className="px-1 py-2 break-words max-w-0">
-                    {item.customername}
-                  </td>
-                  
-                  {/* Item - combined for bulk orders */}
-                  <td className="px-1 py-2 break-words max-w-0">
-                    {item.isGrouped && item.combinedItemNames ? item.combinedItemNames : (item.inventory?.name || '')}
-                  </td>
-                  
-                  {/* Payment Type */}
-                  <td className="px-1 py-2 break-words max-w-0">
-                    {getPaymentTypes(item)}
-                  </td>
-                  
-                  {/* Date Created */}
-                  <td className="px-1 py-2 break-words max-w-0">
-                    {formatDateTimeMY(item.date)}
-                  </td>
-                  
-                  {/* Date & Time Pay */}
-                  <td className="px-1 py-2 break-words max-w-0">
-                    {formatDateTimeMY(item.paymenttime)}
-                  </td>
-                  
-                  {/* Amount */}
-                  <td className="px-1 py-2 break-words max-w-0">
-                    {amount.toFixed(2)}
-                  </td>
-                  
-                  {/* Credit */}
-                  <td className="px-1 py-2 break-words max-w-0">
-                    {formatCredit(credit)}
-                  </td>
+        <div className="flex justify-between text-sm mb-4">
+          <div>
+            <p><span className="font-semibold">Date from:</span> <span className="uppercase">{formatDateTimeMY(datefrom)}</span></p>
+            <p><span className="font-semibold">Date to:</span> <span className="uppercase">{formatDateTimeMY(dateto) || formatDateTimeMY(datefrom)}</span></p>
+          </div>
+          <div>
+            <p>Print Date: {getCurrentDate()}</p>
+            <p>Print Time: {getCurrentTime()}</p>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div className="mb-4">
+          <div className="overflow-x-auto">
+            <table className="min-w-full bg-white border-b border-t border-black text-xs">
+              <thead>
+                <tr className="border-b border-black">
+                  <th className="py-2 px-2 text-left font-medium text-black">No.</th>
+                  <th className="py-2 px-2 text-left font-medium text-black">ID</th>
+                  <th className="py-2 px-2 text-left font-medium text-black">Customer Name</th>
+                  <th className="py-2 px-2 text-left font-medium text-black">Item</th>
+                  <th className="py-2 px-2 text-left font-medium text-black">Payment Type</th>
+                  <th className="py-2 px-2 text-left font-medium text-black">Date Created</th>
+                  <th className="py-2 px-2 text-left font-medium text-black">Date & Time Pay</th>
+                  <th className="py-2 px-2 text-left font-medium text-black">Amount</th>
+                  <th className="py-2 px-2 text-left font-medium text-black">Credit</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {processedData.map((item, index) => {
+                  const { amount, credit } = calculateAmountAndCredit(item);
+                  
+                  return (
+                    <tr
+                      key={`${item.refno || item.purchaseno || item.bookno || item.bulkno}-${index}`}
+                      className="uppercase border-b"
+                    >
+                      {/* No. */}
+                      <td className="py-2 px-2">
+                        {item.displayIndex + 1}
+                      </td>
+                      
+                      {/* ID */}
+                      <td className="py-2 px-2">
+                        {item.refno || item.purchaseno || item.bookno || item.bulkno || ''}
+                      </td>
+                      
+                      {/* Customer Name */}
+                      <td className="py-2 px-2">
+                        {item.customername}
+                      </td>
+                      
+                      {/* Item - combined for bulk orders */}
+                      <td className="py-2 px-2">
+                        {item.isGrouped && item.combinedItemNames ? item.combinedItemNames : (item.inventory?.name || '')}
+                      </td>
+                      
+                      {/* Payment Type */}
+                      <td className="py-2 px-2">
+                        {getPaymentTypes(item)}
+                      </td>
+                      
+                      {/* Date Created */}
+                      <td className="py-2 px-2">
+                        {formatDateTimeMY(item.date)}
+                      </td>
+                      
+                      {/* Date & Time Pay */}
+                      <td className="py-2 px-2">
+                        {formatDateTimeMY(item.paymenttime)}
+                      </td>
+                      
+                      {/* Amount */}
+                      <td className="py-2 px-2">
+                        {amount.toFixed(2)}
+                      </td>
+                      
+                      {/* Credit */}
+                      <td className="py-2 px-2">
+                        {formatCredit(credit)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>        {/* Summary Section */}
+        <div className="flex justify-end mb-4">
+          <div className="flex space-x-4">
+            {/* Total Amount Collected */}
+            <div className="w-64">
+              <div className="border border-black px-4 py-2">
+                <h4 className="text-sm font-semibold text-black mb-3">Total Amount Collected</h4>
+                <div className="flex justify-between mb-2">
+                  <span className="text-xs text-black">Total Cash (RM):</span>
+                  <span className="text-xs">{paymentBreakdown.cash.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between mb-2">
+                  <span className="text-xs text-black">Total QR Transfer (RM):</span>
+                  <span className="text-xs">{paymentBreakdown.qr.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between mb-2">
+                  <span className="text-xs text-black">Total Card (RM):</span>
+                  <span className="text-xs">{paymentBreakdown.card.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between font-bold border-t pt-2">
+                  <span className="text-sm text-black">Total Amount (RM):</span>
+                  <span className="text-sm text-black">{totalPayments.toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
 
-            {/* Footer: two side-by-side tables */}
-      <div className="text-right text-sm mt-4 border-t-2 pt-2 font-semibold">
-        <div className="mb-3 flex justify-end space-x-8">
-          {/* Total Amount Collected */}
-          <table className="text-sm border-2 border-black w-80" style={{ pageBreakInside: 'avoid', breakInside: 'avoid', marginTop: '0', paddingTop: '0' }}>
-            <thead>
-              <tr><th className="px-4 py-2 font-medium text-base" style={{ paddingTop: '2px' }}>Total Amount Collected</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="px-4 py-2 flex justify-between"><span>Total Cash (RM):</span><span className="font-semibold">{paymentBreakdown.cash.toFixed(2)}</span></td>
-              </tr>
-              <tr>
-                <td className="px-4 py-2 flex justify-between"><span>Total QR Transfer (RM):</span><span className="font-semibold">{paymentBreakdown.qr.toFixed(2)}</span></td>
-              </tr>
-              <tr>
-                <td className="px-4 py-2 flex justify-between"><span>Total Card (RM):</span><span className="font-semibold">{paymentBreakdown.card.toFixed(2)}</span></td>
-              </tr>
-              <tr>
-                <td className="px-4 py-2 border-t border-black flex justify-between"><span>Total Amount (RM):</span><span className="font-semibold">{totalPayments.toFixed(2)}</span></td>
-              </tr>
-            </tbody>
-          </table>
-
-          {/* Total Credit Deducted */}
-          <table className="text-sm border-2 border-black w-80" style={{ pageBreakInside: 'avoid', breakInside: 'avoid', marginTop: '0', paddingTop: '0' }}>
-            <thead>
-              <tr><th className="px-4 py-2 font-medium text-base" style={{ paddingTop: '2px' }}>Total Credit Deducted</th></tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="px-4 py-2 flex justify-between"><span>Total Cash (RM):</span><span className="font-semibold">{creditBreakdown.cash.toFixed(2)}</span></td>
-              </tr>
-              <tr>
-                <td className="px-4 py-2 flex justify-between"><span>Total QR Transfer (RM):</span><span className="font-semibold">{creditBreakdown.qr.toFixed(2)}</span></td>
-              </tr>
-              <tr>
-                <td className="px-4 py-2 border-t border-black flex justify-between"><span>Total Credit Deducted (RM):</span><span className="font-semibold">{totalCreditDeducted.toFixed(2)}</span></td>
-              </tr>
-            </tbody>
-          </table>
+            {/* Total Credit Deducted */}
+            <div className="w-64">
+              <div className="border border-black px-4 py-2">
+                <h4 className="text-sm font-semibold text-black mb-3">Total Credit Deducted</h4>
+                <div className="flex justify-between mb-2">
+                  <span className="text-xs text-black">Total Cash (RM):</span>
+                  <span className="text-xs">{creditBreakdown.cash.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between mb-2">
+                  <span className="text-xs text-black">Total QR Transfer (RM):</span>
+                  <span className="text-xs">{creditBreakdown.qr.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between font-bold border-t pt-2">
+                  <span className="text-sm text-black">Total Credit Deducted (RM):</span>
+                  <span className="text-sm text-black">{totalCreditDeducted.toFixed(2)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div className='text-lg'>Total Collection (RM): {totalCollection.toFixed(2)}</div>
-      </div>
+
+        {/* Total Collection */}
+        <div className="flex justify-end mb-6">
+          <div className="w-80">
+            <div className="border border-black px-5 py-2">
+              <div className="flex justify-between font-bold">
+                <span className="text-lg text-black">Total Collection (RM):</span>
+                <span className="text-lg text-black">{totalCollection.toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
 
   
-      {/* Page number */}
-      <div className="text-right text-sm mt-2 mb-10">End of Report</div>
+        {/* Page number */}
+        <div className="text-right text-sm mt-2 mb-10">End of Report</div>
 
-      {error && <div className="text-red-500 text-sm">{error}</div>}
+        {error && <div className="text-red-500 text-sm">{error}</div>}
+      </div>
     </div>
   );
 };

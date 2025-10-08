@@ -111,33 +111,26 @@ const AddTransaction = () => {
         date: localDate,
       };
 
-      // Fetch the latest gold price UUID for both transaction and installment
+      // Fetch the latest gold price UUID based on payment type
+      const goldPriceTable = isInstallment ? 'goldprice_installment' : 'goldprice_transaction';
       const { data: goldPriceData, error: goldPriceError } = await supabase
-        .from('goldprice')
+        .from(goldPriceTable)
         .select('priceid')
         .order('dateupdated', { ascending: false })
         .limit(1)
         .single();
 
       if (goldPriceError) {
-        console.error('Error fetching gold price UUID:', goldPriceError);
-        window.alert('Error fetching current gold price information.');
+        console.error(`Error fetching gold price UUID from ${goldPriceTable}:`, goldPriceError);
+        window.alert(`Error fetching current ${isInstallment ? 'installment' : 'transaction'} gold price information.`);
         return;
       }
 
       // Add the current gold price ID to transaction data
-      if (isInstallment) {
-        transactionData = {
-          ...transactionData,
-          timeofprice: goldPriceData.priceid
-        };
-      } else {
-        // For regular transactions, add the gold price ID
-        transactionData = {
-          ...transactionData,
-          timeofprice: goldPriceData.priceid
-        };
-      }
+      transactionData = {
+        ...transactionData,
+        timeofprice: goldPriceData.priceid
+      };
 
       // Choose table based on installment selection
       const tableName = isInstallment ? 'installments' : 'transaction';

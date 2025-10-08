@@ -180,6 +180,7 @@ const BookingInvoice2 = () => {
             <div>
               <h1 className="text-2xl font-bold text-gray-700">Pertukangan Emas Aliff</h1>
               <p className="text-xs text-gray-500">Jewelry Repair Services</p>
+              <p className="text-xs text-gray-500">Tel: 019-5557417</p>
             </div>
           </div>
           <div className="text-right">
@@ -255,12 +256,14 @@ const BookingInvoice2 = () => {
 
         <div className='flex justify-between items-start mt-2 mb-2'>
           {/* Notes - Left side */}
-          <div className="w-1/2 pr-0">
-            <h3 className="text-xs font-semibold text-gray-600 mb-1">Notes</h3>
-            <div className="bg-gray-50 p-2 rounded-md">
-              <p className="text-xs leading-tight">{invoiceData.item.notes.toUpperCase()}</p>
+            <div className="col-span-6 flex flex-col h-full justify-between">
+              <div>
+                <h3 className="text-xs font-semibold text-gray-600 mb-1">Notes</h3>
+                <div className="bg-gray-50 p-2 rounded-md">
+                  <p className="text-xs leading-tight">{invoiceData.item.notes.toUpperCase()}</p>
+                </div>
+              </div>
             </div>
-          </div>
           
           {/* Payment section - Right side */}
           <div className="w-[35%]">
@@ -313,8 +316,20 @@ const BookingInvoice2 = () => {
           </div>
         </div>
 
+        {/* Signature Lines - bottom left using grid */}
+        <div className="flex justify-start items-end space-x-4 mb-2 h-full">
+          <div className=" flex flex-col items-center">
+            <div className="border-b border-black w-24 mb-1"></div>
+            <p className="text-[11px] font-medium">Signature</p>
+          </div>
+          <div className=" flex flex-col items-center">
+            <div className="border-b border-black w-24 mb-1"></div>
+            <p className="text-[11px] font-medium">Received by</p>
+          </div>
+        </div>
+
           {/* Footer with Terms */}
-          <div className="border-t border-gray-200 pt-2 mt-auto mb-1 text-[10.5px]">
+          <div className="border-t border-gray-200 pt-2 mt-auto mb-1 text-[9px]">
           {/* Added company address, SSM number and terms */}
             <div className="mb-1">
               <p className="font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>

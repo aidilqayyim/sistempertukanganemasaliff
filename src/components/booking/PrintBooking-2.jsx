@@ -161,6 +161,7 @@ const BookingInvoice2 = () => {
             <div>
               <h1 className="text-2xl font-bold text-gray-700">Pertukangan Emas Aliff</h1>
               <p className="text-xs text-gray-500">Jewelry Repair Services</p>
+              <p className="text-xs text-gray-500">Tel: 019-5557417</p>
             </div>
           </div>
           <div className="text-right">
@@ -241,6 +242,19 @@ const BookingInvoice2 = () => {
               <p className="text-sm">{invoiceData.item.notes.toUpperCase()}</p>
             </div>
           </div>
+
+          {/* Signature Lines - bottom right using grid */}
+          <div className="grid grid-cols-6 mt-8 mb-2">
+            <div className="col-start-5 col-span-1 flex flex-col items-center">
+              <div className="border-b border-black w-24 mb-1"></div>
+              <p className="text-[11px] font-medium">Signature</p>
+            </div>
+            <div className="col-start-6 col-span-1 flex flex-col items-center">
+              <div className="border-b border-black w-24 mb-1"></div>
+              <p className="text-[11px] font-medium">Received by</p>
+            </div>
+          </div>
+
 
           {/* Footer with Terms */}
           <div className="border-t border-gray-200 pt-2 mt-auto mb-1 text-[10.5px]">

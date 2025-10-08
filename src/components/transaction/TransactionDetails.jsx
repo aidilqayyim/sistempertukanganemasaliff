@@ -45,7 +45,7 @@ const TransactionDetails = () => {
   useEffect(() => {
     const getGoldPrice = async () => {
       const { error } = await supabase
-        .from('goldprice')
+        .from('goldprice_transaction')
         .select('*')
         .order('dateupdated', { ascending: false })
         .limit(1)

@@ -58,7 +58,7 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
 
         // Fetch current gold price
         const { data: goldPriceData, error: goldPriceError } = await supabase
-          .from('goldprice')
+          .from('goldprice_installment')
           .select('price')
           .order('dateupdated', { ascending: false })
           .limit(1)
@@ -68,7 +68,7 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
           console.error('Gold price error:', goldPriceError);
           // Try alternative approach - get all records and pick the first one
           const { data: allGoldPrices, error: altError } = await supabase
-            .from('goldprice')
+            .from('goldprice_installment')
             .select('price')
             .order('dateupdated', { ascending: false })
             .limit(1);
@@ -97,7 +97,7 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
         // Fetch gold price at creation time if timeofprice exists
         if (installment.timeofprice) {
           const { data: creationGoldPrice, error: creationGoldPriceError } = await supabase
-            .from('goldprice')
+            .from('goldprice_installment')
             .select('price')
             .eq('priceid', installment.timeofprice)
             .single();

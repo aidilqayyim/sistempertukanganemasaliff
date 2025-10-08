@@ -120,7 +120,7 @@ const AddPurchase = () => {
 
       // Get the current gold price ID to store in timeofprice field
       const { data: goldPriceData, error: goldPriceError } = await supabase
-        .from('goldprice')
+        .from('goldprice_goldpurchase')
         .select('priceid')
         .order('dateupdated', { ascending: false })
         .limit(1)

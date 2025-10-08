@@ -161,6 +161,7 @@ const BookingInvoice1 = () => {
             <div>
               <h1 className="text-2xl font-bold text-gray-700">Pertukangan Emas Aliff</h1>
               <p className="text-xs text-gray-500">Jewelry Repair Services</p>
+              <p className="text-xs text-gray-500">Tel: 019-5557417</p>
             </div>
           </div>
           <div className="text-right">
@@ -169,8 +170,8 @@ const BookingInvoice1 = () => {
           </div>
         </div>
 
-        {/* Invoice Body */}
-        <div className="pt-2 pb-2 pl-2 pr-2 flex-grow flex flex-col">
+  {/* Invoice Body */}
+  <div className="pt-2 pb-2 pl-2 pr-2 flex-grow flex flex-col relative">
           {/* Customer and Date Information */}
           <div className="flex justify-between mb-1">
             <div className="w-1/2">
@@ -239,6 +240,18 @@ const BookingInvoice1 = () => {
             <h3 className="text-sm font-semibold text-gray-600 mb-1">Notes</h3>
             <div className="bg-gray-50 p-2 rounded-md">
               <p className="text-sm">{invoiceData.item.notes.toUpperCase()}</p>
+            </div>
+          </div>
+
+          {/* Signature Lines - bottom right using grid */}
+          <div className="grid grid-cols-6 mt-8 mb-2">
+            <div className="col-start-5 col-span-1 flex flex-col items-center">
+              <div className="border-b border-black w-24 mb-1"></div>
+              <p className="text-[11px] font-medium">Signature</p>
+            </div>
+            <div className="col-start-6 col-span-1 flex flex-col items-center">
+              <div className="border-b border-black w-24 mb-1"></div>
+              <p className="text-[11px] font-medium">Received by</p>
             </div>
           </div>
 
