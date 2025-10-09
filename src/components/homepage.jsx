@@ -1,5 +1,4 @@
 import React from "react";
-import { UserAuth } from "../context/AuthContext";
 import { useState, useEffect } from "react";
 import { supabase } from "../supabaseClient";
 
@@ -14,7 +13,6 @@ const App = () => {
   const [bulkOrderPrice, setBulkOrderPrice] = useState('');
   const [goldPurchasePrice, setGoldPurchasePrice] = useState('');
   const [loading, setLoading] = useState(false);
-  const { setNewPrice } = UserAuth();
 
   const nowFormatted = new Date().toLocaleString('en-MY', {
     timeZone: 'Asia/Kuala_Lumpur',
@@ -88,7 +86,7 @@ const App = () => {
     const formattedPrice = parseFloat(price).toFixed(2);
 
     try {
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from(table)
         .insert([
           {
