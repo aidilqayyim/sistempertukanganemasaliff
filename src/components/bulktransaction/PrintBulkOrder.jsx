@@ -97,16 +97,9 @@ const PrintBulkOrder = () => {
             min-height: 100vh;
             padding: 10mm;
             box-sizing: border-box;
-            display: flex;
-            flex-direction: column;
+            display: grid !important;
+            grid-template-rows: auto 1fr auto;
             background-color: white !important;
-        }
-        .print-content {
-            flex: 1;
-        }
-        .print-footer {
-            margin-top: auto;
-            page-break-inside: avoid;
         }
         .summary-section, .payment-section {
             page-break-inside: avoid;
@@ -134,14 +127,8 @@ const PrintBulkOrder = () => {
         box-sizing: border-box;
         font-family: Arial, sans-serif;
         background-color: white !important;
-        display: flex;
-        flex-direction: column;
-    }
-    .print-content {
-        flex: 1;
-    }
-    .print-footer {
-        margin-top: auto;
+        display: grid !important;
+        grid-template-rows: auto 1fr auto;
     }
     .summary-section, .payment-section {
         page-break-inside: avoid;
@@ -155,18 +142,9 @@ const PrintBulkOrder = () => {
     }
     `;
     
-    // Wrap the content to separate main content from footer
-    const contentWithWrapper = printContents.replace(
-      /(<div class="border-t border-black pt-4 text-xs">.*?<\/div>\s*<\/div>)$/s,
-      '</div><div class="print-footer">$1</div>'
-    ).replace(
-      /^/,
-      '<div class="print-content">'
-    );
-
     document.body.innerHTML = `
       <style>${printStyles}</style>
-      <div class="print-container">${contentWithWrapper}</div>
+      <div class="print-container grid min-h-screen" style="display: grid; grid-template-rows: auto 1fr auto; min-height: 100vh;">${printContents}</div>
     `;
     
     window.print();
@@ -289,182 +267,192 @@ const PrintBulkOrder = () => {
 
   return (
     <div className="bg-white min-h-screen" style={{ backgroundColor: 'white' }}>
-      <div ref={invoiceRef} className="print-container font-sans p-6" style={{ padding: '24px', fontFamily: 'Arial, sans-serif', backgroundColor: 'white' }}>
-        {/* Header */}
-        <div className="text-center mb-4">
-          <div className="flex mb-4">
-            <img src={logoImage} alt="Pertukangan Emas Aliff" className="h-16 mr-4" />
-            <div className='text-left'>
-              <h1 className="text-3xl font-bold text-black">Pertukangan Emas Aliff</h1>
-              <p className="text-sm text-black">Jewelry Repair Services</p>
-              <p className="text-xs text-gray-500">Tel: 019-5557417</p>
+      <div ref={invoiceRef} className="print-container font-sans p-6 grid min-h-screen" style={{ padding: '24px', fontFamily: 'Arial, sans-serif', backgroundColor: 'white', display: 'grid', gridTemplateRows: 'auto 1fr auto', minHeight: '100vh' }}>
+        {/* Header and Content Section - Grid Row 1 & 2 */}
+        <div>
+          {/* Header */}
+          <div className="text-center mb-4">
+            <div className="flex mb-4">
+              <img src={logoImage} alt="Pertukangan Emas Aliff" className="h-16 mr-4" />
+              <div className='text-left'>
+                <h1 className="text-3xl font-bold text-black">Pertukangan Emas Aliff</h1>
+                <p className="text-sm text-black">Jewelry Repair Services</p>
+                <p className="text-xs text-gray-500">Tel: 019-5557417</p>
+              </div>
             </div>
+            <h2 className="text-2xl font-bold text-black">BULK ORDER INVOICE</h2>
           </div>
-          <h2 className="text-2xl font-bold text-black">BULK ORDER INVOICE</h2>
-        </div>
 
-        {/* Invoice Info */}
-        <div className="flex justify-between text-sm mb-4">
+          {/* Invoice Info */}
+          <div className="flex justify-between text-sm mb-4">
           <div>
             <p><span className="font-semibold">Bulk No :</span> {bulkOrderData.bulkno}</p>
             <p><span className="font-semibold">Date :</span> {formatDate(bulkOrderData.date)}</p>
             <p><span className="font-semibold">Customer Name :</span> <span className="uppercase">{bulkOrderData.customername}</span></p>
           </div>
-          <div>
-            <p>Print Date: {getCurrentDate()}</p>
-            <p>Print Time: <span className='uppercase'>{getCurrentTime()}</span></p>
-            <p><span className="font-semibold">Salesperson:</span> <span className="uppercase">{bulkOrderData.employeecreated}</span></p>
-            <p><span className="font-semibold">Gold Rate:</span> RM {parseFloat(goldPrice || 0).toFixed(2)} /gram</p>
+            <div>
+              <p>Print Date: {getCurrentDate()}</p>
+              <p>Print Time: <span className='uppercase'>{getCurrentTime()}</span></p>
+              <p><span className="font-semibold">Salesperson:</span> <span className="uppercase">{bulkOrderData.employeecreated}</span></p>
+              <p><span className="font-semibold">Gold Rate:</span> RM {parseFloat(goldPrice || 0).toFixed(2)} /gram</p>
+            </div>
           </div>
-        </div>
 
-        {/* Items Table */}
-        <div className="mb-4">
-          <div className="overflow-x-auto">
-            <table className="min-w-full bg-white border-b border-t border-black text-xs">
-              <thead>
-                <tr className="border-b border-black">
-                  <th className="py-2 px-2 text-left font-medium text-black">No.</th>
-                  <th className="py-2 px-2 text-left font-medium text-black">Item Code</th>
-                  <th className="py-2 px-2 text-left font-medium text-black">Description</th>
-                  <th className="py-2 px-2 text-left font-medium text-black">Type</th>
-                  <th className="py-2 px-2 text-left font-medium text-black">Weight (g)</th>
-                  <th className="py-2 px-2 text-left font-medium text-black">RM/gram</th>
-                  <th className="py-2 px-2 text-left font-medium text-black">Gold Price (RM)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item, index) => {
-                  const weight = parseFloat(item.inventory?.weight || 0);
-                  const itemGoldPrice = weight * parseFloat(goldPrice || 0);
-                  return (
-                    <tr key={index} className="border-b">
-                      <td className="py-2 px-2">{index + 1}</td>
-                      <td className="py-2 px-2 uppercase">{item.inventory?.itemid || ''}</td>
-                      <td className="py-2 px-2 uppercase">{item.inventory?.name || ''}</td>
-                      <td className="py-2 px-2 uppercase">{item.inventory?.type || ''}</td>
-                      <td className="py-2 px-2">{weight}</td>
-                      <td className="py-2 px-2">{parseFloat(goldPrice || 0).toFixed(2)}</td>
-                      <td className="py-2 px-2">{itemGoldPrice.toFixed(2)}</td>
-                    </tr>          
-                  );
-                })}
-                <tr className="border-t-2 border-black font-semibold">
-                  <td className="py-2 px-2 text-left">TOTAL:</td>
-                  <td></td>
-                  <td></td>
-                  <td></td>
-                  <td className="py-2 px-2">{formatTotalWeight(totalWeight)}</td>
-                  <td className="py-2 px-2">-</td>
-                  <td className="py-2 px-2">{totalGoldPrice.toFixed(2)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        
-        {/* Notes Section */}
-        {bulkOrderData.notes && (
+          {/* Items Table */}
           <div className="mb-4">
-            <h3 className="text-sm font-semibold text-black mb-2">Notes</h3>
-            <div className="border border-black p-3">
-              <p className="text-sm leading-relaxed uppercase">{bulkOrderData.notes}</p>
+            <div className="overflow-x-auto">
+              <table className="min-w-full bg-white border-b border-t border-black text-xs">
+                <thead>
+                  <tr className="border-b border-black">
+                    <th className="py-2 px-2 text-left font-medium text-black">No.</th>
+                    <th className="py-2 px-2 text-left font-medium text-black">Item Code</th>
+                    <th className="py-2 px-2 text-left font-medium text-black">Description</th>
+                    <th className="py-2 px-2 text-left font-medium text-black">Type</th>
+                    <th className="py-2 px-2 text-left font-medium text-black">Weight (g)</th>
+                    <th className="py-2 px-2 text-left font-medium text-black">RM/gram</th>
+                    <th className="py-2 px-2 text-left font-medium text-black">Gold Price (RM)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item, index) => {
+                    const weight = parseFloat(item.inventory?.weight || 0);
+                    const itemGoldPrice = weight * parseFloat(goldPrice || 0);
+                    return (
+                      <tr key={index} className="border-b">
+                        <td className="py-2 px-2">{index + 1}</td>
+                        <td className="py-2 px-2 uppercase">{item.inventory?.itemid || ''}</td>
+                        <td className="py-2 px-2 uppercase">{item.inventory?.name || ''}</td>
+                        <td className="py-2 px-2 uppercase">{item.inventory?.type || ''}</td>
+                        <td className="py-2 px-2">{weight}</td>
+                        <td className="py-2 px-2">{parseFloat(goldPrice || 0).toFixed(2)}</td>
+                        <td className="py-2 px-2">{itemGoldPrice.toFixed(2)}</td>
+                      </tr>          
+                    );
+                  })}
+                  <tr className="border-t-2 border-black font-semibold">
+                    <td className="py-2 px-2 text-left">TOTAL:</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td className="py-2 px-2">{formatTotalWeight(totalWeight)}</td>
+                    <td className="py-2 px-2">-</td>
+                    <td className="py-2 px-2">{totalGoldPrice.toFixed(2)}</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-          </div>
-        )}
-        <div className='flex justify-between'>
-          {/* Signature Lines - always at the bottom above footer */}
-          <div className="flex justify-start items-start space-x-4 pt-16 pl-3 mb-2 h-auto w-[40%]">
-            <div className="flex flex-col items-center">
-              <div className="border-b border-black w-24 mb-1"></div>
-              <p className="text-[11px] font-medium">Signature</p>
-            </div>
-            <div className="flex flex-col items-center">
-              <div className="border-b border-black w-24 mb-1"></div>
-              <p className="text-[11px] font-medium">Received by</p>
-            </div>
-          </div>
-
-          <div className='w-[40%]'>
-          {/* Summary Section */}
-          <div className="flex justify-end mb-4 summary-section">
-            <div className="w-full">
-              <div className="border border-black px-4 py-2">
-                <div className="flex justify-between mb-2">
-                  <span className="text-xs font-medium text-black">Gold Price Subtotal:</span>
-                  <span className="text-xs">RM {totalGoldPrice.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between mb-2">
-                  <span className="text-xs font-medium text-black">Workmanship:</span>
-                  <span className="text-xs">RM {workmanshipPrice.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between font-semibold border-t pt-2">
-                  <span className="text-sm">GRAND TOTAL:</span>
-                  <span className="text-sm text-black">RM {grandTotal.toFixed(2)}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Payment Details */}
-          <div className="flex justify-end mb-6 payment-section">
-            <div className="w-full">
-              <div className="border border-black px-4 py-2">
-                <h4 className="text-sm font-semibold text-black mb-3">Payment Breakdown:</h4>
-                {parseFloat(bulkOrderData.cashamount || 0) > 0 && (
-                  <div className="flex justify-between mb-2">
-                    <span className="text-xs text-black">Cash:</span>
-                    <span className="text-xs">RM {parseFloat(bulkOrderData.cashamount).toFixed(2)}</span>
-                  </div>
-                )}
-                {parseFloat(bulkOrderData.qramount || 0) > 0 && (
-                  <div className="flex justify-between mb-2">
-                    <span className="text-xs text-black">QR Transfer:</span>
-                    <span className="text-xs">RM {parseFloat(bulkOrderData.qramount).toFixed(2)}</span>
-                  </div>
-                )}
-                {parseFloat(bulkOrderData.cardamount || 0) > 0 && (
-                  <div className="flex justify-between mb-2">
-                    <span className="text-xs text-black">Card:</span>
-                    <span className="text-xs">RM {parseFloat(bulkOrderData.cardamount).toFixed(2)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between font-bold border-t pt-2">
-                  <span className="text-sm text-black">TOTAL PAID:</span>
-                  <span className="text-sm text-black">RM {calculatePaymentTotal()}</span>
-                </div>
-                {parseFloat(calculateCreditBalance()) !== 0 && (
-                  <div className="flex justify-between mt-2 pt-2 border-t border-black">
-                    <span className="text-xs text-black">Credit Balance:</span>
-                    <span className="text-xs text-black">
-                      {parseFloat(calculateCreditBalance()) > 0 ? '+' : ''}RM {calculateCreditBalance()}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-          </div>
-        </div>
-
-
-
-        {/* Footer with Terms */}
-        <div className="border-t border-black pt-4 text-xs">
-          <div className="mb-3">
-            <p className="font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
-            <p className="font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>
           </div>
           
-          <div>
-            <p className="font-semibold">TERMS AND CONDITION</p>
-            <ol className="list-decimal pl-5 pt-1">
-              <li>SETIAP TEMPAHAN MESTILAH DITINGGALKAN CENGKERAM SEKURANG - KURANGNYA 30% DARIPADA JUMLAH HARGA.</li>
-              <li>HARGA AKAN MENGIKUT PASARAN SEMASA KECUALI CENGKEREMNYA MELEBIHI 75% DARIPADA HARGA.</li>
-              <li>SURAT INI HANYA SAH SEHINGGA 3 BULAN DARIPADA TARIKH BARANG TEMPAHAN YANG SIAP. SELEPAS ITU AKAN DIKIRA HILANG WANG CENGKERAM</li>
-            </ol>
+          {/* Notes Section */}
+          {bulkOrderData.notes && (
+            <div className="mb-4">
+              <h3 className="text-sm font-semibold text-black mb-2">Notes</h3>
+              <div className="border border-black p-3">
+                <p className="text-sm leading-relaxed uppercase">{bulkOrderData.notes}</p>
+              </div>
+            </div>
+          )}
+
+          {/* Summary and Payment Section */}
+          <div className='flex justify-between'>
+            <div></div>
+            <div className='w-[40%]'>
+              {/* Summary Section */}
+              <div className="flex justify-end mb-4 summary-section">
+                <div className="w-full">
+                  <div className="border border-black px-4 py-2">
+                    <div className="flex justify-between mb-2">
+                      <span className="text-xs font-medium text-black">Gold Price Subtotal:</span>
+                      <span className="text-xs">RM {totalGoldPrice.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between mb-2">
+                      <span className="text-xs font-medium text-black">Workmanship:</span>
+                      <span className="text-xs">RM {workmanshipPrice.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between font-semibold border-t pt-2">
+                      <span className="text-sm">GRAND TOTAL:</span>
+                      <span className="text-sm text-black">RM {grandTotal.toFixed(2)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Payment Details */}
+              <div className="flex justify-end mb-6 payment-section">
+                <div className="w-full">
+                  <div className="border border-black px-4 py-2">
+                    <h4 className="text-sm font-semibold text-black mb-3">Payment Breakdown:</h4>
+                    {parseFloat(bulkOrderData.cashamount || 0) > 0 && (
+                      <div className="flex justify-between mb-2">
+                        <span className="text-xs text-black">Cash:</span>
+                        <span className="text-xs">RM {parseFloat(bulkOrderData.cashamount).toFixed(2)}</span>
+                      </div>
+                    )}
+                    {parseFloat(bulkOrderData.qramount || 0) > 0 && (
+                      <div className="flex justify-between mb-2">
+                        <span className="text-xs text-black">QR Transfer:</span>
+                        <span className="text-xs">RM {parseFloat(bulkOrderData.qramount).toFixed(2)}</span>
+                      </div>
+                    )}
+                    {parseFloat(bulkOrderData.cardamount || 0) > 0 && (
+                      <div className="flex justify-between mb-2">
+                        <span className="text-xs text-black">Card:</span>
+                        <span className="text-xs">RM {parseFloat(bulkOrderData.cardamount).toFixed(2)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between font-bold border-t pt-2">
+                      <span className="text-sm text-black">TOTAL PAID:</span>
+                      <span className="text-sm text-black">RM {calculatePaymentTotal()}</span>
+                    </div>
+                    {parseFloat(calculateCreditBalance()) !== 0 && (
+                      <div className="flex justify-between mt-2 pt-2 border-t border-black">
+                        <span className="text-xs text-black">Credit Balance:</span>
+                        <span className="text-xs text-black">
+                          {parseFloat(calculateCreditBalance()) > 0 ? '+' : ''}RM {calculateCreditBalance()}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
+
+        {/* Footer Section - Grid Row 3 (Always at bottom) */}
+        <div className="border-t border-black pt-4 text-xs mt-auto" style={{ pageBreakInside: 'avoid' }}>
+          <div className="flex justify-between">
+            {/* Terms and Conditions */}
+            <div className="w-[70%]">
+              <div className="mb-3">
+                <p className="font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
+                <p className="font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>
+              </div>
+              
+              <div>
+                <p className="font-semibold">TERMS AND CONDITION</p>
+                <ol className="list-decimal pl-5 pt-1">
+                  <li>SETIAP TEMPAHAN MESTILAH DITINGGALKAN CENGKERAM SEKURANG - KURANGNYA 30% DARIPADA JUMLAH HARGA.</li>
+                  <li>HARGA AKAN MENGIKUT PASARAN SEMASA KECUALI CENGKEREMNYA MELEBIHI 75% DARIPADA HARGA.</li>
+                  <li>SURAT INI HANYA SAH SEHINGGA 3 BULAN DARIPADA TARIKH BARANG TEMPAHAN YANG SIAP. SELEPAS ITU AKAN DIKIRA HILANG WANG CENGKERAM</li>
+                </ol>
+              </div>
+            </div>
+
+            {/* Signature Lines */}
+            <div className='w-[30%] flex justify-end items-end space-x-3'>
+              <div className="justify-center items-center text-center">
+                <div className="border-b border-black w-24 mb-1"></div>
+                <p className="text-[11px] font-medium">Signature</p>
+              </div>
+              <div className="justify-center items-center text-center">
+                <div className="border-b border-black w-24 mb-1"></div>
+                <p className="text-[11px] font-medium">Received by</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </div>
     </div>
   );

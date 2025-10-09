@@ -309,30 +309,33 @@ const PrintPurchase = () => {
             </div>
           </div>
 
-          {/* Signature Lines - bottom left using grid */}
-          <div className="flex justify-start items-end space-x-4 mb-2 h-full">
-            <div className=" flex flex-col items-center">
-              <div className="border-b border-black w-24 mb-1"></div>
-              <p className="text-[11px] font-medium">Signature</p>
+          <div className='flex justify-between border-t border-gray-200 pt-2 mt-auto'>
+            <div className="mb-1 text-[10.5px] w-[70%]">
+              <div className="mb-1">
+                <p className="font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
+                <p className="font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>
+              </div>
+              
+              <div>
+                <p className="font-semibold">TERMS AND CONDITION</p>
+                <ol className="list-decimal pl-5 pt-0 mb-0">
+                  <li>SETIAP TEMPAHAN MESTILAH DITINGGALKAN CENGKERAM SEKURANG - KURANGNYA 30% DARIPADA JUMLAH HARGA.</li>
+                  <li>HARGA AKAN MENGIKUT PASARAN SEMASA KECUALI CENGKEREMNYA MELEBIHI 75% DARIPADA HARGA.</li>
+                  <li>SURAT INI HANYA SAH SEHINGGA 3 BULAN DARIPADA TARIKH BARANG TEMPAHAN YANG SIAP. SELEPAS ITU AKAN DIKIRA HILANG WANG CENGKERAM</li>
+                </ol>
+              </div>
             </div>
-            <div className=" flex flex-col items-center">
-              <div className="border-b border-black w-24 mb-1"></div>
-              <p className="text-[11px] font-medium">Received by</p>
+            <div className='w-[30%] flex justify-end items-end space-x-3'>
+              {/* Signature Lines - bottom right using grid */}
+              <div className="justify-center items-center text-center">
+                <div className="border-b border-black w-24 mb-1"></div>
+                <p className="text-[11px] font-medium">Signature</p>
+              </div>
+              <div className="justify-center items-center text-center">
+                <div className="border-b border-black w-24 mb-1"></div>
+                <p className="text-[11px] font-medium">Received by</p>
+              </div>
             </div>
-          </div>
-
-
-
-          {/* Terms */}
-          <div className="border-t border-gray-200 pt-2 mt-auto mb-1 text-[10.5px]">
-            <p className="font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
-            <p className="font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>
-            <p className="font-semibold mt-1">TERMS AND CONDITION</p>
-            <ol className="list-decimal pl-5 pt-0 mb-0">
-              <li>SETIAP TEMPAHAN MESTILAH DITINGGALKAN CENGKERAM SEKURANG - KURANGNYA 30% DARIPADA JUMLAH HARGA.</li>
-              <li>HARGA AKAN MENGIKUT PASARAN SEMASA KECUALI CENGKEREMNYA MELEBIHI 75% DARIPADA HARGA.</li>
-              <li>SURAT INI HANYA SAH SEHINGGA 3 BULAN DARIPADA TARIKH BARANG TEMPAHAN YANG SIAP.</li>
-            </ol>
           </div>
         </div>
       </div>
