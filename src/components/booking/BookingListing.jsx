@@ -20,14 +20,45 @@ const BookingListing = () => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const { data, error } = await supabase
+        // Fetch all bookings with status 'open'
+        const { data: bookings, error: bookingError } = await supabase
           .from('booking')
-          .select('*, inventory(*)')
+          .select('*')
           .ilike('status', 'open')
           .order('pickupdate', { ascending: true });
-        
-        if (error) throw error;
-        setData(data || []);
+
+        if (bookingError) throw bookingError;
+
+        // Fetch all booking_items for these bookings, including inventory name
+        const booknos = (bookings || []).map(b => b.bookno);
+        let itemsMap = {};
+        let namesMap = {};
+        if (booknos.length > 0) {
+          const { data: bookingItems, error: itemsError } = await supabase
+            .from('booking_items')
+            .select('bookno, itemid, inventory(name)')
+            .in('bookno', booknos);
+          if (itemsError) throw itemsError;
+          // Map bookno to array of itemids and names
+          itemsMap = (bookingItems || []).reduce((acc, cur) => {
+            if (!acc[cur.bookno]) acc[cur.bookno] = [];
+            acc[cur.bookno].push(cur.itemid);
+            return acc;
+          }, {});
+          namesMap = (bookingItems || []).reduce((acc, cur) => {
+            if (!acc[cur.bookno]) acc[cur.bookno] = [];
+            acc[cur.bookno].push(cur.inventory?.name || 'N/A');
+            return acc;
+          }, {});
+        }
+
+        // Attach itemids and itemnames as comma-separated string to each booking
+        const bookingsWithItems = (bookings || []).map(b => ({
+          ...b,
+          itemids: itemsMap[b.bookno] ? itemsMap[b.bookno].join(', ') : '',
+          itemnames: namesMap[b.bookno] ? namesMap[b.bookno].join(', ') : ''
+        }));
+        setData(bookingsWithItems);
       } catch (err) {
         window.alert(`Error: ${err.message}`);
       } finally {
@@ -53,8 +84,8 @@ const BookingListing = () => {
    e.preventDefault();
 
     try {
-      setLoading(true);
-      let query = supabase.from('booking').select('*, inventory(*)').ilike('status','In repair');
+    setLoading(true);
+    let query = supabase.from('booking').select('*').ilike('status','In repair');
 
       // Apply filters only if input is filled
       if (customerName.trim() !== '') {
@@ -69,14 +100,53 @@ const BookingListing = () => {
       if (pickupDate !== '') {
         query = query.eq('pickupdate', pickupDate);
       }
+      let filteredBookings = [];
       if (itemSearch.trim() !== '') {
-        query = query.ilike('itemid', `%${itemSearch}%`);      
+        // Find booknos in booking_items where itemid matches
+        const { data: bookingItems, error: itemsError } = await supabase
+          .from('booking_items')
+          .select('bookno')
+          .ilike('itemid', `%${itemSearch}%`);
+        if (itemsError) throw itemsError;
+        const booknos = (bookingItems || []).map(bi => bi.bookno);
+        if (booknos.length === 0) {
+          setData([]);
+          setLoading(false);
+          return;
+        }
+        query = query.in('bookno', booknos);
       }
 
       const { data: filteredData, error } = await query.order('pickupdate', { ascending: true });
 
       if (error) throw error;
-      setData(filteredData || []);
+      // Attach itemids and itemnames as in initial fetch
+      const booknos = (filteredData || []).map(b => b.bookno);
+      let itemsMap = {};
+      let namesMap = {};
+      if (booknos.length > 0) {
+        const { data: bookingItems, error: itemsError } = await supabase
+          .from('booking_items')
+          .select('bookno, itemid, inventory(name)')
+          .in('bookno', booknos);
+        if (itemsError) throw itemsError;
+        itemsMap = (bookingItems || []).reduce((acc, cur) => {
+          if (!acc[cur.bookno]) acc[cur.bookno] = [];
+          acc[cur.bookno].push(cur.itemid);
+          return acc;
+        }, {});
+        namesMap = (bookingItems || []).reduce((acc, cur) => {
+          if (!acc[cur.bookno]) acc[cur.bookno] = [];
+          acc[cur.bookno].push(cur.inventory?.name || 'N/A');
+          return acc;
+        }, {});
+      }
+      const bookingsWithItems = (filteredData || []).map(b => ({
+        ...b,
+        itemids: itemsMap[b.bookno] ? itemsMap[b.bookno].join(', ') : '',
+        itemnames: namesMap[b.bookno] ? namesMap[b.bookno].join(', ') : ''
+      }));
+      setData(bookingsWithItems);
     } catch (err) {
       window.alert(`Error: ${err.message}`);
     } finally {
@@ -237,8 +307,8 @@ const BookingListing = () => {
                       </Link>
                     </td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.customername}</td>
-                    <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.itemid}</td>
-                    <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.inventory?.name || 'N/A'}</td>
+                    <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.itemids}</td>
+                    <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.itemnames || 'N/A'}</td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.description}</td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.dropdate}</td>
                     <td className="px-1 py-2 border align-top text-center break-words whitespace-normal">{item.pickupdate}</td>

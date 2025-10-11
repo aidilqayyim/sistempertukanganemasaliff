@@ -453,14 +453,23 @@ const checkItemUsageAndStatus = async (itemid, currentRefno) => {
     
     if (transactionError) throw transactionError;
     
-    // Check in booking table (exclude cancelled status)
-    const { data: bookingData, error: bookingError } = await supabase
-      .from('booking')
-      .select('itemid, status')
-      .eq('itemid', itemid)
-      .neq('status', 'cancelled');
-    
-    if (bookingError) throw bookingError;
+    // Check in booking_items for booknos with this itemid, then check status in booking table
+    const { data: bookingItems, error: bookingItemsError } = await supabase
+      .from('booking_items')
+      .select('bookno')
+      .eq('itemid', itemid);
+    if (bookingItemsError) throw bookingItemsError;
+    let bookingData = [];
+    if (bookingItems && bookingItems.length > 0) {
+      const booknos = bookingItems.map(bi => bi.bookno);
+      const { data: bookings, error: bookingsError } = await supabase
+        .from('booking')
+        .select('bookno, status')
+        .in('bookno', booknos)
+        .neq('status', 'cancelled');
+      if (bookingsError) throw bookingsError;
+      bookingData = bookings;
+    }
     
     // Check in installments table (exclude cancelled status)
     const { data: installmentData, error: installmentError } = await supabase

@@ -11,6 +11,7 @@ const BookingDetails = () => {
   const [isEditMode, setIsEditMode] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [items, setItems] = useState([]); // For booking_items with inventory
 
   const search = new URLSearchParams(useLocation().search);
   const bookno = search.get("bookingNo");
@@ -22,18 +23,35 @@ const BookingDetails = () => {
 
     const getData = async () => {
       setLoading(true);
-      const { data, error } = await supabase
+      // Fetch booking main data
+      const { data: bookingData, error: bookingError } = await supabase
         .from('booking')
-        .select('*, inventory(*)')
+        .select('*')
         .ilike('bookno', bookno)
         .limit(1)
         .single();
 
-      if (error) setError(error.message);
-      else {
-        setData(data);
-        setEditData(JSON.parse(JSON.stringify(data))); // Create a deep copy for editing
+      if (bookingError) {
+        setError(bookingError.message);
+        setLoading(false);
+        return;
       }
+
+      // Fetch booking_items and join inventory
+      const { data: itemsData, error: itemsError } = await supabase
+        .from('booking_items')
+        .select('*, inventory(*)')
+        .eq('bookno', bookno);
+
+      if (itemsError) {
+        setError(itemsError.message);
+        setLoading(false);
+        return;
+      }
+
+      setData(bookingData);
+      setEditData(JSON.parse(JSON.stringify(bookingData)));
+      setItems(itemsData || []);
       setLoading(false);
     };
 
@@ -44,28 +62,32 @@ const BookingDetails = () => {
   useEffect(() => {
     const handleMessage = async (event) => {
       if (event.data?.selectedItem && isEditMode) {
-        
         // Fetch the inventory data for the selected item
         const { data: inventoryData, error } = await supabase
           .from('inventory')
           .select('*')
           .eq('itemid', event.data.selectedItem)
           .single();
-        
         if (error) {
           setError(error.message);
           return;
         }
-        
-        // Update the editData with the new inventory information
-        setEditData(prev => ({
-          ...prev,
-          itemid: event.data.selectedItem,
-          inventory: inventoryData
-        }));
+        // Add the selected item to editData.items if not already present
+        setEditData(prev => {
+          const exists = prev.items?.some(i => i.itemid === event.data.selectedItem);
+          if (exists) return prev;
+          const newItem = {
+            itemid: event.data.selectedItem,
+            description: '',
+            ...inventoryData
+          };
+          return {
+            ...prev,
+            items: [...(prev.items || []), newItem]
+          };
+        });
       }
     };
-    
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
   }, [isEditMode]);
@@ -74,6 +96,15 @@ const BookingDetails = () => {
     if (isEditMode) {
       // If we're exiting edit mode without saving, reset the form
       setEditData(JSON.parse(JSON.stringify(data)));
+    } else {
+      // When entering edit mode, set editData.items to a copy of items
+      setEditData(prev => ({
+        ...prev,
+        items: items.map(i => ({
+          ...i,
+          ...(i.inventory || {})
+        }))
+      }));
     }
     setIsEditMode(!isEditMode);
   };
@@ -220,31 +251,117 @@ const handleSave = async () => {
     description,
     notes,
     status,
-    inventory,
     bookno
   } = editData;
 
   // Check required fields
-  if (!customername || !phoneno || !pickupdate || !dropdate || !status || !inventory?.itemid) {
-    window.alert("Please fill in all required fields including item selection.");
+  if (!customername || !phoneno || !pickupdate || !dropdate || !status) {
+    window.alert("Please fill in all required fields.");
     return;
   }
 
   setLoading(true);
 
   try {
-    // Check if the item has changed
-    const previousItemId = data.inventory.itemid;
-    const newItemId = inventory.itemid;
-    const itemHasChanged = previousItemId !== newItemId;
+    // Step 1: Handle item add/remove in booking_items
+    // Get original and edited items
+    const originalItems = (items || []).map(i => ({ itemid: i.itemid, description: i.description }));
+    const editedItems = (editData.items || []).map(i => ({ itemid: i.itemid, description: i.description }));
 
-    // Step 1: Handle previous item status if item changed
-    if (itemHasChanged) {
-      // Update previous item status
-      await updateInventoryStatus(previousItemId, 'available', bookno);
-      
-      // Update new item status
-      await updateInventoryStatus(newItemId, 'reserved', bookno);
+    // Find removed items (in original, not in edited)
+    const removedItems = originalItems.filter(oi => !editedItems.some(ei => ei.itemid === oi.itemid));
+    // Find added items (in edited, not in original)
+    const addedItems = editedItems.filter(ei => !originalItems.some(oi => oi.itemid === ei.itemid));
+
+    // Remove deleted items from booking_items and update inventory status if needed
+    for (const rem of removedItems) {
+      await supabase
+        .from('booking_items')
+        .delete()
+        .eq('bookno', bookno)
+        .eq('itemid', rem.itemid);
+
+      // Check if itemid is used in other booking_items
+      const { data: otherRows, error: otherRowsError } = await supabase
+        .from('booking_items')
+        .select('bookno')
+        .eq('itemid', rem.itemid)
+        .neq('bookno', bookno);
+      if (otherRowsError) {
+        setError(otherRowsError.message);
+        setLoading(false);
+        return;
+      }
+      if (!otherRows || otherRows.length === 0) {
+        // Not used elsewhere, set to available
+        await supabase
+          .from('inventory')
+          .update({ status: 'available' })
+          .eq('itemid', rem.itemid);
+      } else {
+        // Used elsewhere, check all other bookings' status
+        let allCancelled = true;
+        for (const row of otherRows) {
+          const { data: bookingRow, error: bookingRowError } = await supabase
+            .from('booking')
+            .select('status')
+            .eq('bookno', row.bookno)
+            .single();
+          if (bookingRowError) {
+            setError(bookingRowError.message);
+            setLoading(false);
+            return;
+          }
+          const status = bookingRow?.status?.toLowerCase();
+          if (status === 'open' || status === 'pending' || status === 'closed') {
+            allCancelled = false;
+            break;
+          }
+        }
+        if (allCancelled) {
+          await supabase
+            .from('inventory')
+            .update({ status: 'available' })
+            .eq('itemid', rem.itemid);
+        }
+      }
+    }
+
+    // Add new items to booking_items
+    for (const add of addedItems) {
+      await supabase
+        .from('booking_items')
+        .insert({
+          bookno,
+          itemid: add.itemid,
+          description: add.description || ''
+        });
+
+      // Check inventory status and update if needed
+      const { data: inventoryRow, error: inventoryError } = await supabase
+        .from('inventory')
+        .select('status')
+        .eq('itemid', add.itemid)
+        .single();
+      if (inventoryError) {
+        setError(inventoryError.message);
+        setLoading(false);
+        return;
+      }
+      const status = inventoryRow?.status?.toLowerCase();
+      if (status === 'available') {
+        // Set to reserved
+        const { error: updateError } = await supabase
+          .from('inventory')
+          .update({ status: 'reserved' })
+          .eq('itemid', add.itemid);
+        if (updateError) {
+          setError(updateError.message);
+          setLoading(false);
+          return;
+        }
+      }
+      // If status is 'sold' or 'reserved', do nothing
     }
 
     // Step 2: Update the booking record
@@ -257,8 +374,7 @@ const handleSave = async () => {
         dropdate,
         description,
         notes,
-        status,
-        itemid: inventory.itemid
+        status
       })
       .eq('bookno', bookno);
 
@@ -271,23 +387,24 @@ const handleSave = async () => {
     // Step 3: Refresh booking data
     const { data: updatedData, error: refreshError } = await supabase
       .from('booking')
-      .select('*, inventory(*)')
+      .select('*')
       .eq('bookno', bookno)
       .single();
 
-    if (refreshError) {
-      setError(refreshError.message);
+    // Also refresh items
+    const { data: updatedItems, error: updatedItemsError } = await supabase
+      .from('booking_items')
+      .select('*, inventory(*)')
+      .eq('bookno', bookno);
+
+    if (refreshError || updatedItemsError) {
+      setError(refreshError?.message || updatedItemsError?.message);
     } else {
       setData(updatedData);
       setEditData(JSON.parse(JSON.stringify(updatedData)));
+      setItems(updatedItems || []);
       setIsEditMode(false);
-      
-      // Show appropriate success message
-      if (itemHasChanged) {
-        window.alert('Booking updated successfully. Item statuses have been updated accordingly.');
-      } else {
-        window.alert('Booking updated successfully.');
-      }
+      window.alert('Booking updated successfully.');
     }
 
   } catch (error) {
@@ -303,7 +420,7 @@ const handleCancelBooking = async () => {
 
   setLoading(true);
 
-  const { bookno, inventory } = formData;
+  const { bookno } = formData;
 
   try {
     // Step 1: Update the booking status
@@ -318,23 +435,79 @@ const handleCancelBooking = async () => {
       return;
     }
 
-    // Step 2: Update inventory status to 'lost (cancelled booking)'
-    const { error: updateInventoryError } = await supabase
-      .from('inventory')
-      .update({ status: 'lost (cancelled booking)' })
-      .eq('itemid', inventory.itemid);
-    
-    if (updateInventoryError) {
-      console.error('Error updating inventory status:', updateInventoryError);
-      window.alert(`Error updating inventory status: ${updateInventoryError.message}`);
+    // Step 2: Get all itemids from booking_items for this booking
+    const { data: bookingItems, error: bookingItemsError } = await supabase
+      .from('booking_items')
+      .select('itemid')
+      .eq('bookno', bookno);
+    if (bookingItemsError) {
+      setError(bookingItemsError.message);
       setLoading(false);
       return;
     }
-    
-    // Step 3: Refresh booking data
+    const itemIds = (bookingItems || []).map(i => i.itemid);
+
+    // Step 3: For each itemid, check if it is used in other bookings (open, closed, pending)
+    if (itemIds.length > 0) {
+      let availableIds = [];
+      for (const itemid of itemIds) {
+        // Find other bookings for this itemid (excluding this booking)
+        const { data: otherBookings, error: otherBookingsError } = await supabase
+          .from('booking_items')
+          .select('bookno')
+          .eq('itemid', itemid)
+          .neq('bookno', bookno);
+        if (otherBookingsError) {
+          setError(otherBookingsError.message);
+          setLoading(false);
+          return;
+        }
+        let usedInActiveBooking = false;
+        if (otherBookings && otherBookings.length > 0) {
+          // For each other booking, check its status
+          for (const ob of otherBookings) {
+            const { data: bookingRow, error: bookingRowError } = await supabase
+              .from('booking')
+              .select('status')
+              .eq('bookno', ob.bookno)
+              .single();
+            if (bookingRowError) {
+              setError(bookingRowError.message);
+              setLoading(false);
+              return;
+            }
+            const status = bookingRow?.status?.toLowerCase();
+            if (status === 'open' || status === 'closed' || status === 'pending') {
+              usedInActiveBooking = true;
+              break;
+            }
+          }
+        }
+        if (!usedInActiveBooking) {
+          // Not used in any active booking, set to available
+          availableIds.push(itemid);
+        }
+        // else: used in other active booking, do not change status
+      }
+      // Update only those itemids to available
+      if (availableIds.length > 0) {
+        const { error: updateInventoryError } = await supabase
+          .from('inventory')
+          .update({ status: 'available' })
+          .in('itemid', availableIds);
+        if (updateInventoryError) {
+          console.error('Error updating inventory status:', updateInventoryError);
+          window.alert(`Error updating inventory status: ${updateInventoryError.message}`);
+          setLoading(false);
+          return;
+        }
+      }
+    }
+
+    // Step 4: Refresh booking data (no inventory join, booking has no direct inventory relation)
     const { data: updatedData, error: refreshError } = await supabase
       .from('booking')
-      .select('*, inventory(*)')
+      .select('*')
       .eq('bookno', bookno)
       .single();
 
@@ -343,8 +516,7 @@ const handleCancelBooking = async () => {
     } else {
       setData(updatedData);
       setEditData(JSON.parse(JSON.stringify(updatedData)));
-      
-      window.alert('Booking has been cancelled and item status updated to "lost (cancelled booking)".');
+      window.alert('Booking has been cancelled and all item statuses updated.');
       navigate(-1);
     }
 
@@ -569,85 +741,87 @@ const handlePrintStoreReceipt = () => {
       </>
       )}
 
+
       <div className='bg-white px-6 py-4 rounded-b-md shadow-sm mb-6 text-sm'>
         <div className='flex space-x-5'>
-          {/* Item Information Section */}
-          <div className='bg-white rounded-md shadow-md mb-6 text-sm w-[55%]'>
+          {/* Item Information Section (Table) */}
+          <div className='bg-white rounded-md shadow-md mb-6 text-sm w-[70%]'>
             <div className='bg-yellow-600 text-white py-3 px-4 flex justify-between items-center rounded-t-md'>
-              <h1 className='font-semibold'>Item Information</h1>
+              <h1 className='font-semibold'>Item Information ({(isEditMode ? (editData.items?.length || 0) : items.length)} item{(isEditMode ? (editData.items?.length || 0) : items.length) !== 1 ? 's' : ''})</h1>
+              {isEditMode && (
+                <button
+                  className='bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs ml-2'
+                  onClick={() => {
+                    window.open('/inventory/itemPopup', 'SearchPopup', 'width=1100,height=600,resizable=yes,scrollbars=yes');
+                  }}
+                >
+                  + Add Item
+                </button>
+              )}
             </div>
-            <div className='px-7 py-4 text-[12.5px]'>
-              <div className='flex justify-between items-center gap-x-4'>
-                <div>
-                  <label className="block text-gray-600 mb-1">Item ID</label>
-                  <div className="flex">
-                    <input
-                      type="text"
-                      value={formData.inventory.itemid}
-                      readOnly
-                      className={isEditMode ? "border border-gray-300 rounded-l pl-3 py-2 w-36 bg-white focus:outline-none uppercase" : "border border-gray-300 rounded pl-3 py-2 w-36 bg-gray-50 focus:outline-none uppercase" }
-                      required
-                    />
-                    {isEditMode && (
-                      <button 
-                        onClick={handleSearchClick}
-                        className="bg-gray-200 px-3 py-2 border border-gray-300 rounded-r focus:outline-none uppercase"
-                      >
-                        <Search size={18} />
-                      </button>
-                    )}
-                  </div>
+            <div className='px-3 py-4'>
+              {(isEditMode ? (editData.items?.length || 0) : items.length) > 0 ? (
+                <div className="overflow-x-auto max-h-96">
+                  <table className="min-w-full border-collapse border border-gray-300">
+                    <thead>
+                      <tr className="bg-gray-100 text-[11px] text-center">
+                        <th className="border border-gray-300 px-1 py-2 font-semibold text-gray-700">Item ID</th>
+                        <th className="border border-gray-300 px-1 py-2 font-semibold text-gray-700">Type</th>
+                        <th className="border border-gray-300 px-1 py-2 font-semibold text-gray-700">Name</th>
+                        <th className="border border-gray-300 px-1 py-2 font-semibold text-gray-700">Purity</th>
+                        <th className="border border-gray-300 px-0 py-2 font-semibold text-gray-700">Weight (g)</th>
+                        <th className="border border-gray-300 px-1 py-2 font-semibold text-gray-700">Description</th>
+                        {isEditMode && <th className="border border-gray-300 px-1 py-2 font-semibold text-gray-700">Action</th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(isEditMode ? editData.items : items).map((item, index) => (
+                        <tr key={item.itemid} className="hover:bg-gray-50 text-xs">
+                          <td className="border border-gray-300 px-1 py-2 uppercase">{item.inventory?.itemid || item.itemid || '-'}</td>
+                          <td className="border border-gray-300 px-1 py-2 uppercase">{item.inventory?.type || item.type || '-'}</td>
+                          <td className="border border-gray-300 px-1 py-2 uppercase">{item.inventory?.name || item.name || '-'}</td>
+                          <td className="border border-gray-300 px-1 py-2 uppercase text-center">{item.inventory?.purity || item.purity || '-'}</td>
+                          <td className="border border-gray-300 px-0 py-2 text-center">{item.inventory?.weight || item.weight || '-'}</td>
+                          <td className="border border-gray-300 px-1 py-2 uppercase">
+                            {isEditMode ? (
+                              <input
+                                type="text"
+                                value={item.description || ''}
+                                onChange={e => {
+                                  const newItems = [...editData.items];
+                                  newItems[index].description = e.target.value;
+                                  setEditData(prev => ({ ...prev, items: newItems }));
+                                }}
+                                className="border border-gray-300 rounded px-2 py-1 w-full text-xs"
+                              />
+                            ) : (
+                              item.description || '-'
+                            )}
+                          </td>
+                          {isEditMode && (
+                            <td className="border border-gray-300 px-1 py-2 text-center">
+                              <button
+                                className="bg-red-500 hover:bg-red-700 text-white px-2 py-1 rounded text-xs"
+                                onClick={() => {
+                                  const newItems = editData.items.filter((it, idx) => idx !== index);
+                                  setEditData(prev => ({ ...prev, items: newItems }));
+                                }}
+                              >Remove</button>
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-                <div>
-                  <label className="block text-gray-600 mb-1">Type</label>
-                  <input
-                    type="text"
-                    value={formData.inventory.type}
-                    readOnly
-                    className="border border-gray-300 rounded pl-3 py-2 w-36 bg-gray-50 focus:outline-none uppercase"
-                  />
-                </div>
-              </div>
-
-              <label className="block text-gray-600 mb-1 mt-4">Item Name</label>
-              <input
-                type="text"
-                value={formData.inventory.name}
-                readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase mb-4"
-              />
-            <div className='flex justify-between items-center space-x-3'>
-              <div>
-                <label className="block text-gray-600 mb-1">Purity</label>
-                <input
-                  type="text"
-                  value={formData.inventory.purity}
-                  readOnly
-                  className="border border-gray-300 rounded px-3 py-2 w-[90%] bg-gray-50 focus:outline-none uppercase"
-                />
-              </div>
-              <div>
-                <label className="block text-gray-600 mb-1">Weight (g)</label>
-                <input
-                  type="text"
-                  value={formData.inventory.weight}
-                  readOnly
-                  className="border border-gray-300 rounded px-3 py-2 w-[90%] bg-gray-50 focus:outline-none uppercase"
-                />
-              </div>
-            </div>
-              <label className="block text-gray-600 mb-1 mt-4">Created By</label>
-              <input
-                type="text"
-                value={formData.inventory.employeecreated}
-                readOnly
-                className="border border-gray-300 rounded px-3 py-2 w-full bg-gray-50 focus:outline-none uppercase mb-4"
-              />
+              ) : (
+                <div className="text-center text-gray-500 py-8">No items found in this booking</div>
+              )}
             </div>
           </div>
           <PaymentSummary isDisabled={isEditMode} />
         </div>    
-      </div>      
+      </div>
 
     </div>
   );

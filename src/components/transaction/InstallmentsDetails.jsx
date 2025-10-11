@@ -230,14 +230,25 @@ const InstallmentDetails = () => {
       
       if (installmentsError) throw installmentsError;
       
-      // Check in booking table (exclude cancelled status)
-      const { data: bookingData, error: bookingError } = await supabase
-        .from('booking')
-        .select('itemid, status')
-        .eq('itemid', itemid)
-        .neq('status', 'cancelled');
-      
-      if (bookingError) throw bookingError;
+      // Check in booking_items table for booknos with this itemid
+      const { data: bookingItemsData, error: bookingItemsError } = await supabase
+        .from('booking_items')
+        .select('bookno')
+        .eq('itemid', itemid);
+      if (bookingItemsError) throw bookingItemsError;
+
+      let bookingData = [];
+      if (bookingItemsData && bookingItemsData.length > 0) {
+        const booknos = bookingItemsData.map(bi => bi.bookno);
+        // Now check in booking table for these booknos (exclude cancelled status)
+        const { data: bookingStatusData, error: bookingStatusError } = await supabase
+          .from('booking')
+          .select('bookno, status')
+          .in('bookno', booknos)
+          .neq('status', 'cancelled');
+        if (bookingStatusError) throw bookingStatusError;
+        bookingData = bookingStatusData;
+      }
 
       // Check in bulk orders (exclude cancelled status)
       const { data: bulkOrderData, error: bulkOrderError } = await supabase
@@ -418,36 +429,40 @@ return (
             <div className='text-5xl font-bold text-red-500'>{formData.installmentno}</div>
         </div>
 
-        <div className='bg-yellow-600 text-white py-3 px-4 flex justify-between items-center rounded-t-md'>
-            <h1 className='font-semibold'>Installment Information</h1>
-            <div className='space-x-2'>
-                {isEditMode && formData.status?.toLowerCase() === 'open' && (
-                    <button
-                        onClick={handleCancelInstallment}
-                        disabled={loading}
-                        className='bg-red-600 hover:bg-red-800 duration-100 text-white px-4 py-1 rounded text-sm'
-                    >
-                        {loading ? 'Cancelling...' : 'Cancel Installment'}
-                    </button>
-                )}
-                <button
-                    onClick={handleEditToggle}
-                    disabled={['closed', 'cancelled'].includes(formData.status?.toLowerCase())}
-                    className={`px-4 py-1 rounded text-sm text-white bg-gray-800 hover:bg-gray-900 duration-100 ${
-                        ['closed', 'cancelled'].includes(formData.status?.toLowerCase())
-                            ? 'opacity-50 cursor-not-allowed'
-                            : ''
-                    }`}
-                >
-                    {isEditMode ? 'Cancel' : 'Settings'}
-                </button>
-                {isEditMode && (
-                    <button onClick={handleSave} disabled={loading} className='bg-gray-800 hover:bg-gray-900 duration-100 text-white px-4 py-1 rounded text-sm'>
-                        {loading ? 'Saving...' : 'Save Changes'}
-                    </button>
-                )}
-            </div>
-        </div>
+    <div className='bg-yellow-600 text-white py-3 px-4 flex justify-between items-center rounded-t-md'>
+      <h1 className='font-semibold'>Installment Information</h1>
+      <div className='space-x-2'>
+        {isEditMode && (
+          <>
+          {formData.status?.toLowerCase() === 'open' && (
+            <button
+            onClick={handleCancelInstallment}
+            disabled={loading}
+            className='bg-red-600 hover:bg-red-800 duration-100 text-white px-4 py-1 rounded text-sm'
+            >
+            {loading ? 'Cancelling...' : 'Cancel Installment'}
+            </button>
+          )}
+          </>
+        )}
+        <button
+          onClick={handleEditToggle}
+          disabled={['closed', 'cancelled'].includes(formData.status?.toLowerCase())}
+          className={`px-4 py-1 rounded text-sm text-white bg-gray-800 hover:bg-gray-900 duration-100 ${
+            ['closed', 'cancelled'].includes(formData.status?.toLowerCase())
+              ? 'opacity-50 cursor-not-allowed'
+              : ''
+          }`}
+        >
+          {isEditMode ? 'Cancel' : 'Settings'}
+        </button>
+        {isEditMode && (
+          <button onClick={handleSave} disabled={loading} className='bg-gray-800 hover:bg-gray-900 duration-100 text-white px-4 py-1 rounded text-sm'>
+            {loading ? 'Saving...' : 'Save Changes'}
+          </button>
+        )}
+      </div>
+    </div>
 
         <div className='bg-white px-6 py-4 rounded-b-md shadow-sm mb-4 text-[13.5px]'>
             <div className='grid grid-cols-2 gap-x-6 gap-y-2'>

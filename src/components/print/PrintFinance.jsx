@@ -317,7 +317,42 @@ const PrintFinance = () => {
           fetchPromises.push(fetchInstallments().then(data => data.map(item => ({ ...item, _source: 'installment' }))));
         }
         if (type.includes('booking')) {
-          fetchPromises.push(fetchTable('booking').then(data => data.map(item => ({ ...item, _source: 'booking' }))));
+          // Fetch bookings, then fetch booking_items for those bookings, but only show one row per booking (bookno), combining all item names
+          fetchPromises.push((async () => {
+            let bookingQuery = supabase.from('booking').select('*');
+            bookingQuery = filters(bookingQuery, 'booking');
+            const { data: bookings, error: bookingError } = await bookingQuery
+              .order('date', { ascending: false })
+              .order('paymenttime', { ascending: false });
+            if (bookingError) throw bookingError;
+            if (!bookings || bookings.length === 0) return [];
+
+            // Fetch all booking_items for these bookings, including inventory name
+            const booknos = bookings.map(b => b.bookno);
+            let namesMap = {};
+            if (booknos.length > 0) {
+              const { data: items, error: itemsError } = await supabase
+                .from('booking_items')
+                .select('bookno, inventory(name)')
+                .in('bookno', booknos);
+              if (itemsError) throw itemsError;
+              // Map bookno to array of item names
+              namesMap = (items || []).reduce((acc, cur) => {
+                if (!acc[cur.bookno]) acc[cur.bookno] = [];
+                acc[cur.bookno].push(cur.inventory?.name || 'N/A');
+                return acc;
+              }, {});
+            }
+
+            // One report row per booking, with all item names joined
+            const results = bookings.map(booking => ({
+              ...booking,
+              inventory: { name: (namesMap[booking.bookno] || []).join(', ') },
+              refno: booking.bookno,
+              _source: 'booking',
+            }));
+            return results;
+          })());
         }
         if (type.includes('bulkorder')) {
           fetchPromises.push(fetchBulkOrders().then(data => data.map(item => ({ ...item, _source: 'bulkorder' }))));

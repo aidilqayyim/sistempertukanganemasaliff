@@ -310,14 +310,25 @@ const PaymentSummaryInstallment = ({ isDisabled = false }) => {
       
       if (purchaseError) throw purchaseError;
       
-      // Check in booking table (exclude cancelled status)
-      const { data: bookingData, error: bookingError } = await supabase
-        .from('booking')
-        .select('itemid, status')
-        .eq('itemid', itemid)
-        .neq('status', 'cancelled');
-      
-      if (bookingError) throw bookingError;
+      // Check in booking_items table for booknos with this itemid
+      const { data: bookingItemsData, error: bookingItemsError } = await supabase
+        .from('booking_items')
+        .select('bookno')
+        .eq('itemid', itemid);
+      if (bookingItemsError) throw bookingItemsError;
+
+      let bookingData = [];
+      if (bookingItemsData && bookingItemsData.length > 0) {
+        const booknos = bookingItemsData.map(bi => bi.bookno);
+        // Now check in booking table for these booknos (exclude cancelled status)
+        const { data: bookingStatusData, error: bookingStatusError } = await supabase
+          .from('booking')
+          .select('bookno, status')
+          .in('bookno', booknos)
+          .neq('status', 'cancelled');
+        if (bookingStatusError) throw bookingStatusError;
+        bookingData = bookingStatusData;
+      }
       
       // Check in installments table (excluding current installment and cancelled status)
       const { data: installmentData, error: installmentError } = await supabase

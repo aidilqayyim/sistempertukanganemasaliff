@@ -5,9 +5,10 @@ import logoImage from '../assets/logo-transparent.png';
 
 const BookingInvoice2 = () => {
   const [bookingData, setBookingData] = useState(null);
+  const [bookingItems, setBookingItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  
+
   const invoiceRef = useRef(null);
   const search = new URLSearchParams(useLocation().search);
   const bookno = search.get("bookingNo");
@@ -22,17 +23,30 @@ const BookingInvoice2 = () => {
 
     const fetchBookingData = async () => {
       try {
-        const { data, error } = await supabase
+        // Fetch booking main data
+        const { data: booking, error: bookingError } = await supabase
           .from('booking')
-          .select('*, inventory(*)')
+          .select('*')
           .ilike('bookno', bookno)
           .limit(1)
           .single();
 
-        if (error) {
-          setError(error.message);
+        if (bookingError) {
+          setError(bookingError.message);
+          setLoading(false);
+          return;
+        }
+        setBookingData(booking);
+
+        // Fetch booking items (with inventory join)
+        const { data: items, error: itemsError } = await supabase
+          .from('booking_items')
+          .select('*, inventory(*)')
+          .eq('bookno', bookno);
+        if (itemsError) {
+          setError(itemsError.message);
         } else {
-          setBookingData(data);
+          setBookingItems(items || []);
         }
       } catch (err) {
         setError('Error fetching booking data');
@@ -135,12 +149,7 @@ const BookingInvoice2 = () => {
       name: bookingData.customername || '',
       phone: bookingData.phoneno || ''
     },
-    item: {
-      code: bookingData.inventory?.itemid || '',
-      description: bookingData.description || '',
-      status: bookingData.status || '',
-      notes: bookingData.notes || ''
-    },
+    notes: bookingData.notes || '',
     dates: {
       drop: formatDate(bookingData.dropdate),
       pickup: formatDate(bookingData.pickupdate),
@@ -148,6 +157,25 @@ const BookingInvoice2 = () => {
     },
     invoiceNumber: bookingData.bookno || ''
   };
+
+    // Format weight function
+  const formatWeight = (weight) => {
+    if (!weight) return '';
+    const num = parseFloat(weight);
+    if (isNaN(num)) return weight;
+    
+    // Count decimal places
+    const decimalPlaces = (num.toString().split('.')[1] || '').length;
+    
+    // If 0 or 1 decimal place, format to 2 decimal places
+    if (decimalPlaces <= 1) {
+      return num.toFixed(2);
+    }
+    
+    // If more than 1 decimal place, return as is
+    return weight.toString();
+  };
+
 
   return (
     <div className="bg-white w-full h-full flex justify-center items-center p-4">
@@ -194,9 +222,13 @@ const BookingInvoice2 = () => {
                   <span className="text-xs text-gray-500">Invoice Date:</span>
                   <span className="text-xs">{invoiceData.dates.invoice}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between mb-1">
                   <span className="text-xs text-gray-500">Invoice Number:</span>
                   <span className="text-xs">{invoiceData.invoiceNumber}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-xs text-gray-500">Pickup Date:</span>
+                  <span className="text-xs">{invoiceData.dates.pickup}</span>
                 </div>
               </div>
             </div>
@@ -204,48 +236,67 @@ const BookingInvoice2 = () => {
 
           {/* Item Details */}
           <div className="mb-2">
-            <h3 className="text-sm font-semibold text-gray-600 mb-2">Item Details</h3>
+            <h3 className="text-[12px] font-semibold text-gray-600 mb-2">Item Details</h3>
             <div className="overflow-x-auto">
               <table className="min-w-full bg-white border border-gray-200 p-2 flex-grow">
                 <thead>
                   <tr className="bg-gray-100">
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Item Code</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Item Name</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Description</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Drop Date</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Pickup Date</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Status</th>
+                    <th className="py-1 px-2 text-[10px] font-medium text-gray-600 text-left">Item Code</th>
+                    <th className="py-1 px-2 text-[10px] font-medium text-gray-600 text-left">Item Name</th>
+                    <th className="py-1 px-2 text-[10px] font-medium text-gray-600 text-left">Description</th>
+                    <th className="py-1 px-2 text-[10px] font-medium text-gray-600 text-left">Weight (g)</th>
+                    <th className="py-1 px-2 text-[10px] font-medium text-gray-600 text-left">Purity</th>
+                    <th className="py-1 px-2 text-[10px] font-medium text-gray-600 text-left">Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td className="py-1 px-2 text-sm border-t border-gray-200">{invoiceData.item.code}</td>
-                    <td className="py-1 px-2 text-sm border-t border-gray-200">{(bookingData.inventory?.name || '').toUpperCase()}</td>
-                    <td className="py-1 px-2 text-sm border-t border-gray-200">{invoiceData.item.description.toUpperCase()}</td>
-                    <td className="py-1 px-2 text-sm border-t border-gray-200">{invoiceData.dates.drop}</td>
-                    <td className="py-1 px-2 text-sm border-t border-gray-200">{invoiceData.dates.pickup}</td>
-                    <td className="py-1 px-2 text-sm border-t border-gray-200">
-                      <span className="text-yellow-800 px-2 py-1 rounded-full text-xs font-medium">
-                        IN REPAIR
-                      </span>
-                    </td>
-                  </tr>
+                  {bookingItems.length === 0 ? (
+                    <tr>
+                      <td colSpan="6" className="py-2 px-2 text-center text-gray-400">No items found for this booking.</td>
+                    </tr>
+                  ) : (
+                    bookingItems.map((item, idx) => (
+                      <tr key={item.itemid || idx}>
+                        <td className="py-1 px-2 text-[11px] border-t border-gray-200">{item.itemid}</td>
+                        <td className="py-1 px-2 text-[11px] border-t border-gray-200">{(item.inventory?.name || '').toUpperCase()}</td>
+                        <td className="py-1 px-2 text-[11px] border-t border-gray-200">{(item.description || '').toUpperCase()}</td>
+                        <td className="py-1 px-2 text-[11px] border-t border-gray-200">{formatWeight(item.inventory?.weight) || '-'}</td>
+                        <td className="py-1 px-2 text-[11px] border-t border-gray-200">{item.inventory?.purity || '-'}</td>
+                        <td className="py-1 px-2 text-[11px] border-t border-gray-200">
+                          <span className="text-yellow-800 px-2 py-1 rounded-full text-xs font-medium">
+                            IN REPAIR
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
           </div>
 
-          {/* Notes */}
-          <div className="mb-1">
-            <h3 className="text-sm font-semibold text-gray-600 mb-1">Notes</h3>
-            <div className="bg-gray-50 p-2 rounded-md">
-              <p className="text-sm">{invoiceData.item.notes.toUpperCase()}</p>
+
+          {/* Description and Notes Side by Side */}
+          <div className="mb-1 flex flex-row gap-4">
+            {/* Description Column */}
+            <div className="w-1/2">
+              <h3 className="text-[12px] font-semibold text-gray-600 mb-1">Description</h3>
+              <div className="bg-gray-50 p-2 rounded-md min-h-[48px]">
+                <p className="text-[12px]">{(bookingData.description || '').toUpperCase()}</p>
+              </div>
+            </div>
+            {/* Notes Column */}
+            <div className="w-1/2">
+              <h3 className="text-[12px] font-semibold text-gray-600 mb-1">Notes</h3>
+              <div className="bg-gray-50 p-2 rounded-md min-h-[48px]">
+                <p className="text-[12px]">{(invoiceData.notes || '').toUpperCase()}</p>
+              </div>
             </div>
           </div>
 
 
           <div className='flex justify-between border-t border-gray-200 pt-2 mt-auto'>
-            <div className="mb-1 text-[10.5px] w-[70%]">
+            <div className="mb-1 text-[9.5px] w-[70%]">
               <div className="mb-1">
                 <p className="font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
                 <p className="font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>

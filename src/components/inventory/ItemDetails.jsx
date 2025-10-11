@@ -215,13 +215,27 @@ useEffect(() => {
   const fetchRelatedRecords = async () => {
     setLoading(true);
 
-    const [purchaseRes, bookingRes, transactionRes, installmentsRes, bulkOrderItemsRes] = await Promise.all([
+
+    // Fetch booking_items for this itemid to get all booknos
+    const [purchaseRes, bookingItemsRes, transactionRes, installmentsRes, bulkOrderItemsRes] = await Promise.all([
       supabase.from('purchase').select('*').eq('itemid', itemid).order('purchaseno', { ascending: true }),
-      supabase.from('booking').select('*').eq('itemid', itemid).order('bookno', { ascending: true }),
+      supabase.from('booking_items').select('bookno').eq('itemid', itemid),
       supabase.from('transaction').select('*').eq('itemid', itemid).order('refno', { ascending: true }),
       supabase.from('installments').select('*').eq('itemid', itemid).order('installmentno', { ascending: true }),
       supabase.from('bulkorder_items').select('bulkno').eq('itemid', itemid)
     ]);
+
+    // Get all booknos for this item
+    const booknos = (bookingItemsRes.data || []).map(bi => bi.bookno);
+    let bookingRes = { data: [], error: null };
+    if (booknos.length > 0) {
+      // Fetch all booking records for these booknos
+      bookingRes = await supabase
+        .from('booking')
+        .select('*')
+        .in('bookno', booknos)
+        .order('bookno', { ascending: true });
+    }
 
     // ✅ DEBUGGING: Log each result here
     console.log('Purchase Records:', purchaseRes.data);
@@ -243,8 +257,8 @@ useEffect(() => {
       console.log('Bulk Order Records:', bulkOrderRes.data);
     }
 
-    if (purchaseRes.error || bookingRes.error || transactionRes.error || installmentsRes.error || bulkOrderItemsRes.error || bulkOrderRes.error) {
-      setError(purchaseRes.error?.message || bookingRes.error?.message || transactionRes.error?.message || installmentsRes.error?.message || bulkOrderItemsRes.error?.message || bulkOrderRes.error?.message);
+    if (purchaseRes.error || bookingItemsRes.error || bookingRes.error || transactionRes.error || installmentsRes.error || bulkOrderItemsRes.error || bulkOrderRes.error) {
+      setError(purchaseRes.error?.message || bookingItemsRes.error?.message || bookingRes.error?.message || transactionRes.error?.message || installmentsRes.error?.message || bulkOrderItemsRes.error?.message || bulkOrderRes.error?.message);
     } else {
       setRelatedRecords({
         purchase: purchaseRes.data || [],

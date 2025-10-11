@@ -9,6 +9,8 @@ const PaymentSummary = ({ isDisabled = false }) => {
   const [data, setData] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [itemIds, setItemIds] = useState([]); // All itemids for this booking
+  const [totalWeight, setTotalWeight] = useState(0); // Total weight for all items
   
   // Payment Summary state
   const [workmanshipPrice, setWorkmanshipPrice] = useState(0);
@@ -42,52 +44,71 @@ const PaymentSummary = ({ isDisabled = false }) => {
   };
 
 
-  // Fetch booking data
+  // Fetch booking data and booking_items
   useEffect(() => {
     if (!bookno) return;
 
     const getData = async () => {
       setLoading(true);
 
-      const { data, error } = await supabase
+      // Fetch booking main data
+      const { data: bookingData, error: bookingError } = await supabase
         .from('booking')
-        .select('*, inventory(*)')
+        .select('*')
         .ilike('bookno', bookno)
         .limit(1)
         .single();
 
-      if (error) {
-        setError(error.message);
-      } else {
-        setData(data);
-        
-        // Set payment type from data
-        if (data.paymenttype) {
-          setPaymentType(data.paymenttype.toLowerCase());
-        }
-        
-        // Set workmanship price if it exists in data
-        if (data.workmanship) {
-          setWorkmanshipPrice(data.workmanship);
-        }
-        
-        // Set payment amounts if they exist in data
-        if (data.cashamount) setCashAmt(data.cashamount);
-        if (data.qramount) setQrAmt(data.qramount);
-        if (data.cardamount) setCardAmt(data.cardamount);
-        
-        // Set notes if it exists in data
-        if (data.notes) setNotes(data.notes);
-        
-        // Set booking status
-        if (data.status) {
-          setTransactionStatus(data.status.toLowerCase());
-        }
-
-        // Calculate total based only on workmanship
-        const work = parseFloat(data.workmanship) || 0;
-        setTotal(work.toFixed(2));
+      if (bookingError) {
+        setError(bookingError.message);
+        setLoading(false);
+        return;
       }
+
+      setData(bookingData);
+
+      // Set payment type from data
+      if (bookingData.paymenttype) {
+        setPaymentType(bookingData.paymenttype.toLowerCase());
+      }
+      // Set workmanship price if it exists in data
+      if (bookingData.workmanship) {
+        setWorkmanshipPrice(bookingData.workmanship);
+      }
+      // Set payment amounts if they exist in data
+      if (bookingData.cashamount) setCashAmt(bookingData.cashamount);
+      if (bookingData.qramount) setQrAmt(bookingData.qramount);
+      if (bookingData.cardamount) setCardAmt(bookingData.cardamount);
+      // Set notes if it exists in data
+      if (bookingData.notes) setNotes(bookingData.notes);
+      // Set booking status
+      if (bookingData.status) {
+        setTransactionStatus(bookingData.status.toLowerCase());
+      }
+      // Calculate total based only on workmanship
+      const work = parseFloat(bookingData.workmanship) || 0;
+      setTotal(work.toFixed(2));
+
+      // Fetch all booking_items for this booking, join inventory for weight
+      const { data: bookingItems, error: itemsError } = await supabase
+        .from('booking_items')
+        .select('itemid, inventory(weight)')
+        .eq('bookno', bookno);
+
+      if (itemsError) {
+        setError(itemsError.message);
+        setItemIds([]);
+        setTotalWeight(0);
+        setLoading(false);
+        return;
+      }
+
+      // Collect all itemids and sum weights
+      const ids = (bookingItems || []).map(i => i.itemid);
+      setItemIds(ids);
+      const totalW = (bookingItems || []).reduce((sum, i) => sum + (parseFloat(i.inventory?.weight) || 0), 0);
+      setTotalWeight(totalW);
+
       setLoading(false);
     };
     getData();
@@ -285,9 +306,7 @@ const PaymentSummary = ({ isDisabled = false }) => {
   // Handle Complete button click - MODIFIED TO UPDATE ITEM STATUS AND USE BOOKING TABLE
   const handleComplete = async () => {
     setLoading(true);
-    
     try {
-
       // Update booking status to closed in Supabase
       const { error: bookingError } = await supabase
         .from('booking')
@@ -302,31 +321,24 @@ const PaymentSummary = ({ isDisabled = false }) => {
           paymenttime: getCurrentDateTimeLocal(),
         })
         .eq('bookno', bookno);
-      
-      if (bookingError) {
-        throw bookingError;
-      }
+      if (bookingError) throw bookingError;
 
-      // Update inventory item status to 'sold'
-      if (data?.inventory?.itemid) {
+      // Update ALL inventory items in this booking to 'sold'
+      if (itemIds && itemIds.length > 0) {
         const { error: inventoryError } = await supabase
           .from('inventory')
           .update({ status: 'sold' })
-          .eq('itemid', data.inventory.itemid);
-        
+          .in('itemid', itemIds);
         if (inventoryError) {
           console.error('Error updating inventory status:', inventoryError);
-          // Still show success message but log the inventory error
-          window.alert(`Booking completed successfully, but there was an issue updating item status: ${inventoryError.message}`);
+          window.alert(`Booking completed, but there was an issue updating item status: ${inventoryError.message}`);
         } else {
-          window.alert('Booking completed successfully. Item status updated to SOLD.');
+          window.alert('Booking completed. All item statuses updated to SOLD.');
         }
       } else {
         window.alert('Booking completed successfully.');
       }
-      
       navigate('/booking/bookingListing');
-      
     } catch (error) {
       setError(error.message);
       window.alert(`Error completing booking: ${error.message}`);
@@ -344,26 +356,39 @@ const checkItemUsageAndStatus = async (itemid, currentBookno) => {
       .select('itemid, status')
       .eq('itemid', itemid)
       .neq('status', 'cancelled');
-    
     if (transactionError) throw transactionError;
-    
-    // Check in booking table (excluding current booking and cancelled status)
-    const { data: bookingData, error: bookingError } = await supabase
+
+    // Check in booking table (by bookno, not itemid!)
+    // 1. Find all bookings (excluding current and cancelled)
+    const { data: bookingRows, error: bookingError } = await supabase
       .from('booking')
-      .select('itemid, bookno, status')
-      .eq('itemid', itemid)
+      .select('bookno, status')
       .neq('bookno', currentBookno)
       .neq('status', 'cancelled');
-    
     if (bookingError) throw bookingError;
-    
+
+    // 2. For each booking, check if this itemid is in booking_items
+    let bookingStatuses = [];
+    if (bookingRows && bookingRows.length > 0) {
+      for (const row of bookingRows) {
+        const { data: bookingItems, error: bookingItemsError } = await supabase
+          .from('booking_items')
+          .select('itemid')
+          .eq('bookno', row.bookno)
+          .eq('itemid', itemid);
+        if (bookingItemsError) throw bookingItemsError;
+        if (bookingItems && bookingItems.length > 0) {
+          bookingStatuses.push(row.status);
+        }
+      }
+    }
+
     // Check in installments table (exclude cancelled status)
     const { data: installmentData, error: installmentError } = await supabase
       .from('installments')
       .select('itemid, status')
       .eq('itemid', itemid)
       .neq('status', 'cancelled');
-    
     if (installmentError) throw installmentError;
 
     // Check in bulk orders (exclude cancelled status)
@@ -372,13 +397,12 @@ const checkItemUsageAndStatus = async (itemid, currentBookno) => {
       .select('itemid, bulkno, bulkorder!inner(status)')
       .eq('itemid', itemid)
       .neq('bulkorder.status', 'cancelled');
-
     if (bulkOrderError) throw bulkOrderError;
 
-    // Collect all statuses including bulk orders
+    // Collect all statuses including bulk orders and bookings
     const allStatuses = [
       ...(transactionData || []).map(item => item.status),
-      ...(bookingData || []).map(item => item.status),
+      ...bookingStatuses,
       ...(installmentData || []).map(item => item.status),
       ...(bulkOrderData || []).map(item => item.bulkorder.status)
     ];
@@ -397,7 +421,7 @@ const checkItemUsageAndStatus = async (itemid, currentBookno) => {
     // Check if item is used in any table
     const isUsed = (
       (transactionData && transactionData.length > 0) ||
-      (bookingData && bookingData.length > 0) ||
+      (bookingStatuses && bookingStatuses.length > 0) ||
       (installmentData && installmentData.length > 0) ||
       (bulkOrderData && bulkOrderData.length > 0)
     );
@@ -409,7 +433,7 @@ const checkItemUsageAndStatus = async (itemid, currentBookno) => {
       hasOpenOrPendingStatus,
       statusCounts: {
         transaction: transactionData?.length || 0,
-        booking: bookingData?.length || 0,
+        booking: bookingStatuses?.length || 0,
         installments: installmentData?.length || 0,
         bulkorders: bulkOrderData?.length || 0
       },
@@ -473,44 +497,35 @@ const updateInventoryStatus = async (itemid, targetStatus, currentBookno) => {
   }
 };
 
-// Updated Handle Open Payment button click with enhanced logic
+// Updated Handle Open Payment button click with enhanced logic for ALL items in booking
 const handleOpenPayment = async () => {
   setLoading(true);
-  
   try {
     // Update booking status to open in Supabase
     const { error: bookingError } = await supabase
       .from('booking')
-      .update({
-        status: 'open'
-      })
+      .update({ status: 'open' })
       .eq('bookno', bookno);
-    
-    if (bookingError) {
-      throw bookingError;
-    }
+    if (bookingError) throw bookingError;
 
-    // Update inventory status based on usage with enhanced logic
-    if (data?.inventory?.itemid) {
-      const result = await updateInventoryStatus(data.inventory.itemid, 'reserved', bookno);
-      
-      let statusMessage = 'Booking reopened for payment!';
-      if (result.statusChanged) {
-        statusMessage += ` Item status updated to ${result.finalStatus.toUpperCase()}.`;
-        if (result.reason) {
-          statusMessage += ` (${result.reason})`;
+    // Update inventory status for ALL items in this booking
+    let statusMessages = [];
+    if (itemIds && itemIds.length > 0) {
+      for (const itemid of itemIds) {
+        try {
+          const result = await updateInventoryStatus(itemid, 'reserved', bookno);
+          let msg = `Item ${itemid}: status updated to ${result.finalStatus.toUpperCase()}`;
+          if (result.reason) msg += ` (${result.reason})`;
+          statusMessages.push(msg);
+        } catch (err) {
+          statusMessages.push(`Item ${itemid}: error updating status (${err.message})`);
         }
-      } else {
-        statusMessage += ' Item status remains unchanged as it is used elsewhere.';
       }
-      
-      window.alert(statusMessage);
+      window.alert('Booking reopened for payment!\n' + statusMessages.join('\n'));
     } else {
       window.alert('Booking reopened for payment!');
     }
-    
     window.location.reload();
-    
   } catch (error) {
     setError(error.message);
     window.alert(`Error reopening booking: ${error.message}`);
@@ -533,7 +548,7 @@ const handleOpenPayment = async () => {
 
   if (error) window.alert(`Error: ${error}`);
   if (!data) return <div className='text-gray-600 text-sm p-6'>Loading booking details</div>;
-  
+
   const formData = data;
   const isPaymentDisabled = transactionStatus === 'closed';
   const isInputDisabled = isDisabled || transactionStatus === 'closed' || transactionStatus === 'cancelled' || transactionStatus === 'pending';
@@ -544,7 +559,25 @@ const handleOpenPayment = async () => {
   const isOpenPaymentEnabled = !isDisabled && (transactionStatus === 'closed' || transactionStatus === 'pending');
   const isCompleteEnabled = !isDisabled && transactionStatus === 'pending';
   const isSaveDisabled = isDisabled || !saveEnabled || isPaymentDisabled || transactionStatus === 'cancelled' || transactionStatus === 'pending';
-  
+
+  // Comma-separated itemids string
+  const itemIdsString = itemIds.length > 0 ? itemIds.join(', ') : '-';
+
+  // Format totalWeight: if 0 or 1 decimal, show 2 decimals; if more, show as is (up to 4 decimals)
+  let totalWeightDisplay = totalWeight;
+  if (typeof totalWeight === 'number') {
+    const str = totalWeight.toString();
+    const parts = str.split('.');
+    if (parts.length === 1) {
+      totalWeightDisplay = totalWeight.toFixed(2);
+    } else if (parts[1].length === 0 || parts[1].length === 1) {
+      totalWeightDisplay = totalWeight.toFixed(2);
+    } else if (parts[1].length > 1 && parts[1].length <= 4) {
+      totalWeightDisplay = str;
+    } else if (parts[1].length > 4) {
+      totalWeightDisplay = totalWeight.toFixed(4);
+    }
+  }
 
   return (
     <div className='bg-white rounded-md shadow-md w-full text-[12.5px] h-auto'>
@@ -574,140 +607,149 @@ const handleOpenPayment = async () => {
                 <div className='text-gray-600 text-sm p-6'>Loading...</div>
                 ) : (
                 <>
-                    <div className='grid grid-cols-2 gap-x-8'>
-                        {/* Left Column */}
-                        <div>
-                            {/* Workmanship Price Input - NOW WITH AUTO-RECALCULATE */}
-                            <div className='flex items-center mb-3'>
-                                <label htmlFor="workmanshipPrice" className='w-48 text-gray-700 mr-2'>Workmanship Price (RM)</label>
-                                <input
-                                    id="workmanshipPrice"
-                                    name="workmanshipPrice"
-                                    type="text"
-                                    value={`${workmanshipPrice}`}
-                                    onChange={handleWorkmanshipChange}
-                                    onBlur={handlePaymentBlur}
-                                    readOnly={isInputDisabled}
-                                    className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
-                                />
-                            </div>
+          <div className='grid grid-cols-2 gap-x-8'>
+            {/* Left Column */}
+            <div>
+              <div className='flex items-center mb-3'>
+                <label className='w-48 text-gray-700 mr-2'>Total Weight (g)</label>
+                <input
+                  type="text"
+                  value={totalWeightDisplay}
+                  readOnly
+                  className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
+                />
+              </div>
+              {/* Workmanship Price Input - NOW WITH AUTO-RECALCULATE */}
+              <div className='flex items-center mb-3'>
+                <label htmlFor="workmanshipPrice" className='w-48 text-gray-700 mr-2'>Workmanship Price (RM)</label>
+                <input
+                  id="workmanshipPrice"
+                  name="workmanshipPrice"
+                  type="text"
+                  value={`${workmanshipPrice}`}
+                  onChange={handleWorkmanshipChange}
+                  onBlur={handlePaymentBlur}
+                  readOnly={isInputDisabled}
+                  className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
+                />
+              </div>
 
-                            {/* Payment Type Select */}
-                            <div className="mb-3 relative flex w-[90%] text-gray-700 justify-between items-center">
-                                <label className="mb-1">Payment Type</label>
-                                <select
-                                    value={paymentType || (formData.paymenttype ? formData.paymenttype.toLowerCase() : '')}
-                                    onChange={handlePaymentTypeChange}
-                                    className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none appearance-none ${isInputDisabled ? 'bg-gray-100 cursor-not-allowed' : ''}`}
-                                    disabled={isInputDisabled}
-                                >
-                                    <option disabled value="">[Please Select]</option>
-                                    <option value="cash">Cash</option>
-                                    <option value="qr transfer">QR Transfer</option>
-                                    <option value="card">Card</option>
-                                    <option value="other">Other</option>
-                                </select>
-                                <ChevronDown
-                                    size={20}
-                                    className="pointer-events-none absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"
-                                />
-                            </div>
+              {/* Payment Type Select */}
+              <div className="mb-3 relative flex w-[90%] text-gray-700 justify-between items-center">
+                <label className="mb-1">Payment Type</label>
+                <select
+                  value={paymentType || (formData.paymenttype ? formData.paymenttype.toLowerCase() : '')}
+                  onChange={handlePaymentTypeChange}
+                  className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none appearance-none ${isInputDisabled ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+                  disabled={isInputDisabled}
+                >
+                  <option disabled value="">[Please Select]</option>
+                  <option value="cash">Cash</option>
+                  <option value="qr transfer">QR Transfer</option>
+                  <option value="card">Card</option>
+                  <option value="other">Other</option>
+                </select>
+                <ChevronDown
+                  size={20}
+                  className="pointer-events-none absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"
+                />
+              </div>
 
-                            {/* Notes Section */}
-                            <div className='mt-4'>
-                                <div className='flex items-start'>
-                                    <label htmlFor="notes" className='w-24 text-gray-700 mr-2 mt-1'>Notes</label>
-                                    <textarea
-                                        id="notes"
-                                        name="notes"
-                                        value={notes}
-                                        onChange={handleNotesChange}
-                                        readOnly={isInputDisabled}
-                                        rows="3"
-                                        className={`border border-gray-300 rounded px-3 py-2 flex-1 text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500 resize-none ${isInputDisabled ? 'bg-gray-100' : ''}`}
-                                    />
-                                </div>
-                            </div>
-                        </div>
+              {/* Notes Section */}
+              <div className='mt-4'>
+                <div className='flex items-start'>
+                  <label htmlFor="notes" className='w-24 text-gray-700 mr-2 mt-1'>Notes</label>
+                  <textarea
+                    id="notes"
+                    name="notes"
+                    value={notes}
+                    onChange={handleNotesChange}
+                    readOnly={isInputDisabled}
+                    rows="3"
+                    className={`border border-gray-300 rounded px-3 py-2 flex-1 text-sm focus:outline-none focus:ring-1 focus:ring-yellow-500 resize-none ${isInputDisabled ? 'bg-gray-100' : ''}`}
+                  />
+                </div>
+              </div>
+            </div>
 
-                        {/* Right Column */}
-                        <div>
-                            {/* Cash Amount Input - WITH AUTO-RECALCULATE */}
-                            <div className='flex items-center mb-3'>
-                                <label htmlFor="cashAmount" className='w-48 text-gray-700 mr-2'>Cash Amt.</label>
-                                <input
-                                id="cashAmount"
-                                name="cashAmount"
-                                type="text"
-                                value={cashAmt}
-                                onChange={handlePaymentValueChange(setCashAmt)}
-                                onBlur={handlePaymentBlur}
-                                readOnly={isInputDisabled}
-                                className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
-                                />
-                            </div>
+            {/* Right Column */}
+            <div>
+              {/* Cash Amount Input - WITH AUTO-RECALCULATE */}
+              <div className='flex items-center mb-3'>
+                <label htmlFor="cashAmount" className='w-48 text-gray-700 mr-2'>Cash Amt.</label>
+                <input
+                id="cashAmount"
+                name="cashAmount"
+                type="text"
+                value={cashAmt}
+                onChange={handlePaymentValueChange(setCashAmt)}
+                onBlur={handlePaymentBlur}
+                readOnly={isInputDisabled}
+                className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
+                />
+              </div>
 
-                            {/* QR Transfer Amount Input - WITH AUTO-RECALCULATE */}
-                            <div className='flex items-center mb-3'>
-                                <label htmlFor="qrAmount" className='w-48 text-gray-700 mr-2'>QR Transfer Amt.</label>
-                                <input
-                                id="qrAmount"
-                                name="qrAmount"
-                                type="text"
-                                value={qrAmt}
-                                onChange={handlePaymentValueChange(setQrAmt)}
-                                onBlur={handlePaymentBlur}
-                                readOnly={isInputDisabled}
-                                className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
-                                />
-                            </div>
+              {/* QR Transfer Amount Input - WITH AUTO-RECALCULATE */}
+              <div className='flex items-center mb-3'>
+                <label htmlFor="qrAmount" className='w-48 text-gray-700 mr-2'>QR Transfer Amt.</label>
+                <input
+                id="qrAmount"
+                name="qrAmount"
+                type="text"
+                value={qrAmt}
+                onChange={handlePaymentValueChange(setQrAmt)}
+                onBlur={handlePaymentBlur}
+                readOnly={isInputDisabled}
+                className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
+                />
+              </div>
 
-                            {/* Card Amount Input - WITH AUTO-RECALCULATE */}
-                            <div className='flex items-center mb-3'>
-                                <label htmlFor="cardAmount" className='w-48 text-gray-700 mr-2'>Card Amt.</label>
-                                <input
-                                id="cardAmount"
-                                name="cardAmount"
-                                type="text"
-                                value={cardAmt}
-                                onChange={handlePaymentValueChange(setCardAmt)}
-                                onBlur={handlePaymentBlur}
-                                readOnly={isInputDisabled}
-                                className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
-                                />
-                            </div>
+              {/* Card Amount Input - WITH AUTO-RECALCULATE */}
+              <div className='flex items-center mb-3'>
+                <label htmlFor="cardAmount" className='w-48 text-gray-700 mr-2'>Card Amt.</label>
+                <input
+                id="cardAmount"
+                name="cardAmount"
+                type="text"
+                value={cardAmt}
+                onChange={handlePaymentValueChange(setCardAmt)}
+                onBlur={handlePaymentBlur}
+                readOnly={isInputDisabled}
+                className={`border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none ${isInputDisabled ? 'bg-gray-100 font-semibold' : ''}`}
+                />
+              </div>
                     
-                            <div className='mt-5'></div>
+              <div className='mt-5'></div>
                     
-                            {/* Credit Amount Input */}
-                            <div className='flex items-center mb-3'>
-                                <label htmlFor="creditAmount" className='w-48 text-gray-700 mr-2'>Credit Amt.</label>
-                                <input
-                                id="creditAmount"
-                                name="creditAmount"
-                                type="text"
-                                value={calculateCreditAmount()}
-                                readOnly
-                                className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
-                                />
-                            </div>
+              {/* Credit Amount Input */}
+              <div className='flex items-center mb-3'>
+                <label htmlFor="creditAmount" className='w-48 text-gray-700 mr-2'>Credit Amt.</label>
+                <input
+                id="creditAmount"
+                name="creditAmount"
+                type="text"
+                value={calculateCreditAmount()}
+                readOnly
+                className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
+                />
+              </div>
                     
-                            <div className='mt-8'></div>
+              <div className='mt-8'></div>
                     
-                            {/* Total Input */}
-                            <div className='flex items-center mb-3'>
-                                <label htmlFor="total" className='w-48 text-gray-700 mr-2'>Total (RM)</label>
-                                <input
-                                id="total"
-                                name="total"
-                                type="text"
-                                value={total}
-                                readOnly
-                                className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
-                                />
-                            </div>
-                        </div>
-                    </div>
+              {/* Total Input */}
+              <div className='flex items-center mb-3'>
+                <label htmlFor="total" className='w-48 text-gray-700 mr-2'>Total (RM)</label>
+                <input
+                id="total"
+                name="total"
+                type="text"
+                value={total}
+                readOnly
+                className='border border-gray-300 rounded px-3 py-1.5 w-40 text-sm focus:outline-none bg-gray-100 font-semibold'
+                />
+              </div>
+            </div>
+          </div>
                 </>
             )}
         </div>

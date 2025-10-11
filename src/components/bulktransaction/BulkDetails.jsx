@@ -73,65 +73,180 @@ const BulkDetails = () => {
   const handleEditToggle = () => {
     if (isEditMode) {
       setEditData(JSON.parse(JSON.stringify(data)));
+    } else {
+      // When entering edit mode, set editData.items to a copy of items
+      setEditData(prev => ({
+        ...prev,
+        items: items.map(i => ({
+          ...i,
+          ...(i.inventory || {})
+        }))
+      }));
     }
     setIsEditMode(!isEditMode);
   };
 
-  // // Updated Save function for bulk order
-  // const handleSave = async () => {
-  //   const {
-  //     customername,
-  //     phoneno,
-  //     bulkno
-  //   } = editData;
 
-  //   if (!customername || !phoneno) {
-  //     window.alert("Please fill in all required fields.");
-  //     return;
-  //   }
+  // Updated Save function for bulk order with inventory status logic
+  const handleSave = async () => {
+    const {
+      customername,
+      phoneno,
+      bulkno
+    } = editData;
 
-  //   setLoading(true);
+    if (!customername || !phoneno) {
+      window.alert("Please fill in all required fields.");
+      return;
+    }
 
-  //   try {
-  //     // Update the bulk order record
-  //     const { error: bulkOrderError } = await supabase
-  //       .from('bulkorder')
-  //       .update({
-  //         customername,
-  //         phoneno
-  //       })
-  //       .eq('bulkno', bulkno);
+    setLoading(true);
 
-  //     if (bulkOrderError) {
-  //       setError(bulkOrderError.message);
-  //       setLoading(false);
-  //       return;
-  //     }
+    try {
+      // Step 1: Handle item add/remove in bulkorder_items
+      const originalItems = (items || []).map(i => ({ itemid: i.itemid }));
+      const editedItems = (editData.items || []).map(i => ({ itemid: i.itemid }));
 
-  //     // Refresh bulk order data
-  //     const { data: updatedData, error: refreshError } = await supabase
-  //       .from('bulkorder')
-  //       .select('*')
-  //       .eq('bulkno', bulkno)
-  //       .single();
+      // Find removed items (in original, not in edited)
+      const removedItems = originalItems.filter(oi => !editedItems.some(ei => ei.itemid === oi.itemid));
+      // Find added items (in edited, not in original)
+      const addedItems = editedItems.filter(ei => !originalItems.some(oi => oi.itemid === ei.itemid));
 
-  //     if (refreshError) {
-  //       setError(refreshError.message);
-  //     } else {
-  //       setData(updatedData);
-  //       setEditData(JSON.parse(JSON.stringify(updatedData)));
-  //       setIsEditMode(false);
-  //       window.alert('Bulk order updated successfully.');
-  //     }
+      // Remove deleted items from bulkorder_items and update inventory status if needed
+      for (const rem of removedItems) {
+        await supabase
+          .from('bulkorder_items')
+          .delete()
+          .eq('bulkno', bulkno)
+          .eq('itemid', rem.itemid);
 
-  //   } catch (error) {
-  //     setError(error.message);
-  //     window.alert(`Error updating bulk order: ${error.message}`);
-  //   }
+        // Check if itemid is used in other bulkorder_items
+        const { data: otherRows, error: otherRowsError } = await supabase
+          .from('bulkorder_items')
+          .select('bulkno')
+          .eq('itemid', rem.itemid)
+          .neq('bulkno', bulkno);
+        if (otherRowsError) {
+          setError(otherRowsError.message);
+          setLoading(false);
+          return;
+        }
+        if (!otherRows || otherRows.length === 0) {
+          // Not used elsewhere, set to available
+          await supabase
+            .from('inventory')
+            .update({ status: 'available' })
+            .eq('itemid', rem.itemid);
+        } else {
+          // Used elsewhere, check all other bulkorders' status
+          let allCancelled = true;
+          for (const row of otherRows) {
+            const { data: bulkRow, error: bulkRowError } = await supabase
+              .from('bulkorder')
+              .select('status')
+              .eq('bulkno', row.bulkno)
+              .single();
+            if (bulkRowError) {
+              setError(bulkRowError.message);
+              setLoading(false);
+              return;
+            }
+            const status = bulkRow?.status?.toLowerCase();
+            if (status === 'open' || status === 'pending' || status === 'closed') {
+              allCancelled = false;
+              break;
+            }
+          }
+          if (allCancelled) {
+            await supabase
+              .from('inventory')
+              .update({ status: 'available' })
+              .eq('itemid', rem.itemid);
+          }
+        }
+      }
 
-  //   setLoading(false);
-  //   window.location.reload();
-  // };
+      // Add new items to bulkorder_items and update inventory status if needed
+      for (const add of addedItems) {
+        await supabase
+          .from('bulkorder_items')
+          .insert({
+            bulkno,
+            itemid: add.itemid
+          });
+
+        // Check inventory status and update if needed
+        const { data: inventoryRow, error: inventoryError } = await supabase
+          .from('inventory')
+          .select('status')
+          .eq('itemid', add.itemid)
+          .single();
+        if (inventoryError) {
+          setError(inventoryError.message);
+          setLoading(false);
+          return;
+        }
+        const status = inventoryRow?.status?.toLowerCase();
+        if (status === 'available') {
+          // Set to reserved
+          const { error: updateError } = await supabase
+            .from('inventory')
+            .update({ status: 'reserved' })
+            .eq('itemid', add.itemid);
+          if (updateError) {
+            setError(updateError.message);
+            setLoading(false);
+            return;
+          }
+        }
+        // If status is 'sold' or 'reserved', do nothing
+      }
+
+      // Step 2: Update the bulk order record
+      const { error: bulkOrderError } = await supabase
+        .from('bulkorder')
+        .update({
+          customername,
+          phoneno
+        })
+        .eq('bulkno', bulkno);
+
+      if (bulkOrderError) {
+        setError(bulkOrderError.message);
+        setLoading(false);
+        return;
+      }
+
+      // Step 3: Refresh bulk order data
+      const { data: updatedData, error: refreshError } = await supabase
+        .from('bulkorder')
+        .select('*')
+        .eq('bulkno', bulkno)
+        .single();
+
+      // Also refresh items
+      const { data: updatedItems, error: updatedItemsError } = await supabase
+        .from('bulkorder_items')
+        .select('*, inventory(*)')
+        .eq('bulkno', bulkno);
+
+      if (refreshError || updatedItemsError) {
+        setError(refreshError?.message || updatedItemsError?.message);
+      } else {
+        setData(updatedData);
+        setItems(updatedItems || []);
+        setEditData(JSON.parse(JSON.stringify(updatedData)));
+        setIsEditMode(false);
+        window.alert('Bulk order updated successfully.');
+      }
+
+    } catch (error) {
+      setError(error.message);
+      window.alert(`Error updating bulk order: ${error.message}`);
+    }
+
+    setLoading(false);
+  };
 
 // Helper function to check if itemid is used in other tables (for bulk order)
   const checkItemUsage = async (itemid, currentBulkno) => {
@@ -154,14 +269,25 @@ const BulkDetails = () => {
 
       if (transactionError) throw transactionError;
 
-      // Check in booking table (exclude cancelled status)
-      const { data: bookingData, error: bookingError } = await supabase
-        .from('booking')
-        .select('itemid, status')
-        .eq('itemid', itemid)
-        .neq('status', 'cancelled');
+      // Check in booking_items table for booknos with this itemid
+      const { data: bookingItemsData, error: bookingItemsError } = await supabase
+        .from('booking_items')
+        .select('bookno')
+        .eq('itemid', itemid);
+      if (bookingItemsError) throw bookingItemsError;
 
-      if (bookingError) throw bookingError;
+      let bookingData = [];
+      if (bookingItemsData && bookingItemsData.length > 0) {
+        const booknos = bookingItemsData.map(bi => bi.bookno);
+        // Now check in booking table for these booknos (exclude cancelled status)
+        const { data: bookingStatusData, error: bookingStatusError } = await supabase
+          .from('booking')
+          .select('bookno, status')
+          .in('bookno', booknos)
+          .neq('status', 'cancelled');
+        if (bookingStatusError) throw bookingStatusError;
+        bookingData = bookingStatusData;
+      }
 
       // Check in installments table (exclude cancelled status)
       const { data: installmentData, error: installmentError } = await supabase
@@ -274,23 +400,29 @@ const BulkDetails = () => {
   useEffect(() => {
     const handleMessage = async (event) => {
       if (event.data?.selectedItem && isEditMode) {
-
+        // Fetch the inventory data for the selected item
         const { data: inventoryData, error } = await supabase
           .from('inventory')
           .select('*')
           .eq('itemid', event.data.selectedItem)
           .single();
-
         if (error) {
           setError(error.message);
           return;
         }
-
-        setEditData(prev => ({
-          ...prev,
-          itemid: event.data.selectedItem,
-          inventory: inventoryData
-        }));
+        // Add the selected item to editData.items if not already present
+        setEditData(prev => {
+          const exists = prev.items?.some(i => i.itemid === event.data.selectedItem);
+          if (exists) return prev;
+          const newItem = {
+            itemid: event.data.selectedItem,
+            ...inventoryData
+          };
+          return {
+            ...prev,
+            items: [...(prev.items || []), newItem]
+          };
+        });
       }
     };
 
@@ -338,11 +470,11 @@ const BulkDetails = () => {
           >
             {isEditMode ? 'Cancel' : 'Settings'}
           </button>
-          {/* {isEditMode && (
+          {isEditMode && (
             <button onClick={handleSave} disabled={loading} className='bg-gray-800 hover:bg-gray-900 duration-100 text-white px-4 py-1 rounded text-sm'>
               {loading ? 'Saving...' : 'Save Changes'}
             </button>
-          )} */}
+          )}
         </div>
       </div>
 
@@ -432,10 +564,20 @@ const BulkDetails = () => {
           {/* Items Information Section */}
           <div className='bg-white rounded-md shadow-md mb-6 text-sm w-[55%]'>
             <div className='bg-yellow-600 text-white py-3 px-4 flex justify-between items-center rounded-t-md'>
-              <h1 className='font-semibold'>Items Information ({items.length} items)</h1>
+              <h1 className='font-semibold'>Items Information ({(isEditMode ? (editData.items?.length || 0) : items.length)} item{(isEditMode ? (editData.items?.length || 0) : items.length) !== 1 ? 's' : ''})</h1>
+              {isEditMode && (
+                <button
+                  className='bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs ml-2'
+                  onClick={() => {
+                    window.open('/inventory/itemPopup', 'SearchPopup', 'width=1100,height=600,resizable=yes,scrollbars=yes');
+                  }}
+                >
+                  + Add Item
+                </button>
+              )}
             </div>
             <div className='px-3 py-4'>
-              {items.length > 0 ? (
+              {(isEditMode ? (editData.items?.length || 0) : items.length) > 0 ? (
                 <div className="overflow-x-auto max-h-96">
                   <table className="min-w-full border-collapse border border-gray-300">
                     <thead>
@@ -446,29 +588,41 @@ const BulkDetails = () => {
                         <th className="border border-gray-300 px-2 py-2 font-semibold text-gray-700">Name</th>
                         <th className="border border-gray-300 px-2 py-2 font-semibold text-gray-700">Purity</th>
                         <th className="border border-gray-300 px-2 py-2 font-semibold text-gray-700">Weight (g)</th>
+                        {isEditMode && <th className="border border-gray-300 px-2 py-2 font-semibold text-gray-700">Action</th>}
                       </tr>
                     </thead>
                     <tbody>
-                      {items.map((item, index) => (
+                      {(isEditMode ? editData.items : items).map((item, index) => (
                         <tr key={item.itemid} className="hover:bg-gray-50 text-xs">
                           <td className="border border-gray-300 px-2 py-2 text-center font-medium">
                             {index + 1}
                           </td>
                           <td className="border border-gray-300 px-2 py-2 uppercase">
-                            {item.inventory.itemid}
+                            {item.inventory?.itemid || item.itemid || '-'}
                           </td>
                           <td className="border border-gray-300 px-2 py-2 uppercase">
-                            {item.inventory.type} SECOND
+                            {item.inventory?.type || item.type || '-'}
                           </td>
                           <td className="border border-gray-300 px-2 py-2 uppercase">
-                            {item.inventory.name}
+                            {item.inventory?.name || item.name || '-'}
                           </td>
                           <td className="border border-gray-300 px-2 py-2 uppercase text-center">
-                            {item.inventory.purity}
+                            {item.inventory?.purity || item.purity || '-'}
                           </td>
                           <td className="border border-gray-300 px-2 py-2 text-center">
-                            {item.inventory.weight}
+                            {item.inventory?.weight || item.weight || '-'}
                           </td>
+                          {isEditMode && (
+                            <td className="border border-gray-300 px-2 py-2 text-center">
+                              <button
+                                className="bg-red-500 hover:bg-red-700 text-white px-2 py-1 rounded text-xs"
+                                onClick={() => {
+                                  const newItems = editData.items.filter((it, idx) => idx !== index);
+                                  setEditData(prev => ({ ...prev, items: newItems }));
+                                }}
+                              >Remove</button>
+                            </td>
+                          )}
                         </tr>
                       ))}
                     </tbody>

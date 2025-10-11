@@ -3,16 +3,17 @@ import { useLocation } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import logoImage from '../assets/logo-transparent.png';
 
-const BookingInvoice2 = () => {
+const BookingInvoice3 = () => {
   const [bookingData, setBookingData] = useState(null);
+  const [bookingItems, setBookingItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  
+
   const invoiceRef = useRef(null);
   const search = new URLSearchParams(useLocation().search);
   const bookno = search.get("bookingNo");
 
-  // Fetch booking data from database
+  // Fetch booking data and items from database
   useEffect(() => {
     if (!bookno) {
       setError('No booking number provided');
@@ -22,17 +23,30 @@ const BookingInvoice2 = () => {
 
     const fetchBookingData = async () => {
       try {
-        const { data, error } = await supabase
+        // Fetch booking main data
+        const { data: booking, error: bookingError } = await supabase
           .from('booking')
-          .select('*, inventory(*)')
+          .select('*')
           .ilike('bookno', bookno)
           .limit(1)
           .single();
 
-        if (error) {
-          setError(error.message);
+        if (bookingError) {
+          setError(bookingError.message);
+          setLoading(false);
+          return;
+        }
+        setBookingData(booking);
+
+        // Fetch booking items (with inventory join)
+        const { data: items, error: itemsError } = await supabase
+          .from('booking_items')
+          .select('*, inventory(*)')
+          .eq('bookno', bookno);
+        if (itemsError) {
+          setError(itemsError.message);
         } else {
-          setBookingData(data);
+          setBookingItems(items || []);
         }
       } catch (err) {
         setError('Error fetching booking data');
@@ -108,6 +122,24 @@ const BookingInvoice2 = () => {
     return date.toLocaleDateString('en-GB'); // DD/MM/YYYY format
   };
 
+  // Format weight function
+  const formatWeight = (weight) => {
+    if (!weight) return '';
+    const num = parseFloat(weight);
+    if (isNaN(num)) return weight;
+    
+    // Count decimal places
+    const decimalPlaces = (num.toString().split('.')[1] || '').length;
+    
+    // If 0 or 1 decimal place, format to 2 decimal places
+    if (decimalPlaces <= 1) {
+      return num.toFixed(2);
+    }
+    
+    // If more than 1 decimal place, return as is
+    return weight.toString();
+  };
+
   // Show loading or error states
   if (loading) {
     return (
@@ -130,17 +162,12 @@ const BookingInvoice2 = () => {
   }
 
   // Structure data from database for use in the invoice
-  const invoiceData = {
+  const invoiceData = bookingData ? {
     customer: {
       name: bookingData.customername || '',
       phone: bookingData.phoneno || ''
     },
-    item: {
-      code: bookingData.inventory?.itemid || '',
-      description: bookingData.description || '',
-      status: bookingData.status || '',
-      notes: bookingData.notes || ''
-    },
+    notes: bookingData.notes || '',
     dates: {
       drop: formatDate(bookingData.dropdate),
       pickup: formatDate(bookingData.pickupdate),
@@ -150,8 +177,9 @@ const BookingInvoice2 = () => {
     workmanship: parseFloat(bookingData.workmanship || 0).toFixed(2),
     cashamount: parseFloat(bookingData.cashamount || 0).toFixed(2),
     qramount: parseFloat(bookingData.qramount || 0).toFixed(2),
-    cardamount: parseFloat(bookingData.cardamount || 0).toFixed(2)
-  };
+    cardamount: parseFloat(bookingData.cardamount || 0).toFixed(2),
+    description: bookingData.description || ''
+  } : {};
 
   // Calculate payment total
   const calculatePaymentTotal = () => {
@@ -190,9 +218,9 @@ const BookingInvoice2 = () => {
         </div>
 
         {/* Invoice Body */}
-        <div className="pt-2 pb-2 pl-2 pr-2 flex-grow flex flex-col">
+        <div className="pt-2 pl-2 pr-2 flex-grow flex flex-col">
           {/* Customer and Date Information */}
-          <div className="flex justify-between mb-1">
+          <div className="flex justify-between">
             <div className="w-1/2">
               <h3 className="text-sm font-semibold text-gray-600 mb-1">Customer Details</h3>
               <div className="bg-gray-50 rounded-md">
@@ -213,9 +241,13 @@ const BookingInvoice2 = () => {
                   <span className="text-xs text-gray-500">Invoice Date:</span>
                   <span className="text-xs">{invoiceData.dates.invoice}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between mb-1">
                   <span className="text-xs text-gray-500">Invoice Number:</span>
                   <span className="text-xs">{invoiceData.invoiceNumber}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-xs text-gray-500">Pickup Date:</span>
+                  <span className="text-xs">{invoiceData.dates.pickup}</span>
                 </div>
               </div>
             </div>
@@ -223,101 +255,112 @@ const BookingInvoice2 = () => {
 
           {/* Item Details */}
           <div className="mb-0">
-            <h3 className="text-sm font-semibold text-gray-600 mb-2">Item Details</h3>
+            <h3 className="text-[12px] font-semibold text-gray-600 mb-2">Item Details</h3>
             <div className="overflow-x-auto">
               <table className="min-w-full bg-white border border-gray-200 p-2 flex-grow">
                 <thead>
                   <tr className="bg-gray-100">
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Item Code</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Item Name</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Description</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Drop Date</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Pickup Date</th>
-                    <th className="py-1 px-2 text-xs font-medium text-gray-600 text-left">Status</th>
+                    <th className="py-1 px-2 text-[10px] font-medium text-gray-600 text-left">Item Code</th>
+                    <th className="py-1 px-2 text-[10px] font-medium text-gray-600 text-left">Item Name</th>
+                    <th className="py-1 px-2 text-[10px] font-medium text-gray-600 text-left">Description</th>
+                    <th className="py-1 px-2 text-[10px] font-medium text-gray-600 text-left">Weight</th>
+                    <th className="py-1 px-2 text-[10px] font-medium text-gray-600 text-left">Purity</th>
+                    <th className="py-1 px-2 text-[10px] font-medium text-gray-600 text-left">Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td className="py-1 px-2 text-sm border-t border-gray-200">{invoiceData.item.code}</td>
-                    <td className="py-1 px-2 text-sm border-t border-gray-200">{(bookingData.inventory?.name || '').toUpperCase()}</td>
-                    <td className="py-1 px-2 text-sm border-t border-gray-200">{invoiceData.item.description.toUpperCase()}</td>
-                    <td className="py-1 px-2 text-sm border-t border-gray-200">{invoiceData.dates.drop}</td>
-                    <td className="py-1 px-2 text-sm border-t border-gray-200">{invoiceData.dates.pickup}</td>
-                    <td className="py-1 px-2 text-sm border-t border-gray-200">
-                      <span className="text-yellow-800 px-2 py-1 rounded-full text-xs font-medium">
-                        COMPLETED
-                      </span>
-                    </td>
-                  </tr>
+                  {bookingItems.map((item, index) => (
+                    <tr key={index}>
+                      <td className="py-1 px-2 text-[11px] border-t border-gray-200">{item.itemid}</td>
+                      <td className="py-1 px-2 text-[11px] border-t border-gray-200">{(item.inventory?.name || '').toUpperCase()}</td>
+                      <td className="py-1 px-2 text-[11px] border-t border-gray-200">{item.description.toUpperCase()}</td>
+                      <td className="py-1 px-2 text-[11px] border-t border-gray-200">{formatWeight(item.inventory?.weight)}</td>
+                      <td className="py-1 px-2 text-[11px] border-t border-gray-200">{(item.inventory?.purity || '').toUpperCase()}</td>
+                      <td className="py-1 px-2 text-[11px] border-t border-gray-200">
+                        <span className="text-yellow-800 px-2 py-1 rounded-full text-xs font-medium">
+                          COMPLETED
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           </div>
 
-        <div className='flex justify-between items-start mt-2 mb-2'>
-          {/* Notes - Left side */}
-            <div className="col-span-6 flex flex-col h-full justify-between">
-              <div>
-                <h3 className="text-xs font-semibold text-gray-600 mb-1">Notes</h3>
-                <div className="bg-gray-50 p-2 rounded-md">
-                  <p className="text-xs leading-tight">{invoiceData.item.notes.toUpperCase()}</p>
+          {/* Description/Notes and Payment Section - Side by Side */}
+          <div className="flex gap-4 mt-1">
+            {/* Left Side - Description and Notes */}
+            <div className="flex-1">
+              {/* Description Section */}
+              <div className="mb-2">
+                <h3 className="text-[12px] font-semibold text-gray-600">Description</h3>
+                <div className="bg-gray-50 p-2 rounded-md min-h-[30px]">
+                  <p className="text-[12px]">{(invoiceData.description || '').toUpperCase()}</p>
                 </div>
               </div>
-            </div>
-          
-          {/* Payment section - Right side */}
-          <div className="w-[35%]">
-            {/* Service Summary */}
-            <div className="mb-0">
-              <div className="bg-gray-50 p-2 rounded-md">
-                <div className="flex justify-between font-bold">
-                  <span className="text-xs font-medium text-gray-700">Total Amount:</span>
-                  <span className="text-sm">RM {invoiceData.workmanship}</span>
+              {/* Notes Section */}
+              <div>
+                <h3 className="text-[12px] font-semibold text-gray-600">Notes</h3>
+                <div className="bg-gray-50 p-2 rounded-md min-h-[30px]">
+                  <p className="text-[12px]">{(invoiceData.notes || '').toUpperCase()}</p>
                 </div>
               </div>
             </div>
 
-            {/* Payment Details */}
-            <div>
-              <div className="bg-blue-50 rounded-md px-2">
-                <h4 className="text-xs font-semibold text-gray-700 mb-1">Payment Breakdown:</h4>
-                {invoiceData.cashamount > 0 && (
-                  <div className="flex justify-between mb-1">
-                    <span className="text-xs text-gray-600">Cash:</span>
-                    <span className="text-xs">RM {parseFloat(invoiceData.cashamount).toFixed(2)}</span>
+            {/* Right Side - Payment Section */}
+            <div className="w-[35%]">
+              {/* Service Summary */}
+              <div className="mb-0">
+                <div className="bg-gray-50 p-2 rounded-md">
+                  <div className="flex justify-between font-bold">
+                    <span className="text-xs font-medium text-gray-700">Total Amount:</span>
+                    <span className="text-sm">RM {invoiceData.workmanship}</span>
                   </div>
-                )}
-                {invoiceData.qramount > 0 && (
-                  <div className="flex justify-between mb-1">
-                    <span className="text-xs text-gray-600">QR Transfer:</span>
-                    <span className="text-xs">RM {parseFloat(invoiceData.qramount).toFixed(2)}</span>
-                  </div>
-                )}
-                {invoiceData.cardamount > 0 && (
-                  <div className="flex justify-between mb-1">
-                    <span className="text-xs text-gray-600">Card:</span>
-                    <span className="text-xs">RM {parseFloat(invoiceData.cardamount).toFixed(2)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between font-bold">
-                  <span className="text-xs text-gray-700">TOTAL:</span>
-                  <span className="text-sm text-[#059669]">RM {calculatePaymentTotal()}</span>
                 </div>
-                {parseFloat(calculateCreditBalance()) !== 0 && (
-                  <div className="flex justify-between mt-1 pt-1 border-t border-gray-300">
-                    <span className="text-xs text-gray-600">Credit Balance:</span>
-                    <span className={`text-xs ${parseFloat(calculateCreditBalance()) > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                      {parseFloat(calculateCreditBalance()) > 0 ? '+' : ''}RM {calculateCreditBalance()}
-                    </span>
+              </div>
+
+              {/* Payment Details */}
+              <div>
+                <div className="bg-blue-50 rounded-md px-2">
+                  <h4 className="text-xs font-semibold text-gray-700 mb-1">Payment Breakdown:</h4>
+                  {invoiceData.cashamount > 0 && (
+                    <div className="flex justify-between mb-1">
+                      <span className="text-xs text-gray-600">Cash:</span>
+                      <span className="text-xs">RM {parseFloat(invoiceData.cashamount).toFixed(2)}</span>
+                    </div>
+                  )}
+                  {invoiceData.qramount > 0 && (
+                    <div className="flex justify-between mb-1">
+                      <span className="text-xs text-gray-600">QR Transfer:</span>
+                      <span className="text-xs">RM {parseFloat(invoiceData.qramount).toFixed(2)}</span>
+                    </div>
+                  )}
+                  {invoiceData.cardamount > 0 && (
+                    <div className="flex justify-between mb-1">
+                      <span className="text-xs text-gray-600">Card:</span>
+                      <span className="text-xs">RM {parseFloat(invoiceData.cardamount).toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-bold">
+                    <span className="text-xs text-gray-700">TOTAL:</span>
+                    <span className="text-sm text-[#059669]">RM {calculatePaymentTotal()}</span>
                   </div>
-                )}
+                  {parseFloat(calculateCreditBalance()) !== 0 && (
+                    <div className="flex justify-between mt-1 pt-1 border-t border-gray-300">
+                      <span className="text-xs text-gray-600">Credit Balance:</span>
+                      <span className={`text-xs ${parseFloat(calculateCreditBalance()) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                        {parseFloat(calculateCreditBalance()) > 0 ? '+' : ''}RM {calculateCreditBalance()}
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
           <div className='flex justify-between border-t border-gray-200 pt-2 mt-auto'>
-            <div className="mb-1 text-[10.5px] w-[70%]">
+            <div className="mb-1 text-[9px] w-[70%]">
               <div className="mb-1">
                 <p className="font-semibold">Alamat: Lot 4525 - 13- E, Kg Pantai Dalam, Off Jalan Klang Lama, 59200 Kuala Lumpur.</p>
                 <p className="font-semibold">SSM NUMBER - 202503094849 (003716960 - M)</p>
@@ -350,7 +393,7 @@ const BookingInvoice2 = () => {
   );
 };
 
-export default BookingInvoice2;
+export default BookingInvoice3;
 
 /*
 USAGE EXAMPLE:
