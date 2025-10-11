@@ -56,14 +56,6 @@ const AddBooking = () => {
     return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`; // Include seconds
   };
   
-  const [itemDetails, setItemDetails] = useState({
-    name: '',
-    type: '',
-    purity: '',
-    weight: '0.00',
-    employeecreated: ''
-  });
-
   const [items, setItems] = useState([]); // State to store multiple items
 
   useEffect(() => {

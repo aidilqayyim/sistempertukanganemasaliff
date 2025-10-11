@@ -560,9 +560,6 @@ const handleOpenPayment = async () => {
   const isCompleteEnabled = !isDisabled && transactionStatus === 'pending';
   const isSaveDisabled = isDisabled || !saveEnabled || isPaymentDisabled || transactionStatus === 'cancelled' || transactionStatus === 'pending';
 
-  // Comma-separated itemids string
-  const itemIdsString = itemIds.length > 0 ? itemIds.join(', ') : '-';
-
   // Format totalWeight: if 0 or 1 decimal, show 2 decimals; if more, show as is (up to 4 decimals)
   let totalWeightDisplay = totalWeight;
   if (typeof totalWeight === 'number') {

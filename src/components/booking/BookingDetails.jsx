@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
-import { Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PaymentSummary from '../booking/PaymentSummary';
 
@@ -119,126 +118,6 @@ const BookingDetails = () => {
         ...prev,
         inventory: { ...prev.inventory, [name]: value }
       }));
-    }
-  };
-
-  const handleSearchClick = () => {
-    window.open(
-      '/inventory/itemPopup',
-      'SearchPopup',
-      'width=1100,height=600,resizable=yes,scrollbars=yes'
-    );
-  };
-
-  // Enhanced helper function to check item usage and handle status logic
-  const checkItemUsageAndStatus = async (itemid, currentBookno) => {
-    try {
-      // Check in transaction table (exclude cancelled status)
-      const { data: transactionData, error: transactionError } = await supabase
-        .from('transaction')
-        .select('itemid, status')
-        .eq('itemid', itemid)
-        .neq('status', 'cancelled');
-      
-      if (transactionError) throw transactionError;
-      
-      // Check in booking table (excluding current booking and cancelled status)
-      const { data: bookingData, error: bookingError } = await supabase
-        .from('booking')
-        .select('itemid, bookno, status')
-        .eq('itemid', itemid)
-        .neq('bookno', currentBookno)
-        .neq('status', 'cancelled');
-      
-      if (bookingError) throw bookingError;
-      
-      // Check in installments table (exclude cancelled status)
-      const { data: installmentData, error: installmentError } = await supabase
-        .from('installments')
-        .select('itemid, status')
-        .eq('itemid', itemid)
-        .neq('status', 'cancelled');
-      
-      if (installmentError) throw installmentError;
-
-      // Check in bulk orders (exclude cancelled status)
-      const { data: bulkOrderData, error: bulkOrderError } = await supabase
-        .from('bulkorder_items')
-        .select('itemid, bulkno, bulkorder!inner(status)')
-        .eq('itemid', itemid)
-        .neq('bulkorder.status', 'cancelled');
-
-      if (bulkOrderError) throw bulkOrderError;
-      
-      // Check if item is used in any other table/booking (excluding cancelled)
-      const isUsed = (
-        (transactionData && transactionData.length > 0) ||
-        (bookingData && bookingData.length > 0) ||
-        (installmentData && installmentData.length > 0) ||
-        (bulkOrderData && bulkOrderData.length > 0)
-      );
-
-      // NEW LOGIC: Check if all usages have "open" status
-      const allStatuses = [
-        ...(transactionData || []).map(item => item.status),
-        ...(bookingData || []).map(item => item.status),
-        ...(installmentData || []).map(item => item.status),
-        ...(bulkOrderData || []).map(item => item.bulkorder.status)
-      ];
-
-      const allStatusesAreOpen = allStatuses.length > 0 && allStatuses.every(status => status.toLowerCase() === 'open');
-
-      return {
-        isUsed,
-        allStatusesAreOpen,
-        statusCounts: {
-          transaction: transactionData?.length || 0,
-          booking: bookingData?.length || 0,
-          installments: installmentData?.length || 0,
-          bulkorders: bulkOrderData?.length || 0
-        }
-      };
-    } catch (error) {
-      console.error('Error checking item usage:', error);
-      throw error;
-    }
-  };
-
-  // Enhanced function to update inventory status based on usage
-  const updateInventoryStatus = async (itemid, targetStatus, currentBookno) => {
-    try {
-      const usageInfo = await checkItemUsageAndStatus(itemid, currentBookno);
-      
-      let finalStatus = targetStatus;
-      
-      // If all other usages are "open", set status to "reserved"
-      if (usageInfo.allStatusesAreOpen) {
-        finalStatus = 'reserved';
-      } else if (!usageInfo.isUsed && targetStatus === 'available') {
-        // Item not used elsewhere, can set to available
-        finalStatus = 'available';
-      } else if (usageInfo.isUsed) {
-        // Item is used elsewhere, don't change status
-        return { success: true, statusChanged: false, finalStatus: null };
-      }
-
-      const { error: updateError } = await supabase
-        .from('inventory')
-        .update({ status: finalStatus })
-        .eq('itemid', itemid);
-
-      if (updateError) throw updateError;
-
-      return { 
-        success: true, 
-        statusChanged: true, 
-        finalStatus,
-        reason: usageInfo.allStatusesAreOpen ? 'All related records have open status' : 'Normal status update'
-      };
-
-    } catch (error) {
-      console.error('Error updating inventory status:', error);
-      throw error;
     }
   };
 

@@ -100,7 +100,6 @@ const BookingListing = () => {
       if (pickupDate !== '') {
         query = query.eq('pickupdate', pickupDate);
       }
-      let filteredBookings = [];
       if (itemSearch.trim() !== '') {
         // Find booknos in booking_items where itemid matches
         const { data: bookingItems, error: itemsError } = await supabase
