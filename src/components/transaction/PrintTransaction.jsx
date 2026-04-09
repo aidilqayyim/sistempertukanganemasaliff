@@ -164,6 +164,7 @@ const PrintTransaction = () => {
     date: formatDate(transactionData.date),
     customerName: (transactionData.customername || '').toUpperCase(),
     itemType: transactionData.inventory?.type || '',
+    purity: transactionData.inventory?.purity || '',
     itemCode: transactionData.inventory?.itemid || '',
     itemDescription: (transactionData.inventory?.name || '').toUpperCase(),
     weight: parseFloat(transactionData.inventory?.weight || 0).toFixed(2),
@@ -229,6 +230,10 @@ const PrintTransaction = () => {
                 <div className="flex">
                   <span className="text-xs font-medium text-gray-500 w-20">Item Type:</span>
                   <span className="text-xs">{invoiceData.itemType.toUpperCase()}</span>
+                </div>
+                <div className="flex">
+                  <span className="text-xs font-medium text-gray-500 w-20">Purity:</span>
+                  <span className="text-xs">{invoiceData.purity}</span>
                 </div>
               </div>
             </div>

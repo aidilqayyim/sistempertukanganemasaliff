@@ -203,6 +203,10 @@ const PrintPurchase = () => {
                   <span className="text-xs font-medium text-gray-500 w-20">Item Type:</span>
                   <span className="text-xs">{purchaseData.inventory.type.toUpperCase()}</span>
                 </div>
+                <div className="flex">
+                  <span className="text-xs font-medium text-gray-500 w-20">Purity:</span>
+                  <span className="text-xs">{purchaseData.inventory.purity}</span>
+                </div>
               </div>
             </div>
             <div className="w-1/2 pl-1">
