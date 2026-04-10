@@ -309,6 +309,7 @@ const PrintBulkOrder = () => {
                     <th className="py-2 px-2 text-left font-medium text-black">Description</th>
                     <th className="py-2 px-2 text-left font-medium text-black">Type</th>
                     <th className="py-2 px-2 text-left font-medium text-black">Weight (g)</th>
+                    <th className="py-2 px-2 text-left font-medium text-black">Purity</th>
                     <th className="py-2 px-2 text-left font-medium text-black">RM/gram</th>
                     <th className="py-2 px-2 text-left font-medium text-black">Gold Price (RM)</th>
                   </tr>
@@ -324,6 +325,7 @@ const PrintBulkOrder = () => {
                         <td className="py-2 px-2 uppercase">{item.inventory?.name || ''}</td>
                         <td className="py-2 px-2 uppercase">{item.inventory?.type || ''}</td>
                         <td className="py-2 px-2">{weight}</td>
+                        <td className="py-2 px-2">{item.inventory?.purity || ''}</td>
                         <td className="py-2 px-2">{parseFloat(goldPrice || 0).toFixed(2)}</td>
                         <td className="py-2 px-2">{itemGoldPrice.toFixed(2)}</td>
                       </tr>          
